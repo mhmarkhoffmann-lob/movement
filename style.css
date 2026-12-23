@@ -103,7 +103,12 @@ legend { padding: 0 0 .4em; }
 #again button { pointer-events: auto; width: calc(var(--u) * 25); height: 28vh; font-size: calc(var(--u) * 3.6); }
 #again .on { background: #fff; }
 
-#mirror { position: fixed; left: 1.2em; bottom: 1em; width: calc(var(--u) * 15); border-radius: .7em; border: calc(var(--u) * .35) solid #fff; }
+/* Kamerabild zum Ausrichten: grüner Rahmen heißt, alle sind ganz im Bild */
+#check { position: fixed; z-index: 3; left: 1.2em; bottom: 1em; width: calc(var(--u) * 17); border-radius: calc(var(--u) * 1); overflow: hidden; border: calc(var(--u) * .5) solid var(--sun); background: var(--sun); color: var(--ink); }
+#check.ok { border-color: #35d46a; background: #35d46a; }
+#check p { text-align: center; padding: .1em .3em .35em; font-size: calc(var(--u) * 1.5); line-height: 1.15; }
+#check canvas { display: block; width: 100%; border-radius: calc(var(--u) * .5); }
+.split #check.play { left: 50%; transform: translateX(-50%); }
 #debug { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .92; z-index: 5; }
 #stats { position: fixed; z-index: 6; right: 1em; top: 1em; background: var(--ink); padding: .8em 1em; font: 700 16px/1.5 ui-monospace, monospace; border-radius: .5em; }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 18% { transform: scale(1.12); opacity: 1; } 30%, 72% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-14%); opacity: 0; } }

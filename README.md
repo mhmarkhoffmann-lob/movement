@@ -32,6 +32,8 @@ Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Sp
 
 Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je Spiel bleiben im Browser gespeichert.
 
+Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle sind ganz im Bild. Gelber Rahmen: Der Hinweis darüber sagt, was zu tun ist.
+
 ## Zurück ins Menü
 
 Oben links auf „Menü“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.

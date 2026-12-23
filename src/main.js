@@ -1,6 +1,7 @@
 import { THREE, mesh, part, G, clay, sun, backdrop, bend, damp, clamp, rng, dispose } from './kit.js';
 import { Hero, HEROES, CAST } from './characters.js';
 import { Tracker } from './tracker.js';
+import { framing } from './motion.js';
 import { Sound } from './audio.js';
 import { UI, ICON } from './ui.js';
 import RunGame, { WORLDS } from './games/run.js';
@@ -244,7 +245,7 @@ class App {
       if (this.state === 'result') this.hands(dt, [$('#menuB'), $('#againB')]);
     }
     if (this.state !== 'menu' && this.state !== 'result') this.ui.cur.forEach((c) => { c.hidden = true; });
-    this.mirror(); if (!$('#debug').hidden) this.debug();
+    this.mirror(dt); if (!$('#debug').hidden) this.debug();
     // Wird das Bild zäh, sinkt die Auflösung ein Stück.
     if (!document.hidden && raw < 0.3) { this.avg = damp(this.avg ?? raw, raw, 1, dt); this.slow = this.avg > 0.024 ? this.slow + dt : 0; if (this.slow > 3 && this.scale > 0.55) { this.scale -= 0.12; this.slow = 0; this.resize(); } }
   }
@@ -254,11 +255,24 @@ class App {
     v.forEach((q, i) => { const w = this.w / n; this.r.setViewport(i * w, 0, w, this.h); this.r.setScissor(i * w, 0, w, this.h); q.cam.aspect = w / this.h; q.cam.updateProjectionMatrix(); q.render(this.r); });
   }
 
-  // Kleines Spiegelbild in Menü und Vorbereitung, damit sich die Kinder einrichten können
-  mirror() {
-    const c = $('#mirror'), v = this.tracker.video, on = (this.state === 'menu' || this.state === 'ready' || this.state === 'pause') && v.readyState >= 2 && !this.tracker.keyboard; c.hidden = !on; if (!on) return;
+  // Kleines Spiegelbild in Menü und Spiel: So seht ihr, ob die Kamera richtig steht
+  mirror(dt) {
+    const c = $('#mirror'), box = $('#check'), v = this.tracker.video, on = !['start', 'result'].includes(this.state) && v.readyState >= 2 && !this.tracker.keyboard; box.hidden = !on; if (!on) return;
+    box.classList.toggle('play', this.state !== 'menu');
+    // Ein Hinweis wechselt erst nach einer Dreiviertelsekunde, sonst flackert er beim Hüpfen und Ducken
+    const now = this.advice(); this.adviceT = now === this.adviceNew ? (this.adviceT || 0) + dt : 0; this.adviceNew = now;
+    if (this.adviceT > 0.75 || this.adviceNow === undefined) { this.adviceNow = now; const p = box.firstElementChild, text = now || 'Alles im Bild'; if (p.textContent !== text) p.textContent = text; box.classList.toggle('ok', !now); }
+    if ((this.mirrorT = (this.mirrorT || 0) - dt) > 0) return; this.mirrorT = 0.06; // 15 Bilder pro Sekunde reichen
     const w = 320, h = Math.round((w * v.videoHeight) / v.videoWidth); if (c.height !== h || c.width !== w) { c.width = w; c.height = h; }
     this.skeleton(c, w, h, 4);
+  }
+  advice() {
+    const T = this.tracker, P = T.players.slice(0, this.count), here = P.filter((p) => p.present).length;
+    if (T.stats.light < 0.16) return 'Mehr Licht';
+    if (!here) return 'Niemand im Bild';
+    if (here < P.length && this.state !== 'menu') return 'Einer fehlt im Bild';
+    for (const j of T.owner || []) { const a = j >= 0 && T.raw[j] ? framing(T.raw[j]) : ''; if (a) return a; }
+    return '';
   }
   skeleton(c, w, h, lw) {
     const g = c.getContext('2d'); g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(this.tracker.video, 0, 0, w, h); g.lineCap = 'round'; g.lineWidth = lw;

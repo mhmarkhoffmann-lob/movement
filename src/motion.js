@@ -230,3 +230,13 @@ export function assign(poses, players, count, t) {
   }
   return out;
 }
+
+// Steht jemand richtig im Bild? Liefert '' oder einen kurzen Hinweis. l: Körperpunkte, 0..1 im Kamerabild.
+export function framing(l) {
+  const seen = (i) => (l[i].visibility ?? 1) > 0.4 && l[i].y < 0.985, feet = seen(27) || seen(28), head = l[0].y > 0.05;
+  const x = (l[11].x + l[12].x + l[23].x + l[24].x) / 4;
+  if (x < 0.13 || x > 0.87) return 'Mehr zur Mitte';
+  if (!head) return feet ? 'Kamera höher kippen' : 'Weiter zurück';
+  if (!feet) return l[0].y > 0.33 ? 'Kamera tiefer kippen' : 'Weiter zurück';
+  return '';
+}

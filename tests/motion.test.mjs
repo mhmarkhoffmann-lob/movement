@@ -1,7 +1,7 @@
 // Prüft die Bewegungserkennung mit nachgestellten Kindern: node --test tests/*.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Motion, assign } from '../src/motion.js';
+import { Motion, assign, framing } from '../src/motion.js';
 
 const ASPECT = 16 / 9;
 let seed = 1;
@@ -63,4 +63,12 @@ test('Allein: wer durchs Bild läuft, übernimmt die Figur nicht', () => {
     P[0].update(list[j][0], list[j][1], ASPECT, t);
   }
   assert.equal(wrong, 0); assert.ok(Math.abs(P[0].camX - 0.5) < 0.05);
+});
+
+test('Kamerabild: ganzer Körper ist gut, sonst kommt der passende Hinweis', () => {
+  assert.equal(framing(body({}, { S: 0.16, shy: 0.36 })[0]), '');
+  assert.equal(framing(body({}, { S: 0.4, shy: 0.4 })[0]), 'Weiter zurück');
+  assert.equal(framing(body({}, { S: 0.18, shy: 0.7 })[0]), 'Kamera tiefer kippen');
+  assert.equal(framing(body({}, { S: 0.18, shy: 0.08 })[0]), 'Kamera höher kippen');
+  assert.equal(framing(body({}, { x: 0.06 })[0]), 'Mehr zur Mitte');
 });
