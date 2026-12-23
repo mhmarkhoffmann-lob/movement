@@ -146,7 +146,7 @@ class Lane {
       const b = this.body.translation(), v = this.body.linvel(), sp = Math.hypot(v.x, v.z);
       for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT;
         if (p.gold && !this.goldDown) { this.goldDown = true; const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 26, ['#ffd21f', '#fff6c0'], 6, 0.9); }
-        if (!this.struck) { this.struck = true; S.play('punch', 0.7); this.g.fx.flash(q.x, 0.5, q.z + 0.3, '#ffffff', 2, 0.3); this.g.fx.ring(q.x, 0.08, q.z, '#bfe6ff', 3.2, true, 0.7); this.app.jolt(this.g.lanes.length > 1 ? 0.35 : 0.7); if (this.g.lanes.length === 1) this.app.slowmo(0.35, 1.1); } }
+        if (!this.struck) { this.struck = true; S.play('punch', 0.7); this.g.fx.flash(q.x, 0.5, q.z + 0.3, '#6fc4ff', 1.2, 0.25); this.g.fx.ring(q.x, 0.08, q.z, '#4fa8ff', 2.6, true, 0.7); this.app.jolt(this.g.lanes.length > 1 ? 0.35 : 0.7); if (this.g.lanes.length === 1) this.app.slowmo(0.35, 1.1); } }
       const inPit = b.z < -LEN - 0.4 || b.y < -0.5;
       if (sp < 0.5 && !inPit && b.z < -LEN + 3.6) this.body.applyImpulse({ x: 0, y: 0, z: -3 }, true);
       if ((inPit && this.rollT > 1.2 && (this.pitT = (this.pitT || 0) + dt) > (this.hitT ? 1.8 : 0.6)) || this.rollT > 18) { this.pitT = 0; this.count(); }

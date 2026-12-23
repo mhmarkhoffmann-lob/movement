@@ -25,6 +25,7 @@ export const clay = bendable(new THREE.MeshStandardMaterial({ vertexColors: true
 export const ice = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0 }), true); // glatt, aber ohne grelle Spiegelung
 export const shiny = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05 }), true);
 export const glow = bendable(new THREE.MeshBasicMaterial({ vertexColors: true }));
+const paper = bendable(new THREE.MeshBasicMaterial({ vertexColors: true })); // Konfetti bleibt farbig, statt zu überstrahlen
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 // Ein Bauteil: Geometrie, Farbe, Position, Drehung, Größe
@@ -131,7 +132,7 @@ export class Confetti {
   constructor(scene, n = 260) {
     this.n = n; this.i = 0; this.sparks = new Sparks(scene); this.waves = new Waves(scene);
     const g = part(G.box, '#ffffff', [0, 0, 0], [0, 0, 0], [0.16, 0.16, 0.05]);
-    this.m = new THREE.InstancedMesh(g, glow, n);
+    this.m = new THREE.InstancedMesh(g, paper, n);
     this.m.frustumCulled = false;
     this.p = Array.from({ length: n }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, s: 1 }));
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
