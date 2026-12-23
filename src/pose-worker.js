@@ -3,8 +3,7 @@ let pose;
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'init') {
-      const next = await createPose({ ...data.opts, useModule: true });
-      pose?.close(); pose = next;
+      pose = await createPose({ ...data.opts, useModule: true });
       self.postMessage({ type: 'ready', delegate: pose.delegate });
     } else if (data.type === 'frame') {
       const t0 = performance.now();

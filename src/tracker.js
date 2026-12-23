@@ -43,17 +43,7 @@ export class Tracker {
     this.model = this.model || 'full';
     const opts = { model: this.model, numPoses: 2 };
     try {
-      await new Promise((ok, no) => {
-        const w = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
-        const timer = setTimeout(() => { w.terminate(); no(new Error('Worker antwortet nicht')); }, 25000);
-        const fail = (m) => { clearTimeout(timer); w.terminate(); no(new Error(m)); };
-        w.onerror = (e) => fail(e.message);
-        w.onmessage = ({ data }) => {
-          if (data.type === 'ready') { clearTimeout(timer); this.worker = w; this.stats.delegate = data.delegate; this.stats.mode = 'Worker'; w.onerror = null; w.onmessage = (m) => this.onWorker(m.data); ok(); }
-          else if (data.type === 'error') fail(data.message);
-        };
-        w.postMessage({ type: 'init', opts });
-      });
+      await this.spawn(opts);
     } catch (e) {
       console.warn('Erkennung läuft auf der Seite statt im Worker:', e.message);
       const { createPose } = await import('./pose-core.js');
@@ -61,6 +51,24 @@ export class Tracker {
       this.stats.delegate = this.local.delegate; this.stats.mode = 'Seite';
     }
     this.ready = true;
+  }
+
+  // Startet die Erkennung in einem eigenen Worker und ersetzt den alten erst, wenn der neue bereit ist
+  spawn(opts) {
+    return new Promise((ok, no) => {
+      const w = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
+      const timer = setTimeout(() => { w.terminate(); no(new Error('Worker antwortet nicht')); }, 25000);
+      const fail = (m) => { clearTimeout(timer); w.terminate(); no(new Error(m)); };
+      w.onerror = (e) => fail(e.message);
+      w.onmessage = ({ data }) => {
+        if (data.type === 'ready') {
+          clearTimeout(timer); this.worker?.terminate(); this.worker = w; this.busy = false;
+          this.stats.delegate = data.delegate; this.stats.mode = 'Worker'; this.stats.ms = 0;
+          w.onerror = null; w.onmessage = (m) => this.onWorker(m.data); ok();
+        } else if (data.type === 'error') fail(data.message);
+      };
+      w.postMessage({ type: 'init', opts });
+    });
   }
 
   setCount(n) {
@@ -81,7 +89,6 @@ export class Tracker {
 
   onWorker(d) {
     this.busy = false;
-    if (d.type === 'ready') { this.stats.delegate = d.delegate; this.stats.ms = 0; this.slow = 0; return; }
     if (d.type === 'result') this.result(d);
     else if (d.type === 'error') console.warn('Erkennung:', d.message);
   }
@@ -123,7 +130,7 @@ export class Tracker {
   async lighter() {
     this.model = 'lite'; this.onLighter?.();
     const opts = { model: 'lite', numPoses: 2 };
-    if (this.worker) { this.busy = true; this.worker.postMessage({ type: 'init', opts }); return; }
+    if (this.worker) { try { await this.spawn(opts); } catch (e) { console.warn('Schnelles Modell:', e.message); } return; }
     const old = this.local; this.ready = false;
     try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); }
     this.ready = true;
