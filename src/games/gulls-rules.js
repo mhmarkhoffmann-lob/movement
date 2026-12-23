@@ -7,7 +7,7 @@ export const H = 900;
 export const ROUND_MS = 60_000;
 export const CANS = 6;
 export const RELOAD_MS = 600;
-export const GOLD_BONUS_MS = 5_000;
+export const GOLD_BONUS_MS = 0; // Die Runde dauert immer genau eine Minute
 export const PENALTY = 50;
 export const DOUBLE_BONUS = 50;
 /** Hit areas are this much larger than the drawn bird, so near misses still count. */

@@ -22,7 +22,7 @@ Zum Beenden das Terminalfenster schließen.
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
 | Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
-| Pinguin-Bowling | Schritt zur Seite zielt, Arm von unten hochschwingen | je Pinguin 1, alle mit dem ersten Wurf 20 |
+| Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenkt der gehobene Arm die rollende Kugel nach links und rechts | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 
@@ -41,9 +41,9 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 | Spiel | Level 2 / 3 / 4 ab | Was schwerer wird | Aufstieg bringt |
 |---|---|---|---|
 | Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
-| Möwenjagd | 400 / 1150 / 2250 | mehr, schnellere und kleinere Ziele | 10 Sekunden mehr Zeit |
-| Monster-Boxen | 500 / 1350 / 2550 | Monster greifen schneller und öfter an, die Zielscheibe wandert | ab Level 4 ein Monster mehr |
-| Pinguin-Bowling | 10 / 25 / 45 | neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr |
+| Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
+| Monster-Boxen | 500 / 1350 / 2550 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
+| Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
 
 Die Punktzahlen stehen in `src/levels.js`.
 

@@ -95,10 +95,11 @@ body:has(#posters[data-n='6']) #back { top: calc(7vh + var(--u) * 22); }
 #progress { position: fixed; z-index: 2; left: 34%; right: 34%; top: calc(var(--u) * 2.4); height: calc(var(--u) * 1.5); border-radius: 2em; background: var(--ink); border: calc(var(--u) * .3) solid #fff; }
 #progress .flag { position: absolute; right: calc(var(--u) * -1.6); top: 50%; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin-top: calc(var(--u) * -1.5); border-radius: 50%; border: calc(var(--u) * .35) solid #fff; background: repeating-conic-gradient(#fff 0 25%, var(--ink) 0 50%) 0 0 / 50% 50%; }
 .dot { position: absolute; top: 50%; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin: calc(var(--u) * -1.5); border-radius: 50%; background: var(--c); border: calc(var(--u) * .35) solid #fff; }
-#boss { position: fixed; z-index: 2; left: 34%; right: 34%; top: calc(var(--u) * 1.7); text-align: center; }
+#boss { position: fixed; z-index: 2; left: 33%; right: 38.5%; top: calc(var(--u) * 1.7); text-align: center; }
 #boss b { font-size: calc(var(--u) * 2.6); } #boss span { display: block; height: calc(var(--u) * 2); margin-top: .3em; border-radius: 2em; background: var(--ink); border: calc(var(--u) * .35) solid #fff; overflow: hidden; } #boss i { display: block; height: 100%; background: #ff3d6e; transition: width .15s; }
-#clock { position: fixed; z-index: 2; left: 0; right: 0; top: calc(var(--u) * 1.4); text-align: center; font-size: calc(var(--u) * 5); }
-#clock.hurry { color: var(--sun); }
+#clock { position: fixed; z-index: 2; left: 0; right: 0; top: calc(var(--u) * 1.4); text-align: center; font-size: calc(var(--u) * 7.5); }
+#clock.hurry { color: var(--sun); } #clock.beat { animation: tick .5s; } @keyframes tick { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
+#clock[data-game=boxing] { left: 62%; right: 30%; font-size: calc(var(--u) * 6.3); }
 #banner { position: fixed; inset: 0; display: grid; place-items: center; font-size: calc(var(--u) * 11); color: var(--sun); pointer-events: none; }
 #banner.go { animation: pop 1.6s forwards; }
 

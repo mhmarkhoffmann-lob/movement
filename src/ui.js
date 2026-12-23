@@ -22,7 +22,9 @@ ICON.fast = ICON.run; ICON.aim = ICON.side; ICON.both = ICON.side;
 const pointer = (d) => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="34"/><path d="${d}" stroke="#ffd21f" stroke-width="20"/></svg>`;
 ICON.left = pointer('M98 60H24M52 30L22 60L52 90'); ICON.right = pointer('M22 60H96M68 30L98 60L68 90');
 ICON.fling = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58, 102]], [[46, 46], [18, 40]], [[46, 46], [70, 34], [76, 14]]], [48, 23], `<circle cx="77" cy="12" r="11" fill="#ff3d6e" stroke="${INK}" stroke-width="5"/><path d="M100 62V26M86 40l14-16 14 16" fill="none" stroke="#ffd21f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`);
-const CUE = { fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
+ICON.steer = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58, 102]], [[46, 46], [34, 66]], [[46, 46], [82, 46]]], [48, 23], `<path d="M66 74H112M76 64l-11 10 11 10M102 64l11 10-11 10" fill="none" stroke="#ffd21f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`);
+ICON.ball2 = `<svg viewBox="0 0 120 112"><path d="M34 12l8 17 19 2-14 13 4 19-17-10-17 10 4-19L7 31l19-2z" fill="#ffd21f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="86" cy="80" r="22" fill="#fff" stroke="${INK}" stroke-width="5"/><circle cx="86" cy="47" r="15" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M86 48l-20 5 20 3z" fill="#ff8a1f"/><circle cx="82" cy="43" r="2.500" fill="${INK}"/><circle cx="91" cy="43" r="2.500" fill="${INK}"/></svg>`;
+const CUE = { steer: 'Lenk mit dem Arm!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {
@@ -40,7 +42,7 @@ export class UI {
   begin(id) {
     document.body.classList.toggle('two', this.app.count === 2);
     document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
-    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls'; $('#banner').textContent = '';
+    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls' && id !== 'boxing'; $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
     this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
   }
@@ -57,7 +59,7 @@ export class UI {
     const p = this.p[i]; if (!p.sub.classList.contains('speed')) { p.sub.className = 'sub speed'; p.sub.innerHTML = '<i></i><b></b>'; p.spd = ''; }
     const s = `${Math.round(v * 2)} km/h`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; } p.sub.style.setProperty('--k', k.toFixed(2));
   }
-  clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); }
+  clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { this.app.sound.play('tick'); if (s <= 3) this.app.sound.say(['', 'Eins', 'Zwei', 'Drei'][s]); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); } }
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }

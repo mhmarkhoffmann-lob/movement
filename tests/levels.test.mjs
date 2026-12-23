@@ -26,4 +26,18 @@ test('Drei Herzen je Level, danach neuer Versuch im selben Level mit vollen Herz
 test('Ohne Leben und in Möwenjagd und Bowling verliert niemand ein Level', () => {
   const a = app(), b = app(); a.set.lives = 0; for (const l of [new Level(a, 0, 'run'), new Level(b, 0, 'gulls'), new Level(b, 0, 'bowling')]) for (let i = 0; i < 9; i++) assert.equal(l.lose(), false);
 });
-test('Neuer Versuch beginnt im erreichten Level', () => { const a = app(); a.start = [{ n: 3, tries: 2 }]; const l = new Level(a, 0, 'gulls'); assert.deepEqual([l.n, l.base, l.tries, l.gained, l.missing(1200)], [3, 1150, 2, 0, 1050]); });
+test('Neuer Versuch beginnt im erreichten Level', () => { const a = app(); a.start = [{ n: 3, tries: 2 }]; const l = new Level(a, 0, 'gulls'); assert.deepEqual([l.n, l.base, l.tries, l.gained, l.missing(1200)], [3, 850, 2, 0, 450]); });
+test('Bowling: Sterne sind mit träger Lenkung erreichbar, Schneemänner stehen nie auf der Sternenlinie', async () => {
+  const { layout } = await import('../src/games/bowling-rules.js');
+  for (let level = 1; level < 12; level++) for (let k = 0; k < 20; k++) { const { stars, blocks } = layout(level); for (const [x, d] of blocks) { for (const [sx, sd] of stars) assert.ok(Math.hypot(sx - x, sd - d) > 0.7, `Level ${level}`); } for (let i = 1; i < stars.length; i++) assert.ok(Math.abs(stars[i][0] - stars[i - 1][0]) / (stars[i][1] - stars[i - 1][1]) < 0.22); }
+});
+test('Bowling: der gehobene Arm lenkt in seine Richtung, hängende Arme lenken nicht', async () => {
+  const { steering } = await import('../src/games/bowling-rules.js'), { play } = await import('./sim.mjs'), { Motion } = await import('../src/motion.js');
+  const at = (l, r) => { const m = new Motion(0); play(() => ({ l, r }), 2.5, {}, m); return steering(m); }, down = (x) => ({ x, y: 0.95 });
+  assert.ok(Math.abs(at(down(-0.25), down(0.25))) < 0.1, 'Arme hängen');
+  assert.ok(at(down(-0.25), { x: 0.95, y: 0 }) > 0.6, 'rechter Arm nach rechts');
+  assert.ok(at(down(-0.25), { x: -0.45, y: 0 }) < -0.6, 'rechter Arm nach links');
+  assert.ok(at({ x: -0.95, y: 0 }, down(0.25)) < -0.6, 'linker Arm nach links');
+  assert.ok(Math.abs(at(down(-0.25), { x: 0.25, y: 0 })) < 0.2, 'Arm geradeaus');
+  assert.ok(Math.abs(at({ x: -0.8, y: 0 }, { x: 0.8, y: 0 })) < 0.15, 'beide Arme ausgebreitet');
+});

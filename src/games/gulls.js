@@ -5,7 +5,6 @@ import { Level, shared } from '../levels.js';
 import { H, KINDS, W, ROUND_MS, multiplier, newRound, throwAt, tick } from './gulls-rules.js';
 import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawFlash, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
 
-const EXTRA = 10; // Sekunden Zusatzzeit für einen Aufstieg
 const FLIGHT = 0.25, BACK = ['seal', 'surfer', 'far', 'mid'];
 const OWN = ['score', 'streak', 'bestStreak', 'throws', 'hits'];
 
@@ -56,13 +55,16 @@ export default class GullGame {
     this.s = newRound(Math.random); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
     this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Level(app, i, 'gulls') }));
     this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; p.score = p.level.base; }); this.s.level = shared(this.pl.map((p) => p.level));
-    this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Runde dauert dafür länger
+    this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Uhr läuft normal
   }
 
   update(dt, playing) {
     const t = (this.t += dt), S = this.app.sound, ui = this.app.ui, lag = this.app.lag;
-    if (playing) { const left = this.s.timeLeft; this.s = tick(this.s, dt * 1000 * this.pace, Math.random); if (this.warm > 0) { this.s.timeLeft = left; this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); } }
-    if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) if (p.level.update(p.score)) this.s = { ...this.s, level: shared(this.pl.map((q) => q.level)), timeLeft: this.s.timeLeft + (EXTRA * 1000 * this.pace) / this.pl.length };
+    if (playing && !this.s.over) {
+      const left = this.s.timeLeft - (this.warm > 0 ? 0 : dt * 1000); this.s = tick(this.s, dt * 1000 * this.pace, Math.random); this.s.timeLeft = Math.max(0, left); this.s.over = left <= 0;
+      if (this.warm > 0) { this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); }
+    }
+    if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) if (p.level.update(p.score)) this.s = { ...this.s, level: shared(this.pl.map((q) => q.level)) };
     this.past.push({ t, targets: this.s.targets }); while (this.past.length > 2 && this.past[0].t < t - 0.8) this.past.shift();
     for (const p of this.pl) {
       const l = p.m.hand.l.rel, r = p.m.hand.r.rel, mouse = this.app.tracker.keyboard && this.app.mouse && p.i === 0;
@@ -91,7 +93,7 @@ export default class GullGame {
       ui.score(p.i, p.score); ui.cue(p.i, !playing ? '' : !p.m.present ? 'lost' : !p.seen ? 'aim2' : (this.warm > 0 ? !p.throws : t - (p.last ?? t0(this)) > 6) ? 'fling' : '');
     }
     this.fx = this.fx.filter((e) => t - e.t0 < 1.2);
-    ui.clock(Math.ceil(this.s.timeLeft / 1000 / this.pace));
+    ui.clock(Math.ceil(this.s.timeLeft / 1000));
     if (this.s.over && playing) { this.end = (this.end || 0) + dt; if (this.end > 0.8) this.over = true; }
   }
 
