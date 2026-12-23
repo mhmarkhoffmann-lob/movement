@@ -18,6 +18,31 @@ class OneEuro {
   }
 }
 
+// Findet den Takt in einem schwingenden Messwert, egal wie groß er ausschlägt. per: Schritte je Richtungswechsel.
+class Beat {
+  constructor(floor, per = 1) { this.floor = floor; this.per = per; this.mean = null; this.pow = 0; this.sign = 0; this.turns = []; }
+  push(raw, dt, t) {
+    if (this.mean === null) { this.mean = raw; this.raw = raw; this.x = 0; return null; }
+    this.mean += (raw - this.mean) * ease(dt, 0.6);
+    const x = (raw + this.raw) / 2 - this.mean, x0 = this.x; this.raw = raw; this.x = x;
+    this.pow += (x * x - this.pow) * ease(dt, 0.35);
+    const rms = Math.sqrt(this.pow), need = Math.max(this.floor, rms * 0.45);
+    if ((this.sign <= 0 && x > need) || (this.sign >= 0 && x < -need)) {
+      this.sign = Math.sign(x);
+      const k = Math.abs(x - x0) > 1e-6 ? clamp((x - this.sign * need) / (x - x0), 0, 1) : 0;
+      this.turns.push(t - k * dt); if (this.turns.length > 6) this.turns.shift();
+    }
+    const T = this.turns, n = T.length - 1; if (n < 2) return null;
+    const gap = (T[n] - T[0]) / n, idle = t - T[n];
+    if (idle > Math.max(0.25, gap * 2)) { if (idle > 0.9) { T.length = 0; this.sign = 0; } return null; }
+    // Neue Schritte zählen stärker, damit ein Antritt sofort wirkt
+    let sum = 0, all = 0, off = 0;
+    for (let i = 1; i <= n; i++) { const w = i; sum += (T[i] - T[i - 1]) * w; all += w; off += Math.abs(T[i] - T[i - 1] - gap); }
+    const mean = Math.max(sum / all, idle * 0.8), even = 1 - off / n / gap;
+    return even < 0.45 ? null : { hz: Math.min(8, this.per / mean), sure: even * even * clamp(rms / this.floor / 1.5, 0.3, 1.5) };
+  }
+}
+
 export class Motion {
   constructor(index) {
     this.index = index;
@@ -39,7 +64,8 @@ export class Motion {
     this.camX = 0.5;
     this.legsVisible = false;
     this.calib = 0;
-    this.mid = 0; this.foot = 0; this.steps = 0; this.stepTimes = []; this.cadence = 0;
+    this.cadence = 0;
+    this.gait = { knee: new Beat(0.03), foot: new Beat(0.035), heel: new Beat(0.05), arm: new Beat(0.05), roll: new Beat(0.03), bob: new Beat(0.025, 0.5) };
     this.bobs = []; this.apart = 0; this.upT = 0; this.lowT = 0; this.landed = -1e9;
     this.hand = {
       l: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: -0.4, y: 0.3 } },
@@ -106,9 +132,9 @@ export class Motion {
       const raw = Math.max(legs, feet, arms, this.legsVisible ? 0 : bob);
       this.rawEffort += (raw - this.rawEffort) * ease(dt, raw > this.rawEffort ? 0.22 : 0.45);
       const strength = Math.sqrt(clamp((this.rawEffort - 0.28 * k) / (1.5 * k), 0, 1));
-      this.countSteps(p, S, t);
-      // Schnellere Schritte machen schneller, große Schritte helfen ein wenig mit.
-      const pace = clamp((this.cadence - 1.2) / (this.easy ? 2.6 : 3.4), 0, 1);
+      this.countSteps(lm, world, S, dt, t);
+      // Schnellere Schritte machen schneller, große Schritte helfen ein wenig mit. Volles Tempo gibt es erst im echten Sprint.
+      const pace = clamp((this.cadence - 1) / (this.easy ? 3.8 : 4.6), 0, 1);
       this.effort = strength < 0.05 ? 0 : clamp(0.2 * strength + 0.8 * Math.max(pace, strength * 0.3), 0, 1);
 
       // Hüpfen: beide Füße verlassen den Boden. Sind sie nicht im Bild, zählt der Rumpf.
@@ -195,20 +221,22 @@ export class Motion {
     return up;
   }
 
-  // Zählt Schritte: Knie wechseln sich ab. Sind die Beine nicht im Bild, zählen die Arme.
-  countSteps(p, S, t) {
-    const knees = Math.min(p.lk.v, p.rk.v) > 0.5 && Math.max(p.lk.y, p.rk.y) < 1;
-    const d = knees ? (p.lk.y - p.rk.y) / S : ((p.rw.y - p.lw.y) / S) * 0.5;
-    this.mid += (d - this.mid) * 0.02; // schiefe Kamera ausgleichen
-    const x = d - this.mid;
-    if ((this.foot <= 0 && x > 0.06) || (this.foot >= 0 && x < -0.06)) {
-      this.foot = Math.sign(x);
-      this.stepTimes.push(t); this.steps++;
-      if (this.stepTimes.length > 5) this.stepTimes.shift();
-    }
-    const n = this.stepTimes.length, last = this.stepTimes[n - 1];
-    if (n < 3 || t - last > 0.9) { this.cadence *= 0.85; if (t - last > 0.9) this.stepTimes.length = 0; }
-    else this.cadence += ((n - 1) / Math.max(t - this.stepTimes[0], last - this.stepTimes[0], 0.2) - this.cadence) * 0.25;
+  // Schrittfrequenz aus allem, was beim Rennen im Takt schwingt. Kinder heben die Knie oft kaum, verschwimmen im Bild oder
+  // stehen halb außerhalb. Darum misst jedes Signal für sich, und die regelmäßigen und deutlichen entscheiden gemeinsam.
+  countSteps(lm, world, S, dt, t) {
+    const y = (i) => lm[i].y / S, vis = (...i) => Math.min(...i.map((k) => ((lm[k].visibility ?? 1) > 0.5 && lm[k].y < 1.02 ? 1 : 0)));
+    const g = this.gait, legs = vis(25, 26);
+    const found = [
+      [g.knee.push(y(25) - y(26), dt, t), legs],
+      [g.foot.push(y(27) - y(28), dt, t), vis(27, 28)],
+      [world && g.heel.push(world[27].z - world[28].z, dt, t), vis(27, 28) * 0.5],
+      [g.arm.push(y(15) - y(16), dt, t), vis(15, 16) * 0.6],
+      [g.roll.push(y(11) - y(12), dt, t), 0.3],
+      [g.bob.push((y(11) + y(12) + y(23) + y(24)) / 4, dt, t), 0.5],
+    ].filter(([f, w]) => f && w).map(([f, w]) => ({ hz: f.hz, w: w * f.sure })).sort((a, b) => a.hz - b.hz);
+    let half = found.reduce((a, f) => a + f.w, 0) / 2, hz = 0;
+    for (const f of found) { half -= f.w; if (half <= 0) { hz = f.hz; break; } }
+    this.cadence += (hz - this.cadence) * ease(dt, hz > this.cadence ? 0.12 : 0.22);
   }
 
   arm(s, p, q, hp, S, world, dt, t, k) {

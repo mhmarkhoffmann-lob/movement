@@ -42,14 +42,19 @@ export class UI {
     document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
     $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls'; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
-    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
+    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
   }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
-  speed(i, v) { const s = `${Math.round(v * 2)} km/h`, p = this.p[i]; if (p.spd !== s) { p.spd = s; p.sub.textContent = s; } }
+  // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur
+  speed(i, v, k) {
+    const p = this.p[i]; if (!p.sub.classList.contains('speed')) { p.sub.className = 'sub speed'; p.sub.innerHTML = '<i></i><b></b>'; p.spd = ''; }
+    const s = `${Math.round(v * 2)} km/h`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; } p.sub.style.setProperty('--k', k.toFixed(2));
+  }
   clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); }
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
+  peng(i, minus) { this.pop(i, 'PENG!', '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
   progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
   boss(name, k) { $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
   banner(t) { const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }

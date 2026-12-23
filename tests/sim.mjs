@@ -23,8 +23,11 @@ export function body(o, { S = 0.16, x = 0.5, shy = 0.36, legs = true, jitter = 0
 }
 export function play(pose, sec, opt = {}, m = new Motion(0), t0 = 0) {
   const fps = opt.fps || 30, ev = [], log = [];
-  if (!t0) { for (let t = 0; t < 2.5; t += 1 / fps) m.update(...body({}, opt), ASPECT, t); m.take(); t0 = 2.5; }
-  for (let t = 0; t < sec; t += 1 / fps) { m.update(...body(pose(t), opt), ASPECT, t0 + t); ev.push(...m.take().map((e) => ({ ...e, t }))); log.push({ t, e: m.effort, lane: m.lane, duck: m.duck }); }
+  // smooth: Die Erkennung glättet selbst und verschluckt schnelle, kleine Bewegungen (Zeitkonstante in Sekunden)
+  let old; const k = opt.smooth ? 1 - Math.exp(-1 / fps / opt.smooth) : 1;
+  const film = (...a) => { const now = body(...a); if (old) now.forEach((l, n) => l.forEach((q, i) => { for (const c of ['x', 'y', 'z']) q[c] = old[n][i][c] + (q[c] - old[n][i][c]) * k; })); return (old = now); };
+  if (!t0) { for (let t = 0; t < 2.5; t += 1 / fps) m.update(...film({}, opt), ASPECT, t); m.take(); t0 = 2.5; }
+  for (let t = 0; t < sec; t += 1 / fps) { m.update(...film(pose(t), opt), ASPECT, t0 + t); ev.push(...m.take().map((e) => ({ ...e, t }))); log.push({ t, e: m.effort, lane: m.lane, duck: m.duck }); }
   return { m, ev, log, last: log.at(-1), avg: log.filter((l) => l.t > 1.5).reduce((a, l, _, r) => a + l.e / r.length, 0) };
 }
 export const jog = (hz, h = 0.45) => (t) => { const a = Math.min(1, t / 0.6), s = Math.sin(t * Math.PI * hz) * a, y = 0.85 - 0.3 * a; return { knee: [Math.max(0, s) * h, Math.max(0, -s) * h], up: Math.abs(Math.cos(t * Math.PI * hz)) * 0.08 * a, l: { x: -0.5, y: y + s * 0.18 }, r: { x: 0.5, y: y - s * 0.18 } }; };

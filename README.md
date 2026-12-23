@@ -36,7 +36,7 @@ Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle si
 
 ## Zurück ins Menü
 
-Oben links auf „Menü“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
+Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
 
 ## Tasten
 

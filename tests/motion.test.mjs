@@ -87,3 +87,14 @@ test('Vertauschte Hände für ein paar Bilder lösen keinen Wurf aus', () => {
   const r = play((t) => { const a = { x: -0.5, y: -0.1 }, b = { x: 0.35, y: 0.45 }, swap = t % 1 > 0.5 && t % 1 < 0.65; return swap ? { l: b, r: a } : { l: a, r: b }; }, 10);
   assert.equal(flicks(r, 'r') + flicks(r, 'l'), 0);
 });
+// Zweiter Praxistest: schnelle, flache Schritte wurden kaum gezählt
+for (const fps of [30, 20, 12]) for (const smooth of [0, 0.08]) test(`Schnellere Beine sind immer schneller, auch mit flachen Schritten, ${fps} Bilder, Glättung ${smooth}`, () => {
+  for (const knee of [0.1, 0.22, 0.6]) {
+    const e = [1.5, 2.5, 3.5, 4.5].map((hz) => { reseed(hz * 10); return play(sprint(hz, { knee, bob: 0.07, seedling: hz }), 7, { fps, smooth }); });
+    e.forEach((r, i) => { assert.ok(Math.abs(r.m.cadence - (1.5 + i)) < 0.35, `${1.5 + i} Schritte, gemessen ${r.m.cadence.toFixed(1)}`); if (i) assert.ok(r.avg > e[i - 1].avg + 0.05); });
+  }
+});
+test('Antritt und Stopp wirken in unter einer Sekunde', () => {
+  const a = sprint(2.5, { knee: 0.2 }), b = sprint(5, { knee: 0.2 }), r = play((t) => (t < 4 ? a(t) : t < 8 ? b(t) : {}), 10, { fps: 24, smooth: 0.06 }), at = (x) => r.log.find((l) => l.t >= x).e;
+  assert.ok(at(4.9) > at(3.9) + 0.25, `${at(3.9)} ${at(4.9)}`); assert.ok(at(8.9) < 0.3, `${at(8.9)}`);
+});

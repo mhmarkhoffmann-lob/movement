@@ -4,6 +4,7 @@ import { Hero } from '../characters.js';
 import { CHASERS, LAND, SETS, WORLDS } from './worlds.js';
 
 const LENGTH = 720, BIOME = 240, LANE = 2.1, CHUNK = 60, AHEAD = 130;
+const PENG = 30; // Punktabzug beim Zusammenstoß
 const CHASE = [[196, 262], [426, 492], [628, 694]]; // Streckenteile, in denen der Verfolger kommt
 
 const SKY_DOWN = { volcano: 44, lab: 26, space: 28, jungle: 8 }; // So weit rutscht das Himmelsbild nach unten, damit sein Horizont zur Strecke passt
@@ -157,7 +158,7 @@ class Track {
 
     if (world.chase) this.chaser = new Chaser(this.scene, world.chase);
     this.dist = 0; this.speed = 0; this.x = 0; this.y = 0; this.air = -1; this.stun = 0; this.turbo = 0; this.coins = 0; this.hits = 0; this.steps = 0;
-    this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
+    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
   }
 
   update(dt, t, playing, easy, lag, other) {
@@ -165,11 +166,11 @@ class Track {
     for (const e of m.take()) if (playing && !this.finished && e.type === 'jump' && this.air < 0) { this.air = 0; S.play('jump'); }
     if (playing && !this.finished) {
       const floor = m.present ? (easy ? 3.2 : 1.2) : 0;
-      let want = m.present ? mix(floor, easy ? 13 : 15, m.effort) : 0;
+      let want = m.present ? mix(floor, easy ? 14 : 16, m.effort) : 0;
       if (other && other.dist - this.dist > 25) want *= 1.13; // wer hinten liegt, bekommt Rückenwind
       if (this.turbo > 0) want = Math.max(want, 9) * 1.5;
       if (this.stun > 0) want *= 0.3;
-      this.speed = damp(this.speed, want, want > this.speed ? 2.6 : 3.2, dt);
+      this.speed = damp(this.speed, want, want > this.speed ? 5 : 3.6, dt);
     } else this.speed = damp(this.speed, 0, this.finished ? 1.6 : 4, dt);
     this.top = Math.max(this.top, this.speed);
     this.dist += this.speed * dt; this.turbo -= dt; this.stun -= dt;
@@ -209,8 +210,10 @@ class Track {
         if (exact) { this.perfect++; a.ui.pop(this.i, 'Perfekt! +50', '#7dffb0'); } else if (this.passed % 5 === 0) a.ui.pop(this.i, ['Super!', 'Stark!', 'Klasse!', 'Wow!'][(this.passed / 5 - 1) % 4], '#ffd21f');
       }
       else if (t > o.at + late) {
-        o.done = o.gone = true; this.stun = easy ? 0.7 : 1; this.shake = 0.5; this.hits++; S.play('hit');
-        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.ui.pop(this.i, 'Ups!', '#ffffff');
+        o.done = o.gone = true; if (t < this.safe) continue; // gerade erst angestoßen: Das nächste Hindernis zählt noch nicht
+        const minus = Math.min(PENG, this.points); this.points -= minus; this.safe = t + 1.6;
+        this.stun = easy ? 0.7 : 1; this.shake = 0.8; this.hits++; S.play('peng');
+        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.ui.peng(this.i, minus);
       }
     }
 
@@ -225,7 +228,7 @@ class Track {
     } else if (playing && !this.finished && m.present && m.effort < 0.12 && this.dist > 3) cue = 'run';
     if (this.chaser?.on) cue = 'fast';
     if (playing && !m.present) cue = 'lost';
-    a.ui.cue(this.i, cue);
+    a.ui.cue(this.i, t < this.safe - 0.7 && cue !== 'lost' ? '' : cue); // kurz Platz für das PENG
 
     if (!this.finished && this.dist >= LENGTH) { this.finished = t; this.bonus = Math.max(0, Math.round(150 - a.game.time)) * 10; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); this.fx.burst(this.x, 4, -LENGTH - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); }
     this.animate(dt, t, duck);
@@ -310,7 +313,7 @@ export default class RunGame {
     if (playing) this.time += dt;
     this.tracks.forEach((k, i) => k.update(dt, this.t, playing, this.app.easy, this.app.lag, this.tracks[1 - i]));
     this.app.ui.progress(this.tracks.map((k) => clamp(k.dist / LENGTH, 0, 1)));
-    this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed); });
+    this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed, this.app.state === 'play' ? k.motion.effort : 0); });
     const done = this.tracks.filter((k) => k.finished);
     if (done.length && !this.firstDone) { this.firstDone = this.t; if (b) { this.app.ui.pop(done[0].i, 'Im Ziel!', '#ffd21f'); this.app.sound.say(`${this.app.names[done[0].i]} ist im Ziel!`); } }
     const wait = done.length === this.tracks.length ? 3.2 : 25;
@@ -321,7 +324,7 @@ export default class RunGame {
     const one = this.tracks.length === 1, win = !one && this.tracks[1].points > this.tracks[0].points ? 1 : 0;
     return {
       title: one ? 'Im Ziel!' : `${this.app.names[win]} gewinnt!`,
-      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, Spitze ${Math.round(k.top * 2)} km/h` })),
+      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
       winner: win, 
     };
   }

@@ -64,6 +64,7 @@ export class Sound {
       jump: () => T(280, t, 0.24, { vol: 0.35, to: 760 }),
       slide: () => H(t, 0.35, { f: 3000, to: 700, vol: 0.3 }),
       hit: () => { T(170, t, 0.3, { type: 'sawtooth', vol: 0.3, to: 55 }); H(t, 0.2, { f: 500, vol: 0.5 }); },
+      peng: () => { H(t, 0.07, { f: 3200, vol: 0.9 }); H(t + 0.02, 0.45, { f: 900, to: 140, vol: 0.9, type: 'lowpass' }); T(210, t, 0.35, { type: 'square', vol: 0.3, to: 38 }); T(620, t + 0.3, 0.12, { type: 'square', vol: 0.12, to: 440 }); T(440, t + 0.44, 0.3, { type: 'square', vol: 0.12, to: 200 }); },
       pass: () => { T(N(76), t, 0.1, { vol: 0.25 }); T(N(83), t + 0.07, 0.16, { vol: 0.25 }); },
       turbo: () => { for (let i = 0; i < 6; i++) T(N(72 + i * 4), t + i * 0.05, 0.16, { type: 'square', vol: 0.12 }); },
       tick: () => T(520, t, 0.13, { type: 'square', vol: 0.2 }),
