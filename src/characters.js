@@ -10,6 +10,8 @@ const eyes = (y, z, gap = 0.17, r = 0.085) => [
   part(G.lowBall, '#ffffff', [-gap + 0.03, y + 0.045, z + 0.045], [0, 0, 0], r * 0.36), part(G.lowBall, '#ffffff', [gap + 0.03, y + 0.045, z + 0.045], [0, 0, 0], r * 0.36),
 ];
 
+const smile = (y, z, r) => [part(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#7a1f2e', [0, y, z], [-0.25, 0, 0], [r, r * 0.95, r * 0.45]), part(G.lowBall, '#ff7d8c', [0, y - r * 0.55, z + r * 0.12], [0, 0, 0], [r * 0.55, r * 0.3, r * 0.35])];
+
 // Figur schaut nach +z. Ursprung zwischen den Füßen, Höhe etwa 1,9.
 export class Hero {
   constructor(i) {
@@ -32,19 +34,19 @@ export class Hero {
       part(G.ball, c.light, [0, 0.24, 0.4], [0, 0, 0], [0.15, 0.12, 0.18]), part(G.ball, '#1c1430', [0, 0.3, 0.57], [0, 0, 0], [0.07, 0.055, 0.05]),
       part(G.cone, c.color, [-0.29, 0.82, 0], [0, 0, 0.28], [0.18, 0.42, 0.11]), part(G.cone, c.color, [0.29, 0.82, 0], [0, 0, -0.28], [0.18, 0.42, 0.11]),
       part(G.cone, c.dark, [-0.3, 0.86, 0.05], [0, 0, 0.28], [0.1, 0.27, 0.08]), part(G.cone, c.dark, [0.3, 0.86, 0.05], [0, 0, -0.28], [0.1, 0.27, 0.08]),
-      ...eyes(0.43, 0.38),
+      ...eyes(0.43, 0.38), ...smile(0.19, 0.5, 0.12),
     ] : [
       part(G.ball, c.color, [0, 0.36, 0], [0, 0, 0], [0.45, 0.43, 0.4]),
       part(G.ball, c.color, [0, 0.24, 0.28], [0, 0, 0], [0.31, 0.21, 0.26]), part(G.ball, c.light, [0, 0.16, 0.28], [0, 0, 0], [0.27, 0.13, 0.25]),
       part(G.lowBall, c.dark, [-0.1, 0.32, 0.52], [0, 0, 0], 0.03), part(G.lowBall, c.dark, [0.1, 0.32, 0.52], [0, 0, 0], 0.03),
       part(G.cone, c.accent, [-0.22, 0.86, -0.02], [-0.2, 0, 0.25], [0.09, 0.3, 0.09]), part(G.cone, c.accent, [0.22, 0.86, -0.02], [-0.2, 0, -0.25], [0.09, 0.3, 0.09]),
       part(G.cone, c.accent, [0, 0.78, -0.2], [-0.6, 0, 0], [0.09, 0.24, 0.05]), part(G.cone, c.accent, [0, 0.55, -0.38], [-1.2, 0, 0], [0.09, 0.22, 0.05]),
-      ...eyes(0.5, 0.36, 0.18, 0.095),
+      ...eyes(0.5, 0.36, 0.18, 0.095), ...smile(0.21, 0.5, 0.15),
     ]));
 
     this.tail = new THREE.Group(); this.tail.position.set(0, 0.1, -0.26); this.hips.add(this.tail);
     this.tail.add(mesh(fox ? [
-      part(G.ball, c.color, [0, 0.2, -0.3], [0.75, 0, 0], [0.2, 0.22, 0.42]), part(G.ball, '#fff6e6', [0, 0.45, -0.54], [0.95, 0, 0], [0.16, 0.17, 0.24]),
+      part(G.ball, c.color, [0.1, 0.02, -0.2], [0.3, -0.5, 0], [0.13, 0.13, 0.26]), part(G.ball, c.color, [0.34, 0.2, -0.36], [0, 0, -0.55], [0.23, 0.37, 0.22]), part(G.ball, '#fff6e6', [0.5, 0.53, -0.37], [0, 0, -0.35], [0.185, 0.25, 0.18]),
     ] : [
       part(G.cone, c.color, [0, -0.02, -0.32], [-1.75, 0, 0], [0.17, 0.75, 0.15]), part(G.cone, c.accent, [0, 0.1, -0.68], [-1.2, 0, 0], [0.13, 0.2, 0.05]),
     ]));

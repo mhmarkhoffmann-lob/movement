@@ -39,6 +39,7 @@ export class Motion {
     this.camX = 0.5;
     this.legsVisible = false;
     this.calib = 0;
+    this.mid = 0; this.foot = 0; this.steps = 0; this.stepTimes = []; this.cadence = 0;
     this.hand = {
       l: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: -0.4, y: 0.3 } },
       r: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: 0.4, y: 0.3 } },
@@ -103,8 +104,11 @@ export class Motion {
       const bob = Math.abs(by - q.by) / dt / S * 1.1;
       const raw = Math.max(legs, feet, arms, this.legsVisible ? 0 : bob);
       this.rawEffort += (raw - this.rawEffort) * ease(dt, raw > this.rawEffort ? 0.22 : 0.45);
-      const e = clamp((this.rawEffort - 0.28 * k) / (1.5 * k), 0, 1);
-      this.effort = Math.sqrt(e);
+      const strength = Math.sqrt(clamp((this.rawEffort - 0.28 * k) / (1.5 * k), 0, 1));
+      this.countSteps(p, S, t);
+      // Schnellere Schritte machen schneller, große Schritte helfen ein wenig mit.
+      const pace = clamp((this.cadence - 1.2) / (this.easy ? 2.6 : 3.4), 0, 1);
+      this.effort = strength < 0.05 ? 0 : clamp(0.2 * strength + 0.8 * Math.max(pace, strength * 0.3), 0, 1);
 
       // Hüpfen: beide Füße verlassen den Boden. Sind sie nicht im Bild, zählt der Rumpf.
       const footLift = (this.floor - footY) / S;
@@ -137,6 +141,22 @@ export class Motion {
     this.tilt = Math.atan2(sh.x - hp.x, hp.y - sh.y);
     this.p = p;
     this.prev = { p, by, w3: this.w3 && { ...this.w3 } };
+  }
+
+  // Zählt Schritte: Knie wechseln sich ab. Sind die Beine nicht im Bild, zählen die Arme.
+  countSteps(p, S, t) {
+    const knees = Math.min(p.lk.v, p.rk.v) > 0.5 && Math.max(p.lk.y, p.rk.y) < 1;
+    const d = knees ? (p.lk.y - p.rk.y) / S : ((p.rw.y - p.lw.y) / S) * 0.5;
+    this.mid += (d - this.mid) * 0.02; // schiefe Kamera ausgleichen
+    const x = d - this.mid;
+    if ((this.foot <= 0 && x > 0.06) || (this.foot >= 0 && x < -0.06)) {
+      this.foot = Math.sign(x);
+      this.stepTimes.push(t); this.steps++;
+      if (this.stepTimes.length > 5) this.stepTimes.shift();
+    }
+    const n = this.stepTimes.length, last = this.stepTimes[n - 1];
+    if (n < 3 || t - last > 0.9) { this.cadence *= 0.85; if (t - last > 0.9) this.stepTimes.length = 0; }
+    else this.cadence += ((n - 1) / Math.max(t - this.stepTimes[0], last - this.stepTimes[0], 0.2) - this.cadence) * 0.25;
   }
 
   arm(s, p, q, hp, S, world, dt, t, k) {
@@ -176,7 +196,7 @@ export class Motion {
   }
 
   lost(t) {
-    if (this.present && t - this.lastSeen > 1.2) { this.present = false; this.effort = 0; this.rawEffort = 0; this.duck = false; this.p = null; this.prev = null; }
+    if (this.present && t - this.lastSeen > 1.2) { this.present = false; this.effort = 0; this.rawEffort = 0; this.cadence = 0; this.duck = false; this.p = null; this.prev = null; }
     else if (this.present && t - this.lastSeen > 0.25) this.effort *= 0.95;
   }
 }

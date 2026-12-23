@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movement</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23ff7a1f'/><path d='M16 6l3 6.500 7 .8-5.200 4.700 1.500 7L16 21.500 9.700 25l1.500-7L6 13.300l7-.8z' fill='%23ffd21f'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="progress" hidden><i class="flag"></i></div>
+  <div id="boss" hidden><b></b><span><i></i></span></div>
+  <div class="half" data-i="0"></div>
+  <div class="half" data-i="1"></div>
+  <div id="banner"></div>
+</div>
+<section id="menu" hidden>
+  <div id="posters"></div>
+  <p id="hint"></p>
+</section>
+<section id="ready" hidden><h2></h2><ul id="how"></ul><p id="who"></p><div id="count"></div></section>
+<section id="result" hidden><h2></h2><div id="rows"></div><ol id="scores"></ol><div id="again"></div></section>
+<div id="cursors"></div>
+<canvas id="mirror" hidden></canvas>
+<canvas id="debug" hidden></canvas>
+<pre id="stats" hidden></pre>
+<button id="gear" hidden aria-label="Einstellungen">Einstellungen</button>
+<section id="start">
+  <div class="card">
+    <h1>Movement</h1>
+    <p class="lead">Der Fuchs und der Drache machen nach, was ihr vor der Kamera macht.</p>
+    <button id="go" class="big">Kamera einschalten</button>
+    <p id="msg" role="status"></p>
+    <button id="keys" class="link">Ohne Kamera mit Tastatur ansehen</button>
+  </div>
+</section>
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Einstellungen</h2>
+    <fieldset><legend>Spieler</legend><div class="seg" data-key="count"><button type="button" value="1">Allein</button><button type="button" value="2">Zu zweit</button></div></fieldset>
+    <fieldset><legend>Namen</legend><div class="names"><input id="n0" maxlength="12" aria-label="Name links"><input id="n1" maxlength="12" aria-label="Name rechts"></div></fieldset>
+    <fieldset><legend>Schwierigkeit</legend><div class="seg" data-key="easy"><button type="button" value="1">Leicht</button><button type="button" value="0">Schwer</button></div></fieldset>
+    <fieldset><legend>Verbindung zum Fernseher</legend><div class="seg" data-key="wireless"><button type="button" value="1">Kabellos</button><button type="button" value="0">HDMI-Kabel</button></div></fieldset>
+    <fieldset><legend>Kamera</legend><select id="cam"></select><video id="preview" muted playsinline></video></fieldset>
+    <fieldset><legend>Ton</legend><div class="multi"><label><input type="checkbox" data-key="music"> Musik</label><label><input type="checkbox" data-key="voice"> Ansagen</label></div></fieldset>
+    <button class="big">Fertig</button>
+  </form>
+</dialog>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

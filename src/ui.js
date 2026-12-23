@@ -1,0 +1,52 @@
+import { HEROES } from './characters.js';
+const $ = (s, r = document) => r.querySelector(s);
+const INK = '#1c1430';
+
+// Strichfigur aus Gelenkpunkten, dazu Pfeile
+function figure(limbs, head, extra = '', c = '#ff7a1f') {
+  const d = limbs.map((l) => 'M' + l.map((p) => p.join(' ')).join('L')).join('');
+  return `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="20"/><circle cx="${head[0]}" cy="${head[1]}" r="17" fill="${INK}"/><path d="${d}" stroke="${c}" stroke-width="11"/><circle cx="${head[0]}" cy="${head[1]}" r="12.500" fill="${c}"/>${extra}</svg>`;
+}
+const arrow = (d) => `<path d="${d}" stroke="${INK}" stroke-width="16"/><path d="${d}" stroke="#ffd21f" stroke-width="8"/>`;
+export const ICON = {
+  run: figure([[[60, 40], [58, 68]], [[58, 68], [78, 76], [74, 98]], [[58, 68], [48, 88], [28, 90]], [[60, 44], [42, 56], [48, 70]], [[60, 44], [78, 54], [88, 42]]], [64, 22]),
+  jump: figure([[[60, 40], [60, 64]], [[60, 64], [44, 74], [48, 90]], [[60, 64], [76, 74], [72, 90]], [[60, 43], [40, 28]], [[60, 43], [80, 28]]], [60, 22], arrow('M20 100V62M10 74L20 62L30 74M100 100V62M90 74L100 62L110 74')),
+  duck: figure([[[56, 66], [52, 86]], [[52, 86], [76, 82], [72, 106]], [[52, 86], [40, 96], [42, 108]], [[56, 70], [78, 72]]], [62, 50], arrow('M60 6V24M50 16L60 26L70 16')),
+  side: figure([[[60, 42], [60, 68]], [[60, 68], [48, 102]], [[60, 68], [72, 102]], [[60, 46], [44, 64]], [[60, 46], [76, 64]]], [60, 23], arrow('M26 58H8M16 48L6 58L16 68M94 58H112M104 48L114 58L104 68')),
+  throw: figure([[[50, 42], [50, 68]], [[50, 68], [38, 102]], [[50, 68], [66, 84], [64, 104]], [[50, 46], [34, 60]], [[50, 46], [70, 40], [86, 26]]], [48, 23], `<circle cx="95" cy="18" r="13" fill="#fff" stroke="${INK}" stroke-width="5"/>` + arrow('M84 88Q108 74 104 48M93 56L104 46L113 58')),
+  punch: figure([[[46, 42], [44, 68]], [[44, 68], [30, 102]], [[44, 68], [60, 84], [58, 104]], [[46, 46], [32, 60], [44, 54]], [[46, 46], [84, 44]]], [48, 23], `<circle cx="93" cy="44" r="14" fill="#ff3d6e" stroke="${INK}" stroke-width="5"/>`),
+};
+ICON.aim = ICON.side; ICON.both = ICON.side;
+const pointer = (d) => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="34"/><path d="${d}" stroke="#ffd21f" stroke-width="20"/></svg>`;
+ICON.left = pointer('M98 60H24M52 30L22 60L52 90'); ICON.right = pointer('M22 60H96M68 30L98 60L68 90');
+const CUE = { run: 'Lauf!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', lost: 'Komm ins Bild!' };
+const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
+
+export class UI {
+  constructor(app) {
+    this.app = app;
+    this.halves = [...document.querySelectorAll('.half')];
+    this.p = this.halves.map((h, i) => {
+      h.style.setProperty('--c', HEROES[i].color);
+      h.innerHTML = '<div class="tag"><span></span><b class="score">0</b></div><div class="sub"></div><div class="cue"></div>';
+      return { h, name: $('.tag span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
+    });
+    this.dots = [0, 1].map((i) => { const d = document.createElement('i'); d.className = 'dot'; d.style.setProperty('--c', HEROES[i].color); $('#progress').append(d); return d; });
+    this.cur = [0, 1].flatMap((i) => [0, 1].map(() => { const c = document.createElement('div'); c.className = 'cur'; c.hidden = true; c.style.setProperty('--c', HEROES[i].color); c.innerHTML = HAND; $('#cursors').append(c); return c; }));
+  }
+  begin(id) {
+    document.body.classList.toggle('two', this.app.count === 2);
+    document.body.classList.toggle('split', this.app.count === 2 && id !== 'boxing');
+    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#banner').textContent = '';
+    this.dots[1].hidden = this.app.count !== 2;
+    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
+  }
+  score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
+  speed(i, v) { const s = `${Math.round(v * 2)} km/h`, p = this.p[i]; if (p.spd !== s) { p.spd = s; p.sub.textContent = s; } }
+  frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
+  cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
+  pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
+  progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
+  boss(name, k) { $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
+  banner(t) { const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+}

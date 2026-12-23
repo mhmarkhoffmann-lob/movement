@@ -15,7 +15,7 @@ function bendable(mat) {
   mat.customProgramCacheKey = () => 'bend';
   return mat;
 }
-export const clay = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }));
+export const clay = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }));
 export const shiny = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05 }));
 export const glow = bendable(new THREE.MeshBasicMaterial({ vertexColors: true }));
 

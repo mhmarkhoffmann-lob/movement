@@ -1,0 +1,42 @@
+# Movement
+
+Bewegungsspiele für ein oder zwei Kinder: Mac vor den Fernseher, Bildschirm spiegeln, losspielen. Die Kamera erkennt die Bewegungen, das Kamerabild verlässt den Mac nicht.
+
+## Starten
+
+1. `Movement starten.command` doppelklicken. Beim ersten Mal kann macOS nachfragen: Rechtsklick, dann „Öffnen“.
+2. Im Browser „Kamera einschalten“ klicken und den Zugriff erlauben. Am besten läuft es in Google Chrome.
+3. Bildschirm auf den Fernseher spiegeln (Kontrollzentrum, „Bildschirmsynchronisierung“).
+
+Zum Beenden das Terminalfenster schließen.
+
+## Aufstellen
+
+- Mac aufgeklappt direkt vor den Fernseher, Kamera auf Bauch- bis Brusthöhe der Kinder.
+- Die Kinder stehen nebeneinander, etwa zwei bis drei Meter entfernt, am besten von Kopf bis Fuß im Bild. Ohne Füße geht es auch, dann zählen Arme und Oberkörper.
+- Licht von vorne, kein helles Fenster im Rücken. Andere Personen bleiben aus dem Bild.
+- Zwischen den Kindern braucht es eine Armlänge Platz.
+
+## Spiele
+
+| Spiel | Bewegungen | Punkte |
+| --- | --- | --- |
+| Sternenlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dazu Zeitbonus |
+| Pinguin-Bowling | Schritt zur Seite zielt, Arm von unten hochschwingen | je Pinguin 1, alle mit dem ersten Wurf 20 |
+| Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
+
+Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je Spiel bleiben im Browser gespeichert.
+
+## Tasten
+
+`1` `2` `3` Spiel wählen, `Esc` Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); rechts `W` `A` `S` `D`, Umschalt links, `E`.
+
+## iPhone als Kamera
+
+In den Einstellungen des Spiels lässt sich die Kamera wählen. Während der Mac kabellos spiegelt, muss das iPhone per USB-Kabel am Mac hängen.
+
+## Technik
+
+Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf diesem Mac aus. Körpererkennung: MediaPipe Pose Landmarker Lite. Grafik: three.js. Physik: Rapier. Test der Bewegungserkennung: `node --test tests/motion.test.mjs`.
