@@ -52,6 +52,17 @@
     <button class="big">Fertig</button>
   </form>
 </dialog>
+<script>
+// Läuft auch dann, wenn das Spiel selbst nicht startet: Der Knopf darf nie stumm bleiben.
+(() => {
+  const go = document.getElementById('go'), msg = document.getElementById('msg'); let error = '';
+  const show = (t) => { error = t; if (!window.app && document.getElementById('start')) { msg.textContent = t; go.textContent = 'Seite neu laden'; } };
+  addEventListener('error', (e) => show(e.message ? `Das Spiel startet nicht: ${e.message}` : 'Eine Spieldatei fehlt oder lädt nicht.'), true);
+  addEventListener('unhandledrejection', (e) => show(`Das Spiel startet nicht: ${e.reason?.message || e.reason}`));
+  go.onclick = () => { if (error) location.reload(); else msg.textContent = 'Das Spiel lädt noch, gleich geht es los.'; };
+  setTimeout(() => { if (!window.app && !error) show('Das Spiel lädt ungewöhnlich lange. Läuft das Terminalfenster von Movement noch?'); }, 15000);
+})();
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
