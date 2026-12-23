@@ -69,6 +69,10 @@ body:has(#posters[data-n='6']) #back { top: calc(7vh + var(--u) * 22); }
 .tag { position: absolute; top: calc(var(--u) * 1.6); left: calc(var(--u) * 1.8); display: flex; align-items: center; gap: .5em; background: var(--c); padding: .35em .8em .4em; border-radius: .7em; }
 .half[data-i='1'] .tag { left: auto; right: calc(var(--u) * 1.8); }
 .score { font-size: calc(var(--u) * 3.6); }
+.level { position: relative; overflow: hidden; font-style: normal; font-size: calc(var(--u) * 1.8); padding: .3em .7em .38em; border-radius: .6em; background: var(--ink); white-space: nowrap; }
+.level i { position: absolute; inset: 0; background: #7b4dff; transform: scaleX(var(--k, 0)); transform-origin: left; transition: transform .3s; }
+.level u { position: relative; text-decoration: none; }
+.half .pop.peng.up { top: 43%; animation-duration: 1.8s; } .up ~ .pop { top: 64%; }
 .sub { position: absolute; top: calc(var(--u) * 7.6); left: calc(var(--u) * 1.8); background: var(--ink); border-radius: .6em; padding: .3em .7em; font-size: calc(var(--u) * 1.5); font-variant-numeric: tabular-nums; }
 .half[data-i='1'] .sub { left: auto; right: calc(var(--u) * 1.8); }
 .sub:empty { display: none; }
@@ -105,6 +109,8 @@ body:has(#posters[data-n='6']) #back { top: calc(7vh + var(--u) * 22); }
 #rows { display: flex; justify-content: center; gap: calc(var(--u) * 2); margin: 3vh 0; }
 .row { background: var(--c); border-radius: calc(var(--u) * 1.4); border: calc(var(--u) * .5) solid #fff; padding: calc(var(--u) * 1.3) calc(var(--u) * 2.2); width: calc(var(--u) * 34); font-size: calc(var(--u) * 1.6); }
 .row.win { border-color: var(--sun); } .row .score { font-size: calc(var(--u) * 5.6); margin: .1em 0; }
+.row .lv { display: block; font-size: 1.35em; margin-bottom: .2em; }
+#scores small { opacity: .75; font-size: .85em; align-self: center; }
 #scores { position: fixed; left: 50%; transform: translateX(-50%); bottom: 5vh; width: calc(var(--u) * 26); list-style: none; padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6); background: var(--ink); border-radius: calc(var(--u) * 1.4); text-align: left; font-size: calc(var(--u) * 1.6); }
 #scores li { display: flex; gap: .7em; padding: .22em 0; font-variant-numeric: tabular-nums; } #scores li b { margin-left: auto; } #scores .new { color: var(--sun); } #scores li:first-child { justify-content: center; }
 #again { position: fixed; left: 5vw; right: 5vw; bottom: 8vh; display: flex; justify-content: space-between; pointer-events: none; }

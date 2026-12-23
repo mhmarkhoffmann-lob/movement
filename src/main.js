@@ -204,12 +204,12 @@ class App {
 
   finish() {
     const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
-    const list = [...store.get('scores.' + id, []), ...r.rows.map((x) => ({ name: this.names[x.i], value: x.value, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
+    const list = [...store.get('scores.' + id, []), ...r.rows.map((x) => ({ name: this.names[x.i], value: x.value, level: x.level, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
     store.set('scores.' + id, list);
     $('#result h2').textContent = r.title;
     const esc = (s) => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
-    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}">${esc(this.names[x.i])}<div class="score">${x.value}</div>${x.extra}</div>`).join('');
-    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}<b>${s.value}</b></li>`).join('');
+    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}">${esc(this.names[x.i])}<div class="score">${x.value}</div><b class="lv">Level ${x.level}</b>${x.extra}</div>`).join('');
+    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}</small>` : ''}<b>${s.value}</b></li>`).join('');
     this.go('result'); this.sound.play('win'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
   }
 

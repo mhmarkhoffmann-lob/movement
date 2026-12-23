@@ -1,9 +1,11 @@
 // Abenteuerlauf: auf der Stelle laufen, hüpfen, ducken, zur Seite springen. Zu zweit als Rennen.
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero } from '../characters.js';
+import { Level } from '../levels.js';
 import { CHASERS, LAND, SETS, WORLDS } from './worlds.js';
 
 const LENGTH = 720, BIOME = 240, LANE = 2.1, CHUNK = 60, AHEAD = 130;
+const LONGER = 180, FAR = AHEAD + 12; // So viel länger wird die Strecke je Level, umgebaut wird nur außer Sicht
 const PENG = 30; // Punktabzug beim Zusammenstoß
 const CHASE = [[196, 262], [426, 492], [628, 694]]; // Streckenteile, in denen der Verfolger kommt
 
@@ -71,37 +73,42 @@ function kitOf(set) {
 }
 function groundOf(name) { const g = (landGeo[name] ||= parts().ground(name)); g.userData.keep = true; return g; }
 
-// Beide Kinder bekommen exakt dieselbe Strecke.
-export function course(seed, easy, avalanche = false) {
-  const r = rng(seed), list = [], gap = easy ? 30 : 23;
+// Der n-te Streckenteil, in dem der Verfolger kommt. Die Strecke wiederholt ihre drei Landschaften.
+export function chaseZone(n) { return CHASE[n % 3].map((z) => z + LENGTH * Math.floor(n / 3)); }
+const chaseAt = (a, b) => { for (let n = 0; ; n++) { const q = chaseZone(n); if (q[0] > b) return null; if (q[1] > a) return q; } };
+
+// Baut die Strecke von from bis to. Höhere Level: Hindernisse stehen dichter, ab Level 3 kommen auch zwei kurz nacheinander.
+// Der Abstand bleibt immer groß genug zum Reagieren. Mit gleichem seed und Level entsteht dieselbe Strecke.
+export function course(seed, easy, avalanche = false, { from = 0, to = LENGTH, level = 1 } = {}) {
+  const r = rng(seed + level * 7919 + Math.round(from)), list = [], gap = Math.max(easy ? 20 : 17, (easy ? 30 : 23) * 0.92 ** (level - 1)), close = Math.max(easy ? 15 : 13, gap * 0.6);
   const coins = (z, lane, n, arc) => { for (let i = 0; i < n; i++) list.push({ type: 'coin', z: z + i * 1.9, lane, y: arc ? 1 + Math.sin(((i + 0.5) / n) * Math.PI) * 1.7 : 1 }); };
-  coins(16, 0, 6);
-  const intro = ['log', 'arch', 'side', 'log', 'side', 'arch'];
-  let z = 48, i = 0, lane = 0, lastType = '';
-  while (z < LENGTH - 30) {
+  if (!from) coins(16, 0, 6);
+  const intro = from ? [] : ['log', 'arch', 'side', 'log', 'side', 'arch'];
+  let z = from ? from + 6 : 48, i = 0, lastType = '', pair = false;
+  while (z < to - 30) {
     let type = intro[i] || ['log', 'arch', 'side', 'side', 'log'][Math.floor(r() * 5)];
     if (type === lastType && type !== 'side') type = 'side';
     lastType = type;
     if (Math.abs(((z + BIOME / 2) % BIOME) - BIOME / 2) < 9) z += 12; // Platz für das Tor
-    const run = avalanche && CHASE.find(([a, b]) => z > a - 12 && z < b + 14);
-    if (run) { z = run[1] + 16; continue; }
+    const run = avalanche && chaseAt(z - 14, z + 12);
+    if (run) { z = run[1] + 16; pair = false; continue; }
+    const second = pair; pair = !second && level >= 3 && r() < Math.min(0.5, 0.12 * (level - 1));
     if (type === 'side') {
-      const mid = r() < 0.4;
+      const mid = r() < Math.max(0.1, 0.4 - level * 0.05);
       const free = mid ? [-1, 1] : [r() < 0.5 ? -1 : 1];
       const blocked = [-1, 0, 1].filter((l) => !free.includes(l));
       list.push({ type, z, blocked, free });
-      lane = free[Math.floor(r() * free.length)];
-      coins(z - 5, lane, 6);
+      coins(z - 5, free[Math.floor(r() * free.length)], pair ? 4 : 6);
     } else {
       list.push({ type, z });
-      if (type === 'log') coins(z - 4.6, 0, 6, true); else coins(z + 5, 0, 4);
+      if (type === 'log') coins(z - 4.6, 0, 6, true); else if (!pair) coins(z + 5, 0, 4);
     }
+    if (pair) { z += close; i++; continue; }
     if (i % 6 === 5) list.push({ type: 'turbo', z: z + gap * 0.5, lane: 0, y: 1.1 });
-    else if (r() < 0.6) coins(z + gap * 0.42, Math.floor(r() * 3) - 1, 4);
+    else if (r() < 0.6) coins(z + gap * 0.42, Math.floor(r() * 3) - 1, gap < 24 ? 3 : 4);
     z += gap * (0.9 + r() * 0.25); i++;
   }
-  if (avalanche) { for (let k = list.length - 1; k >= 0; k--) if (CHASE.some(([a, b]) => list[k].z > a - 6 && list[k].z < b + 6)) list.splice(k, 1); }
-  return list.sort((a, b) => a.z - b.z);
+  return list.filter((o) => o.z < to - 8 && !(avalanche && chaseAt(o.z - 6, o.z + 6))).sort((a, b) => a.z - b.z);
 }
 
 // Was den Kindern nachrollt: Lawine, Lava, Schaum, Asteroiden oder Rollsteine. In der Zeit schaut die Kamera nach hinten.
@@ -119,7 +126,8 @@ class Chaser {
 }
 
 class Track {
-  constructor(app, i, list, seed, world) {
+  constructor(app, i, seed, world) {
+    this.seed = seed; this.end = LENGTH; this.level = new Level(app, i, 'run');
     world.lands.forEach((n) => kitOf(LAND[n].set)); const g = parts();
     const lands = (this.lands = world.lands.map((n) => LAND[n])); this.world = world;
     this.app = app; this.i = i; this.motion = app.tracker.players[i];
@@ -131,28 +139,22 @@ class Track {
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 420);
     this.hero = new Hero(i, world.cast[i]); this.hero.root.rotation.y = Math.PI; this.scene.add(this.hero.root);
     this.fx = new Confetti(this.scene);
-    this.items = list.map((o) => ({ ...o, done: false }));
-    for (const o of this.items) {
-      const b = lands[Math.min(2, Math.floor(o.z / BIOME))].set;
-      if (o.type === 'coin' || o.type === 'turbo') { o.m = new THREE.Mesh(g[o.type], shiny); o.m.position.set(o.lane * LANE, o.y, -o.z); o.m.castShadow = true; }
-      else if (o.type === 'side') { o.m = new THREE.Group(); for (const l of o.blocked) { const k = new THREE.Mesh(g.block[b], clay); k.position.x = l * LANE; k.castShadow = true; o.m.add(k); } o.m.position.z = -o.z; }
-      else { o.m = new THREE.Mesh(g[o.type][b], clay); o.m.castShadow = true; o.m.position.z = -o.z; }
-      o.m.visible = false; this.scene.add(o.m);
-    }
+    this.items = []; this.add(course(seed, app.easy, !!world.chase));
     this.chunks = [];
-    for (let k = -1; k * CHUNK < LENGTH + 200; k++) { const b = clamp(Math.floor((k * CHUNK) / BIOME), 0, 2); const m = new THREE.Mesh(groundOf(world.lands[b]), clay); m.receiveShadow = true; m.position.z = -k * CHUNK; this.scene.add(m); this.chunks.push(m); }
+    // Boden, Deko und Tore wiederholen sich alle 720 Meter, darum kann die Strecke beliebig lang werden
+    for (let k = -1; k * CHUNK < LENGTH; k++) { const b = clamp(Math.floor((k * CHUNK) / BIOME), 0, 2); const m = new THREE.Mesh(groundOf(world.lands[b]), clay); m.receiveShadow = true; m.userData.z = k * CHUNK; m.userData.once = k < 0; this.scene.add(m); this.chunks.push(m); }
     const r = rng(seed + 3); this.props = [];
-    for (let z = -10; z < LENGTH + 150; z += 4.2) for (const s of [-1, 1]) {
+    for (let z = 0; z < LENGTH - 2; z += 4.2) for (const s of [-1, 1]) {
       const b = clamp(Math.floor(z / BIOME), 0, 2), far = r();
       const k = far > 0.75 ? 5 : Math.floor(r() * 5);
       const kind = lands[b].set, m = new THREE.Mesh(g.props[kind][k], (kind === 'cave' && k < 3) || (kind === 'ice' && (k === 1 || k === 4)) || g.style?.[kind]?.shiny.includes(k) ? shiny : clay), style = g.style?.[kind];
       if (style?.turn?.includes(k)) m.userData.turn = (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5); if (style?.float.includes(k)) m.userData.float = r() * 6;
-      m.position.set(s * (k === 5 ? 17 + r() * 16 : 6 + r() * r() * 17), k === 5 ? -0.8 : 0, -z - r() * 4);
+      m.position.set(s * (k === 5 ? 17 + r() * 16 : 6 + r() * r() * 17), k === 5 ? -0.8 : 0, 0); m.userData.z = z + r() * 4;
       m.rotation.y = k === 2 || k === 3 || (style && k === 4) ? (r() - 0.5) * 0.7 : r() * 6; if (style && k === 5) m.rotation.y = 0; m.scale.setScalar(0.75 + r() * 0.6); if (m.userData.turn) m.position.y = 1.1; m.userData.y = m.position.y; m.castShadow = k !== 5 && Math.abs(m.position.x) < 12;
       this.scene.add(m); this.props.push(m);
     }
-    [1, 2].forEach((b) => { const m = new THREE.Mesh(g.gate[lands[b].set], clay); m.position.z = -b * BIOME; m.castShadow = true; this.scene.add(m); this.props.push(m); });
-    const f = new THREE.Mesh(g.finish, clay); f.position.z = -LENGTH; f.castShadow = true; this.scene.add(f); this.props.push(f);
+    [1, 2, 3].forEach((b) => { const m = new THREE.Mesh(g.gate[lands[b % 3].set], clay); m.userData.z = b * BIOME; m.userData.gate = true; m.castShadow = true; this.scene.add(m); this.props.push(m); });
+    const f = (this.finish = new THREE.Mesh(g.finish, clay)); f.userData.z = LENGTH; f.userData.once = true; f.castShadow = true; this.scene.add(f); this.props.push(f);
     this.snow = new THREE.InstancedMesh(part(G.lowBall, world.air.color, [0, 0, 0], [0, 0, 0], world.air.size), glow, 160); this.snow.frustumCulled = false; this.snow.visible = false; this.scene.add(this.snow);
     this.flakes = Array.from({ length: 160 }, () => [Math.random() * 30 - 15, Math.random() * 12, Math.random() * 34, 1 + Math.random() * 1.5]);
 
@@ -161,11 +163,29 @@ class Track {
     this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
   }
 
+  add(list) {
+    const g = parts();
+    for (const q of list) {
+      const o = { ...q, done: false }, b = this.lands[Math.floor(o.z / BIOME) % 3].set; this.items.push(o);
+      if (o.type === 'coin' || o.type === 'turbo') { o.m = new THREE.Mesh(g[o.type], shiny); o.m.position.set(o.lane * LANE, o.y, -o.z); o.m.castShadow = true; }
+      else if (o.type === 'side') { o.m = new THREE.Group(); for (const l of o.blocked) { const k = new THREE.Mesh(g.block[b], clay); k.position.x = l * LANE; k.castShadow = true; o.m.add(k); } o.m.position.z = -o.z; }
+      else { o.m = new THREE.Mesh(g[o.type][b], clay); o.m.castShadow = true; o.m.position.z = -o.z; }
+      o.m.visible = false; this.scene.add(o.m);
+    }
+  }
+  // Baut alles, was noch außer Sicht liegt, passend zum Level neu und verlängert die Strecke bis end
+  rebuild(end) {
+    const from = this.dist + FAR, last = this.items.filter((o) => o.z <= from && o.type !== 'coin').at(-1)?.z ?? 0, next = Math.max(from, last + 22);
+    this.items = this.items.filter((o) => { if (o.z <= from) return true; this.scene.remove(o.m); return false; });
+    this.end = end; this.finish.userData.z = end;
+    this.add(course(this.seed, this.app.easy, !!this.world.chase, { from: next, to: end, level: this.level.n }));
+  }
+
   update(dt, t, playing, easy, lag, other) {
     const m = this.motion, a = this.app, S = a.sound;
     for (const e of m.take()) if (playing && !this.finished && e.type === 'jump' && this.air < 0) { this.air = 0; S.play('jump'); }
     if (playing && !this.finished) {
-      const floor = m.present ? (easy ? 3.2 : 1.2) : 0;
+      const floor = m.present ? (easy ? 3.2 : 1.2) + Math.min(3, (this.level.n - 1) * 0.5) : 0; // höhere Level laufen von selbst etwas schneller
       let want = m.present ? mix(floor, easy ? 14 : 16, m.effort) : 0;
       if (other && other.dist - this.dist > 25) want *= 1.13; // wer hinten liegt, bekommt Rückenwind
       if (this.turbo > 0) want = Math.max(want, 9) * 1.5;
@@ -230,17 +250,17 @@ class Track {
     if (playing && !m.present) cue = 'lost';
     a.ui.cue(this.i, t < this.safe - 0.7 && cue !== 'lost' ? '' : cue); // kurz Platz für das PENG
 
-    if (!this.finished && this.dist >= LENGTH) { this.finished = t; this.bonus = Math.max(0, Math.round(150 - a.game.time)) * 10; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); this.fx.burst(this.x, 4, -LENGTH - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); }
+    if (!this.finished && this.dist >= this.end) { this.finished = t; this.bonus = Math.max(0, Math.round(150 + (this.end - LENGTH) / 8 - a.game.time)) * 10; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); this.fx.burst(this.x, 4, -this.end - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); }
     this.animate(dt, t, duck);
   }
 
   chase(dt, t, playing, easy) {
     const v = this.chaser; if (!v) return; const I = v.info;
-    const S = this.app.sound, zone = CHASE[v.next];
-    if (!v.on && zone && this.dist > zone[0] && playing && !this.finished) { v.on = true; v.gap = 15; v.g.visible = true; S.play('rumble'); S.play('growl'); S.say(I.say); this.app.ui.pop(this.i, I.name, '#ffffff'); v.boom = t; }
+    const S = this.app.sound, zone = chaseZone(v.next);
+    if (!v.on && zone && this.dist > zone[0] && zone[1] < this.end - 20 && playing && !this.finished) { v.on = true; v.gap = 15; v.g.visible = true; S.play('rumble'); S.play('growl'); S.say(I.say); this.app.ui.pop(this.i, I.name, '#ffffff'); v.boom = t; }
     if (v.on) {
       // Der Verfolger rollt gleichmäßig. Nur schnelle Beine halten Abstand.
-      v.gap = Math.min(20, v.gap + (this.speed - (easy ? 7.6 : 9.6)) * dt); this.shake = Math.max(this.shake, 0.12);
+      v.gap = Math.min(20, v.gap + (this.speed - Math.min(easy ? 10 : 12, (easy ? 7.6 : 9.6) + (this.level.n - 1) * 0.4)) * dt); this.shake = Math.max(this.shake, 0.12);
       if (t - v.boom > 1.4) { v.boom = t; S.play('rumble'); }
       if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
       if (v.hit || this.dist > zone[1]) { if (!v.hit) { this.points += 200; S.play('win'); this.app.ui.pop(this.i, 'Entkommen! +200', '#7dffb0'); } v.on = v.hit = false; v.next++; v.leave = 0.9; }
@@ -261,13 +281,16 @@ class Track {
     if (this.turbo > 0 && Math.random() < 0.6) this.fx.burst(this.x, 0.5, z + 0.8, 2, ['#ff3d9a', '#ffd21f', '#46e6ff'], 3, 1);
 
     for (const o of this.items) if (o.m.visible) { if (o.type === 'coin' || o.type === 'turbo') o.m.rotation.y = t * 3 + o.z * 0.3; else if (o.type === 'side') o.m.children.forEach((k, i) => { k.scale.y = 1 + Math.sin(t * 5 + i) * 0.05; }); }
+    const place = (m, long) => { const u = m.userData; m.position.z = -(u.once ? u.z : u.z + LENGTH * Math.max(0, Math.ceil((this.dist - 92 - long - u.z) / LENGTH))); };
+    for (const c of this.chunks) place(c, CHUNK);
     for (const p of this.props) {
-      p.visible = p.position.z < z + (back > 0.02 ? 75 : 14) && p.position.z > z - AHEAD - 20; if (!p.visible) continue;
+      place(p, 0);
+      p.visible = p.position.z < z + (back > 0.02 ? 75 : 14) && p.position.z > z - AHEAD - 20 && !(p.userData.gate && Math.abs(p.position.z + this.end) < 12); if (!p.visible) continue;
       if (p.userData.turn) p.rotation.z = t * p.userData.turn; else if (p.userData.float !== undefined) p.position.y = p.userData.y + Math.sin(t * 1.2 + p.userData.float) * 0.35;
     }
     for (const c of this.chunks) c.visible = c.position.z > z - AHEAD - 5 && c.position.z - CHUNK < z + (back > 0.02 ? 90 : 16);
 
-    const f = clamp(this.dist / BIOME, 0, 2), b = Math.min(2, Math.floor(f + 0.06)), B = this.lands[b], k = 1 - Math.exp(-2.4 * dt), C = this.tc ||= new THREE.Color();
+    const b = Math.floor(this.dist / BIOME + 0.06) % 3, B = this.lands[b], k = 1 - Math.exp(-2.4 * dt), C = this.tc ||= new THREE.Color();
     this.scene.fog.color.lerp(C.set(B.fog), k); this.scene.background.copy(this.scene.fog.color);
     this.light.hemi.color.lerp(C.set(B.sky), k); this.light.hemi.groundColor.lerp(C.set(B.groundLight), k); this.light.hemi.intensity = mix(this.light.hemi.intensity, B.amb, k);
     this.light.d.color.lerp(C.set(B.sun), k); this.light.d.intensity = mix(this.light.d.intensity, B.power, k);
@@ -304,27 +327,37 @@ export default class RunGame {
   static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title, img: w.img || id }));
   constructor(app, variant = 'stars') {
     const world = WORLDS[variant];
-    this.song = world.song; this.app = app; const seed = Math.floor(Math.random() * 1e6), list = course(seed, app.easy, !!world.chase);
-    this.tracks = Array.from({ length: app.count }, (_, i) => new Track(app, i, list, seed, world));
+    this.song = world.song; this.app = app; const seed = Math.floor(Math.random() * 1e6);
+    this.tracks = Array.from({ length: app.count }, (_, i) => new Track(app, i, seed, world));
     this.views = this.tracks; this.t = 0; this.time = 0; this.over = false;
   }
   update(dt, playing) {
     this.t += dt; const [a, b] = this.tracks;
     if (playing) this.time += dt;
     this.tracks.forEach((k, i) => k.update(dt, this.t, playing, this.app.easy, this.app.lag, this.tracks[1 - i]));
-    this.app.ui.progress(this.tracks.map((k) => clamp(k.dist / LENGTH, 0, 1)));
+    this.app.ui.progress(this.tracks.map((k) => clamp(k.dist / k.end, 0, 1)));
     this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed, this.app.state === 'play' ? k.motion.effort : 0); });
+    if (this.time > 0) this.levels();
     const done = this.tracks.filter((k) => k.finished);
     if (done.length && !this.firstDone) { this.firstDone = this.t; if (b) { this.app.ui.pop(done[0].i, 'Im Ziel!', '#ffd21f'); this.app.sound.say(`${this.app.names[done[0].i]} ist im Ziel!`); } }
     const wait = done.length === this.tracks.length ? 3.2 : 25;
     if (done.length === this.tracks.length && !this.allDone) this.allDone = this.t;
-    if ((this.allDone && this.t - this.allDone > 3.2) || (this.firstDone && this.t - this.firstDone > wait && !this.allDone) || this.time > 240) this.over = true;
+    if ((this.allDone && this.t - this.allDone > 3.2) || (this.firstDone && this.t - this.firstDone > wait && !this.allDone) || this.time > 420) this.over = true;
+  }
+  // Aufstieg: Die Strecke wird für beide gleich viel länger, schwerer wird sie nur für das Kind mit dem neuen Level
+  levels() {
+    const up = this.tracks.filter((k) => k.level.update(k.points)); if (!up.length) return;
+    up.forEach((k) => { k.safe = Math.max(k.safe, this.t + 1); k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4); });
+    const far = Math.max(...this.tracks.map((k) => k.dist)), end = this.tracks[0].end;
+    if (this.tracks.some((k) => k.finished) || far > end - FAR - 8) return; // das Ziel ist schon zu sehen und bleibt stehen
+    const longer = LENGTH + LONGER * (Math.max(...this.tracks.map((k) => k.level.n)) - 1);
+    this.tracks.forEach((k) => { if (up.includes(k) || longer > end) k.rebuild(Math.max(end, longer)); });
   }
   result() {
     const one = this.tracks.length === 1, win = !one && this.tracks[1].points > this.tracks[0].points ? 1 : 0;
     return {
       title: one ? 'Im Ziel!' : `${this.app.names[win]} gewinnt!`,
-      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
+      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, level: k.level.n, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
       winner: win, 
     };
   }

@@ -2,11 +2,12 @@
 import RAPIER from '../../vendor/rapier.mjs';
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, sun, Confetti, backdrop, clamp, damp, dispose, rng } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
+import { Level } from '../levels.js';
 
 let ready;
 export const loadPhysics = () => (ready ||= RAPIER.init());
 
-const W = 2.1, LEN = 15, R = 0.25, PH = 0.72, ROUNDS = 5; // Bahnbreite, Bahnlänge, Kugelradius, Pinguinhöhe
+const W = 2.1, LEN = 15, R = 0.25, PH = 0.72, ROUNDS = 5, MOST = 10; // Bahnbreite, Bahnlänge, Kugelradius, Pinguinhöhe
 const STEP = 1 / 120;
 
 function penguinGeo() {
@@ -20,12 +21,23 @@ function penguinGeo() {
   ]);
 }
 
+// Aufstellungen: je zehn Plätze [Seite, Tiefe], dazu wie weit und wie schnell die Gruppe hin und her rutscht
+const rows = (...r) => r.flatMap((n, k) => Array.from({ length: n }, (_, j) => [(j - (n - 1) / 2) * 0.54, k * 0.46]));
+const FORMS = {
+  classic: { at: rows(1, 2, 3, 4), slide: 0, pace: 0 },
+  wedge: { at: rows(4, 3, 2, 1), slide: 0, pace: 0 },
+  gap: { at: [-1, 1].flatMap((s) => [[0.8, 0], [0.39, 0.42], [0.82, 0.84], [0.41, 1.26], [0.8, 1.6]].map(([x, z]) => [s * x, z])), slide: 0, pace: 0 },
+  train: { at: rows(2, 2, 2, 2, 2), slide: 0.5, pace: 0.9 },
+  snake: { at: Array.from({ length: 10 }, (_, k) => [Math.sin(k * 0.75) * 0.42, k * 0.3]), slide: 0.35, pace: 1.2 },
+};
+const formFor = (level) => level < 5 ? ['classic', 'wedge', 'gap', 'train'][level - 1] : ['snake', 'gap', 'train'][Math.floor(Math.random() * 3)];
+
 class Lane {
   constructor(game, i, x) {
     this.g = game; this.i = i; this.x = x; this.app = game.app; this.motion = this.app.tracker.players[i];
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400); this.camP = new THREE.Vector3(x, 2.7, 5.2); this.camL = new THREE.Vector3(x, 0.8, -6);
     this.hero = new Hero(i); this.hero.root.rotation.y = Math.PI; game.scene.add(this.hero.root);
-    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0;
+    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0; this.level = new Level(this.app, i, 'bowling'); this.form = FORMS.classic; this.slideT = 0;
     const w = game.world;
     const c = HEROES[i];
     this.ball = mesh([part(new THREE.IcosahedronGeometry(1, 3), '#f7fbff', [0, 0, 0], [0, 0, 0], R), ...Array.from({ length: 7 }, (_, k) => { const a = k * 2.4, y = 1 - (k / 6) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)); return part(G.lowBall, k % 2 ? c.color : '#bfe0fb', [Math.cos(a) * r * R * 0.9, y * R * 0.9, Math.sin(a) * r * R * 0.9], [0, 0, 0], R * 0.3); })], clay);
@@ -46,6 +58,10 @@ class Lane {
     this.pins.push({ b, m, x, z, down: false, hop: 0, out: false });
   }
   rack(all) {
+    if (all) {
+      const f = (this.form = FORMS[formFor(this.level.n)]); this.slideT = 0; // je Level eine schwierigere Aufstellung
+      this.pins.forEach((p, k) => { p.home = this.x + f.at[k][0]; p.x = p.home; p.z = -LEN + 2.4 - f.at[k][1]; });
+    }
     for (const p of this.pins) {
       if (all) { p.down = false; p.out = false; p.drop = 0.5 + Math.random() * 0.35; }
       if (p.down) { p.out = true; p.b.setEnabled(false); p.m.visible = false; continue; }
@@ -57,18 +73,25 @@ class Lane {
   throwBall(e) {
     const easy = this.app.easy, sp = 7.5 + e.power * 5.5;
     let vx = clamp(e.side, -1, 1) * (easy ? 0.45 : 1.1);
-    if (easy) vx -= (this.aim / ((LEN - 2) / sp)) * 0.4; // kleine Hilfe Richtung Mitte
+    if (easy) vx -= (this.aim / ((LEN - 2) / sp)) * Math.max(0.1, 0.5 - this.level.n * 0.1); // kleine Hilfe Richtung Mitte
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
     this.state = 'roll'; this.rollT = 0; this.hitT = 0; this.release = 0.45;
     this.app.sound.play('swing'); this.app.sound.play('roll');
   }
+  // Die Pinguine rutschen gemeinsam hin und her, bis die Kugel kurz vor ihnen ist
+  slide(dt) {
+    const f = this.form; if (!f.slide || (this.state === 'roll' && this.body.translation().z < -LEN + 4.6) || this.state === 'show' || this.state === 'done') return;
+    this.slideT += dt; const dx = Math.sin(this.slideT * f.pace * (1 + Math.max(0, this.level.n - 4) * 0.12)) * f.slide;
+    for (const p of this.pins) if (!p.down && !p.out) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: PH / 2, z: p.z }, false); }
+  }
   fallen(p) { const q = p.b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z), t = p.b.translation(); return up < 0.8 || t.y < PH / 2 - 0.12 || Math.hypot(t.x - p.x, t.z - p.z) > 0.6; }
 
   update(dt, t, playing) {
     const m = this.motion, ui = this.app.ui, S = this.app.sound, H = this.hero;
-    const events = m.take();
+    const events = m.take(); this.slide(dt);
+    if (this.state === 'done' && this.round < this.g.rounds) { this.state = 'show'; this.wait = 0.6; this.again = true; } // das andere Kind hat eine Runde dazugewonnen
     let cue = '';
     if (this.state === 'aim') {
       const lim = W / 2 - R - 0.03;
@@ -89,7 +112,8 @@ class Lane {
     }
     this.release = Math.max(0, (this.release || 0) - dt);
     ui.cue(this.i, this.state === 'done' ? '' : cue);
-    ui.score(this.i, this.total);
+    ui.score(this.i, this.total); 
+    if (playing && (this.state !== 'show' || this.wait < 1) && this.level.update(this.total)) this.g.longer(); // erst das Ergebnis zeigen, dann den Aufstieg
 
     // Figur und Ball
     H.root.position.set(this.x + this.aim - 0.55, 0, 1.0);
@@ -131,7 +155,8 @@ class Lane {
     this.state = 'show'; this.wait = this.good ? 2.8 : 1.5; this.clear = now === 10 || this.shot === 1;
   }
   nextShot() {
-    if (this.clear) { this.round++; this.shot = 0; } else this.shot = 1;
+    if (this.again) { this.again = false; this.shot = 0; this.clear = true; } else if (this.clear) { this.round++; this.shot = 0; } else this.shot = 1;
+    const ROUNDS = this.g.rounds;
     this.app.ui.frames(this.i, Math.min(this.round + 1, ROUNDS), ROUNDS);
     if (this.round >= ROUNDS) { this.state = 'done'; this.ball.visible = false; this.body.setTranslation({ x: this.x, y: -20, z: 40 }, true); this.body.sleep(); return; }
     this.rack(this.clear); this.state = 'aim'; this.wait = 0.7; this.motion.take();
@@ -144,7 +169,7 @@ export default class BowlingGame {
   static how = [['aim', 'Schritt zur Seite zielt'], ['throw', 'Arm von unten hochschwingen']];
   static load = loadPhysics;
   constructor(app) {
-    this.app = app; this.t = 0; this.over = false; this.acc = 0;
+    this.app = app; this.t = 0; this.over = false; this.acc = 0; this.rounds = ROUNDS;
     const s = (this.scene = new THREE.Scene());
     s.background = new THREE.Color('#0d1440'); s.fog = new THREE.Fog('#26356e', 28, 110);
     this.light = sun(s, { sky: '#a9c8ff', ground: '#5a7ab8', color: '#ffe3c0', power: 2.1, ambient: 1.9, size: 13 }); this.light.follow(0, -6);
@@ -182,6 +207,11 @@ export default class BowlingGame {
     this.lanes = xs.map((x, i) => new Lane(this, i, x)); this.views = this.lanes;
     this.lanes.forEach((l) => app.ui.frames(l.i, 1, ROUNDS));
   }
+  // Jeder Aufstieg bringt für beide eine Runde mehr
+  longer() {
+    this.rounds = Math.min(MOST, Math.max(...this.lanes.map((l) => l.level.n)) + ROUNDS - 1);
+    this.lanes.forEach((l) => this.app.ui.frames(l.i, Math.min(l.round + 1, this.rounds), this.rounds));
+  }
   update(dt, playing) {
     this.t += dt; this.acc = Math.min(this.acc + dt, 0.1);
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
@@ -190,7 +220,7 @@ export default class BowlingGame {
   }
   result() {
     const [a, b] = this.lanes, w = b ? (a.total === b.total ? -1 : a.total > b.total ? 0 : 1) : 0;
-    return { title: !b ? 'Geschafft!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, unit: 'Punkte', extra: `${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
+    return { title: !b ? 'Geschafft!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, level: l.level.n, unit: 'Punkte', extra: `${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
   }
   dispose() { dispose(this.scene); this.world.free(); }
 }

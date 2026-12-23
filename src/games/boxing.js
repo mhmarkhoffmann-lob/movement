@@ -1,11 +1,15 @@
-// Monster-Boxen: gemeinsam gegen drei Monster. Boxen macht Treffer, Ducken und Ausweichen macht sie schwindelig.
+// Monster-Boxen: gemeinsam gegen drei Monster, ab Level 4 kommt je Level noch eins dazu. Boxen macht Treffer, Ducken und Ausweichen macht sie schwindelig.
 import { THREE, G, part, mesh, clay, shiny, glow, bend, sun, Confetti, clamp, damp, dispose, mix } from '../kit.js';
 import { HEROES } from '../characters.js';
+import { Level, shared } from '../levels.js';
 
 const BOSSES = [
   { name: 'Plüschi', c: '#8f5fe0', d: '#6a3fc0', belly: '#c4a4ff', horn: '#ffd23d', hp: 26, every: 5.2, horns: 2, size: 1 },
   { name: 'Zottel', c: '#26b5d9', d: '#147fae', belly: '#b6f1ff', horn: '#ff7ab0', hp: 34, every: 4.3, horns: 1, size: 1.08 },
   { name: 'Rumpel', c: '#ff5a4a', d: '#c22f3a', belly: '#ffc9a0', horn: '#fff3dc', hp: 44, every: 3.6, horns: 3, size: 1.18 },
+  { name: 'Knurps', c: '#3fae5a', d: '#24783f', belly: '#cdf5a8', horn: '#ff8a1f', hp: 46, every: 3.6, horns: 2, size: 1.1 },
+  { name: 'Donnerbauch', c: '#3d5be0', d: '#2438a0', belly: '#ffd98a', horn: '#46e6ff', hp: 50, every: 3.5, horns: 3, size: 1.24 },
+  { name: 'Grollo', c: '#4a4460', d: '#2c2740', belly: '#ff9d6b', horn: '#ff3d6e', hp: 54, every: 3.4, horns: 1, size: 1.28 },
 ];
 
 class Monster {
@@ -70,15 +74,17 @@ export default class BoxingGame {
     this.cam = new THREE.PerspectiveCamera(48, 1.78, 0.1, 120);
     this.pl = Array.from({ length: app.count }, (_, i) => {
       const g = [glove(i), glove(i)]; g[0].scale.x = -1; g.forEach((m) => s.add(m)); // Daumen zeigen nach innen
-      return { i, m: app.tracker.players[i], g, punch: [0, 0], hits: 0, points: 0, combo: 0, comboT: 0, exact: 0, aim: [[-0.4, 1.9], [0.4, 1.9]], ring: ring(i), cx: app.count === 2 ? (i ? 1.45 : -1.45) : 0, dodged: 0 };
+      return { i, m: app.tracker.players[i], g, punch: [0, 0], hits: 0, points: 0, combo: 0, comboT: 0, exact: 0, aim: [[-0.4, 1.9], [0.4, 1.9]], ring: ring(i), level: new Level(app, i, 'boxing'), cx: app.count === 2 ? (i ? 1.45 : -1.45) : 0, dodged: 0 };
     });
     this.pl.forEach((p) => { s.add(p.ring); this.moveTarget(p); });
     this.n = 0; this.spawn();
   }
+  get lv() { return shared(this.pl.map((p) => p.level)); }
+  get more() { return this.n + 1 < Math.min(BOSSES.length, Math.max(3, this.lv)); } // kommt noch ein Monster?
   spawn() {
     if (this.boss) this.scene.remove(this.boss.root);
     const b = BOSSES[this.n]; this.b = b; this.boss = new Monster(b); this.boss.root.position.set(0, 6, -3.1); this.scene.add(this.boss.root);
-    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.85 : 1.25);
+    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.85 : 1.25) * (1 + (this.lv - 1) * 0.06);
     this.vy = 0; this.landed = false; this.state = 'enter'; this.st = 0; this.nextAttack = 4.5; this.dizzy = 0; this.shake = 0;
     this.app.ui.boss(b.name, 1);
   }
@@ -103,7 +109,7 @@ export default class BoxingGame {
   moveTarget(p) {
     const spots = [[-0.5, 2.5], [0.5, 2.5], [-0.55, 1.5], [0.55, 1.5]].filter(([x, y]) => !p.target || x !== p.target.x || y !== p.target.y).filter(([x, y]) => !this.pl?.some((o) => o !== p && o.target && o.target.x === x && o.target.y === y));
     const [x, y] = spots[Math.floor(Math.random() * spots.length)];
-    p.target = { x, y }; p.ring.scale.setScalar(2);
+    p.target = { x, y }; p.moved = this.t; p.ring.scale.setScalar(2);
   }
   ko() {
     this.state = 'ko'; this.st = 0; this.dizzy = 9; this.app.ui.cue(0, ''); this.app.ui.cue(1, ''); this.app.sound.play('win'); this.app.sound.say(`${this.b.name} ist besiegt!`);
@@ -117,6 +123,11 @@ export default class BoxingGame {
       (p.last ??= {})[e.hand] = t; this.hit(p, e);
     }
     this.dizzy -= dt;
+    const lv = this.lv, slow = Math.max(0.55, 0.92 ** (lv - 1)); // je Level greifen die Monster schneller und öfter an
+    if (playing) for (const p of this.pl) {
+      if (p.level.update(p.points)) this.fx.burst(p.cx, 2.2, -0.5, 80, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 8, 1.3);
+      if (lv > 1 && this.state === 'fight' && t - p.moved > Math.max(1.8, 4.5 - lv * 0.5)) this.moveTarget(p); // die Zielscheibe wandert
+    }
     // Ablauf
     if (this.state === 'enter') {
       this.vy -= 22 * dt; B.root.position.y += this.vy * dt;
@@ -125,7 +136,8 @@ export default class BoxingGame {
       this.nextAttack -= dt;
       if (this.nextAttack <= 0 && this.dizzy <= 0) {
         this.kind = Math.random() < 0.55 ? 'hook' : 'smash'; this.state = 'attack'; this.st = 0; this.victim = Math.floor(Math.random() * this.pl.length); this.arm = this.pl.length === 2 ? this.victim : Math.random() < 0.5 ? 0 : 1; this.judged = false;
-        this.warn = (this.app.easy ? 1.9 : 1.35) + lag; this.pl.forEach((p) => { p.safe = false; }); S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
+        this.warn = Math.max(1.1, (this.app.easy ? 1.9 : 1.35) * slow) + lag; this.double = !this.double && lv >= 3 && Math.random() < 0.3; // ab Level 3 manchmal zwei Angriffe nacheinander
+         this.pl.forEach((p) => { p.safe = false; }); S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
       }
     } else if (this.state === 'attack') {
       for (const p of this.pl) { const target = this.kind === 'hook' || p.i === this.victim; if (!target) { p.safe = true; continue; } if (this.st > this.warn - 0.35 && (this.kind === 'hook' ? p.m.duck : p.m.lane !== 0 || p.m.duck)) p.safe = true; ui.cue(p.i, this.st < this.warn + lag ? (this.kind === 'hook' ? 'duck' : 'both') : ''); }
@@ -133,10 +145,10 @@ export default class BoxingGame {
         this.judged = true; const targets = this.pl.filter((p) => this.kind === 'hook' || p.i === this.victim), bad = targets.filter((p) => !p.safe);
         targets.forEach((p) => { if (p.safe) { p.dodged++; p.points += 50; ui.pop(p.i, 'Ausgewichen! +50', '#7dffb0'); } else { p.combo = 0; ui.pop(p.i, 'Autsch!', '#ffffff'); } });
         if (bad.length) { S.play('hit'); this.shake = 0.7; this.hp = Math.min(this.max, this.hp + this.max * 0.04); ui.boss(this.b.name, this.hp / this.max); }
-        if (bad.length < targets.length) { this.dizzy = 3.4; S.play('turbo'); }
+        if (bad.length < targets.length && !this.double) { this.dizzy = Math.max(2.2, 3.4 * slow); S.play('turbo'); }
       }
-      if (this.st > this.warn + 0.7 + lag) { this.state = 'fight'; this.nextAttack = this.b.every * (this.app.easy ? 1.25 : 0.9) * (0.8 + Math.random() * 0.4); ui.cue(0, ''); ui.cue(1, ''); }
-    } else if (this.state === 'ko' && this.st > 3.4) { if (this.n < BOSSES.length - 1) { this.n++; this.spawn(); } else this.over = true; }
+      if (this.st > this.warn + 0.7 + lag) { this.state = 'fight'; this.nextAttack = this.double ? 0.5 : this.b.every * (this.app.easy ? 1.25 : 0.9) * slow * (0.8 + Math.random() * 0.4); ui.cue(0, ''); ui.cue(1, ''); }
+    } else if (this.state === 'ko' && this.st > 3.4) { if (this.more) { this.n++; this.spawn(); } else this.over = true; }
     if (this.state === 'fight') this.pl.forEach((p) => ui.cue(p.i, !p.m.present ? 'lost' : playing && t - p.comboT > 2.5 ? 'punch' : ''));
 
     // Monster bewegen
@@ -178,7 +190,7 @@ export default class BoxingGame {
   }
   render(r) { bend.value.set(0, 0); r.render(this.scene, this.cam); }
   result() {
-    return { title: this.pl.length === 2 ? 'Team-Sieg!' : 'Gewonnen!', winner: -1, team: true, rows: this.pl.map((p) => ({ i: p.i, value: p.points, unit: 'Punkte', extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.dodged}-mal ausgewichen` })) };
+    return { title: this.pl.length === 2 ? 'Team-Sieg!' : 'Gewonnen!', winner: -1, team: true, rows: this.pl.map((p) => ({ i: p.i, value: p.points, level: p.level.n, unit: 'Punkte', extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.dodged}-mal ausgewichen` })) };
   }
   dispose() { dispose(this.scene); }
 }

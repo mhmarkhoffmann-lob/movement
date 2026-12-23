@@ -1,9 +1,11 @@
 // Möwenjagd: ein ausgestreckter Arm zielt, die freie Hand schwingt hoch (oder boxt) und wirft den Wasserballon.
 import { HEROES } from '../characters.js';
 import { clamp, damp, mix } from '../kit.js';
+import { Level, shared } from '../levels.js';
 import { H, KINDS, W, ROUND_MS, multiplier, newRound, throwAt, tick } from './gulls-rules.js';
 import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawFlash, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
 
+const EXTRA = 10; // Sekunden Zusatzzeit für einen Aufstieg
 const FLIGHT = 0.25, BACK = ['seal', 'surfer', 'far', 'mid'];
 const OWN = ['score', 'streak', 'bestStreak', 'throws', 'hits'];
 
@@ -52,7 +54,7 @@ export default class GullGame {
   constructor(app) {
     this.app = app; this.over = false; this.t = 0; this.fx = []; this.past = [];
     this.s = newRound(Math.random); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
-    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0 }));
+    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Level(app, i, 'gulls') }));
     this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; });
     this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Runde dauert dafür länger
   }
@@ -60,6 +62,7 @@ export default class GullGame {
   update(dt, playing) {
     const t = (this.t += dt), S = this.app.sound, ui = this.app.ui, lag = this.app.lag;
     if (playing) { const left = this.s.timeLeft; this.s = tick(this.s, dt * 1000 * this.pace, Math.random); if (this.warm > 0) { this.s.timeLeft = left; this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); } }
+    if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) if (p.level.update(p.score)) this.s = { ...this.s, level: shared(this.pl.map((q) => q.level)), timeLeft: this.s.timeLeft + (EXTRA * 1000 * this.pace) / this.pl.length };
     this.past.push({ t, targets: this.s.targets }); while (this.past.length > 2 && this.past[0].t < t - 0.8) this.past.shift();
     for (const p of this.pl) {
       const l = p.m.hand.l.rel, r = p.m.hand.r.rel, mouse = this.app.tracker.keyboard && this.app.mouse && p.i === 0;
@@ -100,7 +103,7 @@ export default class GullGame {
 
   nearest(list, x, y, max) {
     let best = null, d = max;
-    for (const o of list) { if (o.dazed >= 0 || o.kind === 'ball') continue; const q = Math.hypot(o.x - x, o.y - y) - KINDS[o.kind].r * 0.5; if (q < d) { d = q; best = o; } }
+    for (const o of list) { if (o.dazed >= 0 || o.kind === 'ball') continue; const q = Math.hypot(o.x - x, o.y - y) - KINDS[o.kind].r * o.size * 0.5; if (q < d) { d = q; best = o; } }
     return best;
   }
 
@@ -119,7 +122,7 @@ export default class GullGame {
     this.s = { ...this.s, timeLeft: state.timeLeft, targets: this.s.targets.map((x) => (hit.has(x.id) ? { ...x, dazed: 0 } : x)) };
     let pts = result.points, exact = false;
     if (result.outcome === 'hit') {
-      const o = result.struck[0]; exact = Math.hypot(o.x - seen.x, o.y - seen.y) < Math.max(26, KINDS[o.kind].r * 0.45);
+      const o = result.struck[0]; exact = Math.hypot(o.x - seen.x, o.y - seen.y) < Math.max(26, KINDS[o.kind].r * o.size * 0.45);
       if (exact) { const plus = Math.max(10, Math.round(pts / 2 / 5) * 5); pts += plus; p.score += plus; p.exact++; }
     }
     p.wait = 0.38; p.kick = 1; p.last = t;
@@ -165,7 +168,7 @@ export default class GullGame {
 
   result() {
     const [a, b] = this.pl, w = b ? (a.score === b.score ? -1 : a.score > b.score ? 0 : 1) : 0;
-    return { title: !b ? 'Zeit um!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.round((p.hits / p.throws) * 100) : 0} % Quote` })) };
+    return { title: !b ? 'Zeit um!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, level: p.level.n, extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.round((p.hits / p.throws) * 100) : 0} % Quote` })) };
   }
   dispose() {}
 }

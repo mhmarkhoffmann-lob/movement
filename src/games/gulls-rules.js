@@ -1,6 +1,6 @@
 /**
  * Spielregeln der Möwenjagd, übernommen aus Marks Doppelkopf-Projekt (Möwenalarm).
- * Angepasst: längere Runde. Koordinaten liegen in einem festen Feld von W × H.
+ * Angepasst: längere Runde, die Schwierigkeit folgt dem Level statt der Zeit. Koordinaten liegen in einem festen Feld von W × H.
  */
 export const W = 1600;
 export const H = 900;
@@ -29,6 +29,7 @@ export const SEAL_EDGE_MS = 200;
 const DOWN_MS = 900;
 export function newRound(rand) {
     return {
+        level: 1,
         timeLeft: ROUND_MS,
         elapsed: 0,
         score: 0,
@@ -45,13 +46,15 @@ export function newRound(rand) {
         over: false,
     };
 }
-/** Difficulty by time played, in thirds of the round: 0 calm, 1 busier, 2 hectic. */
-export const phase = (elapsed) => (elapsed < ROUND_MS / 3 ? 0 : elapsed < (ROUND_MS * 2) / 3 ? 1 : 2);
-/** No golden gull before this; balls come from phase 1 on, so nobody is punished right at the start. */
+/** Mix of targets by level: 0 calm, 1 busier, 2 hectic. */
+export const phase = (level) => Math.min(2, Math.floor(level / 2));
+/** No golden gull before this; balls come from level 2 on, so nobody is punished right at the start. */
 export const GOLD_FROM_MS = 8_000;
-export const maxTargets = (elapsed) => [3, 5, 7][phase(elapsed)];
-export const speedFactor = (elapsed) => [1, 1.2, 1.4][phase(elapsed)];
-const SPAWN_MS = [900, 700, 550];
+export const maxTargets = (level) => Math.min(9, 3 + level);
+export const speedFactor = (level) => Math.min(2, 0.88 + level * 0.12);
+/** Targets shrink a little with every level. */
+export const sizeOf = (level) => Math.max(0.65, 1.06 - level * 0.06);
+const spawnMs = (level) => Math.max(420, 980 - level * 90);
 /** Chances of the ordinary targets per phase; small and fleeting ones get more frequent. */
 const MIX = [
     [['near', 0.35], ['mid', 0.2], ['far', 0.05], ['crab', 0.15], ['seal', 0.1], ['surfer', 0.15]],
@@ -66,7 +69,7 @@ export const sealMs = (t) => t.turnAt;
 /** Not yet hit, and not a seal half under water. */
 const hittable = (t) => live(t) && (t.kind !== 'seal' || (t.age >= SEAL_EDGE_MS && t.age <= sealMs(t) - SEAL_EDGE_MS));
 function pickKind(s, rand) {
-    const p = phase(s.elapsed);
+    const p = phase(s.level);
     if (s.elapsed >= GOLD_FROM_MS && s.golds < 2 && rand() < 0.05)
         return 'gold';
     if (rand() < [0, 0.08, 0.15][p])
@@ -79,12 +82,12 @@ function pickKind(s, rand) {
     }
     return 'near';
 }
-export function spawn(kind, id, elapsed, rand) {
-    const sf = speedFactor(elapsed);
+export function spawn(kind, id, level, rand) {
+    const sf = speedFactor(level);
     const fromLeft = rand() < 0.5;
     const x = fromLeft ? -100 : W + 100;
     const dir = fromLeft ? 1 : -1;
-    const base = { id, kind, x, y: 0, vx: dir * KINDS[kind].speed * sf, vy: 0, age: 0, baseY: 0, amp: 0, turnAt: 0, dazed: -1 };
+    const base = { id, kind, x, y: 0, vx: dir * KINDS[kind].speed * sf, vy: 0, age: 0, baseY: 0, amp: 0, turnAt: 0, dazed: -1, size: kind === 'ball' ? 1 : sizeOf(level) };
     switch (kind) {
         case 'near':
             return { ...base, y: 420 + rand() * 220 };
@@ -167,12 +170,12 @@ export function tick(s, ms, rand) {
     }
     spawnIn -= ms;
     const next = { ...s, elapsed, timeLeft, cans, reloadLeft, golds, nextId, targets };
-    if (spawnIn <= 0 && targets.filter(live).length < maxTargets(elapsed)) {
+    if (spawnIn <= 0 && targets.filter(live).length < maxTargets(s.level)) {
         const kind = pickKind(next, rand);
-        targets.push(spawn(kind, nextId++, elapsed, rand));
+        targets.push(spawn(kind, nextId++, s.level, rand));
         if (kind === 'gold')
             golds++;
-        spawnIn = SPAWN_MS[phase(elapsed)] * (0.7 + 0.6 * rand());
+        spawnIn = spawnMs(s.level) * (0.7 + 0.6 * rand());
     }
     return { ...next, nextId, golds, spawnIn, over: timeLeft === 0 };
 }
@@ -194,7 +197,7 @@ export function throwAt(s, x, y, minRadius = 0) {
         return none('busy');
     if (s.cans === 0)
         return none('empty');
-    const struck = s.targets.filter((t) => hittable(t) && Math.hypot(t.x - x, t.y - y) <= Math.max(KINDS[t.kind].r * HIT_SLACK, minRadius));
+    const struck = s.targets.filter((t) => hittable(t) && Math.hypot(t.x - x, t.y - y) <= Math.max(KINDS[t.kind].r * t.size * HIT_SLACK, minRadius));
     const gulls = struck.filter((t) => t.kind !== 'ball');
     const ball = struck.some((t) => t.kind === 'ball');
     let streak = gulls.length ? s.streak + 1 : 0;

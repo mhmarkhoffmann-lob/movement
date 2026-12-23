@@ -708,6 +708,15 @@ function drawSurfer(ctx, t) {
         dazedStars(ctx, t, t.x, t.y - r * 0.9);
 }
 export function drawTarget(ctx, t) {
+    if (t.size === 1) return drawKind(ctx, t);
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.scale(t.size, t.size);
+    ctx.translate(-t.x, -t.y);
+    drawKind(ctx, t);
+    ctx.restore();
+}
+function drawKind(ctx, t) {
     if (t.kind === 'ball')
         drawBall(ctx, t);
     else if (t.kind === 'crab')

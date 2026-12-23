@@ -34,6 +34,19 @@ Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je S
 
 Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle sind ganz im Bild. Gelber Rahmen: Der Hinweis darüber sagt, was zu tun ist.
 
+## Level
+
+Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben ist es offen. Minuspunkte nehmen ein Level nicht wieder weg.
+
+| Spiel | Level 2 / 3 / 4 ab | Was schwerer wird | Aufstieg bringt |
+|---|---|---|---|
+| Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
+| Möwenjagd | 400 / 1150 / 2250 | mehr, schnellere und kleinere Ziele | 10 Sekunden mehr Zeit |
+| Monster-Boxen | 500 / 1350 / 2550 | Monster greifen schneller und öfter an, die Zielscheibe wandert | ab Level 4 ein Monster mehr |
+| Pinguin-Bowling | 10 / 25 / 45 | neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr |
+
+Die Punktzahlen stehen in `src/levels.js`.
+
 ## Zurück ins Menü
 
 Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
