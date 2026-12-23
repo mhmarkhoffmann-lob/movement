@@ -53,7 +53,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.set = { easy: 1, wireless: 1, autofire: 0, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.set = { easy: 1, wireless: 1, autofire: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true);
@@ -100,10 +100,12 @@ class App {
       if (e.code === 'KeyF') this.fullscreen();
       if (e.code === 'KeyM') { this.set.music = !this.set.music; this.apply(); }
       if (e.code === 'Escape' && this.state !== 'start') this.showMenu();
-      if (this.state === 'menu' && /^Digit[1-9]$/.test(e.code)) $('#posters').children[+e.code.at(-1) - 1]?.click();
+      if (this.state === 'result' && /^Digit[1-3]$/.test(e.code)) document.querySelectorAll('#again .big:not([hidden])')[+e.code.at(-1) - 1]?.click();
+      else if (this.state === 'menu' && /^Digit[1-9]$/.test(e.code)) $('#posters').children[+e.code.at(-1) - 1]?.click();
     });
-    $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><button class="big" id="againB">Nochmal!</button>';
+    $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
     $('#menuB').onclick = $('#menuB').pick = () => this.showMenu(); $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
+    $('#levelB').onclick = $('#levelB').pick = () => this.choose(this.kind, this.variant, this.round, undefined, this.next);
     $('#quit').onclick = () => this.quit();
     // Verlässt der Browser mit Esc den Vollbildmodus, bekommt die Seite die Taste nicht. Dann gilt das Verlassen als Esc.
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('#quit').hidden) this.quit(); });
@@ -166,7 +168,7 @@ class App {
     }));
   }
   // Erst die Welt (falls es mehrere gibt), dann allein oder zu zweit, dann geht es los.
-  async choose(K, variant, n, by) {
+  async choose(K, variant, n, by, start) {
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = 'Welche Welt?'; $('#back').hidden = false;
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
@@ -178,7 +180,7 @@ class App {
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
     }
-    if (this.busy) return; this.busy = true; this.variant = variant; $('#back').hidden = true;
+    if (this.busy) return; this.busy = true; this.variant = variant; this.start = start; $('#back').hidden = true;
     this.round = n; if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
@@ -204,12 +206,16 @@ class App {
 
   finish() {
     const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
-    const list = [...store.get('scores.' + id, []), ...r.rows.map((x) => ({ name: this.names[x.i], value: x.value, level: x.level, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
+    const list = [...store.get('scores.' + id, []), ...r.rows.map((x) => ({ name: this.names[x.i], value: x.value, level: x.level.n, tries: x.level.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
     store.set('scores.' + id, list);
     $('#result h2').textContent = r.title;
     const esc = (s) => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
-    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}">${esc(this.names[x.i])}<div class="score">${x.value}</div><b class="lv">Level ${x.level}</b>${x.extra}</div>`).join('');
-    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}</small>` : ''}<b>${s.value}</b></li>`).join('');
+    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}">${esc(this.names[x.i])}<div class="score">${x.value}</div><b class="lv">Level ${x.level.n}</b>Noch ${x.level.missing(x.value)} Punkte bis Level ${x.level.n + 1}<br>${x.extra}</div>`).join('');
+    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}${s.tries > 1 ? `, ${s.tries} Versuche` : ''}</small>` : ''}<b>${s.value}</b></li>`).join('');
+    // Neuer Versuch im erreichten Level oder ganz von vorn
+    this.next = []; r.rows.forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
+    const ns = r.rows.map((x) => x.level.n), fresh = Math.max(...ns) === 1;
+    $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
     this.go('result'); this.sound.play('win'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
   }
 
@@ -217,9 +223,9 @@ class App {
   hands(dt, targets) {
     const boxes = targets.map((e) => [e, e.getBoundingClientRect()]), seen = new Set();
     this.tracker.players.forEach((p, i) => ['l', 'r'].forEach((s, h) => {
-      const c = this.ui.cur[i * 2 + h], r = p.hand[s].rel, on = i < this.count && p.present && !this.tracker.keyboard && r.y < (c.hidden ? -0.05 : 0.15);
+      const c = this.ui.cur[i * 2 + h], r = p.hand[s].rel, on = i < this.count && p.present && !this.tracker.keyboard && r.y < (c.hidden ? -0.05 : 0.15) + (this.state === 'result' ? 0.2 : 0);
       c.hidden = !on; if (!on) return;
-      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, y = clamp(0.6 + r.y * 0.4, 0.06, 0.95) * this.h;
+      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, low = this.state === 'result', y = clamp((low ? 0.8 : 0.6) + r.y * (low ? 0.5 : 0.4), 0.06, 0.95) * this.h; // am Ende liegen die Felder unten
       c.x = damp(c.x ?? x, x, 16, dt); c.y = damp(c.y ?? y, y, 16, dt); c.style.transform = `translate(${c.x}px,${c.y}px)`;
       const hit = boxes.find(([, b]) => c.x > b.left && c.x < b.right && c.y > b.top && c.y < b.bottom)?.[0]; c.style.setProperty('--k', 0);
       if (hit) { seen.add(hit); c.on = hit; } else c.on = null;
@@ -247,7 +253,7 @@ class App {
       if (this.state === 'pause') { this.ui.banner('Pause'); $('#banner').classList.remove('go'); if (P.some((p) => p.present)) { this.back = (this.back || 0) + dt; if (this.back > 0.8) { this.back = 0; this.gone = 0; this.go('play'); this.ui.banner('Weiter!'); } } }
       if (this.state !== 'pause' && this.game) { this.game.update(this.state === 'result' ? dt : dt, this.state === 'play'); if (this.state === 'play' && this.game.over) this.finish(); }
       if (this.game) this.draw(this.game, dt);
-      if (this.state === 'result') this.hands(dt, [$('#menuB'), $('#againB')]);
+      if (this.state === 'result') this.hands(dt, [...document.querySelectorAll('#again .big:not([hidden])')]);
     }
     if (this.state !== 'menu' && this.state !== 'result') this.ui.cur.forEach((c) => { c.hidden = true; });
     this.mirror(dt); if (!$('#debug').hidden) this.debug();

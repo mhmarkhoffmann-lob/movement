@@ -37,7 +37,7 @@ class Lane {
     this.g = game; this.i = i; this.x = x; this.app = game.app; this.motion = this.app.tracker.players[i];
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400); this.camP = new THREE.Vector3(x, 2.7, 5.2); this.camL = new THREE.Vector3(x, 0.8, -6);
     this.hero = new Hero(i); this.hero.root.rotation.y = Math.PI; game.scene.add(this.hero.root);
-    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0; this.level = new Level(this.app, i, 'bowling'); this.form = FORMS.classic; this.slideT = 0;
+    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0; this.level = new Level(this.app, i, 'bowling'); this.total = this.level.base; this.form = FORMS.classic; this.slideT = 0;
     const w = game.world;
     const c = HEROES[i];
     this.ball = mesh([part(new THREE.IcosahedronGeometry(1, 3), '#f7fbff', [0, 0, 0], [0, 0, 0], R), ...Array.from({ length: 7 }, (_, k) => { const a = k * 2.4, y = 1 - (k / 6) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)); return part(G.lowBall, k % 2 ? c.color : '#bfe0fb', [Math.cos(a) * r * R * 0.9, y * R * 0.9, Math.sin(a) * r * R * 0.9], [0, 0, 0], R * 0.3); })], clay);
@@ -209,7 +209,7 @@ export default class BowlingGame {
   }
   // Jeder Aufstieg bringt für beide eine Runde mehr
   longer() {
-    this.rounds = Math.min(MOST, Math.max(...this.lanes.map((l) => l.level.n)) + ROUNDS - 1);
+    this.rounds = Math.min(MOST, Math.max(...this.lanes.map((l) => l.level.gained)) + ROUNDS);
     this.lanes.forEach((l) => this.app.ui.frames(l.i, Math.min(l.round + 1, this.rounds), this.rounds));
   }
   update(dt, playing) {
@@ -220,7 +220,7 @@ export default class BowlingGame {
   }
   result() {
     const [a, b] = this.lanes, w = b ? (a.total === b.total ? -1 : a.total > b.total ? 0 : 1) : 0;
-    return { title: !b ? 'Geschafft!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, level: l.level.n, unit: 'Punkte', extra: `${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
+    return { title: !b ? 'Geschafft!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, level: l.level, unit: 'Punkte', extra: `${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
   }
   dispose() { dispose(this.scene); this.world.free(); }
 }

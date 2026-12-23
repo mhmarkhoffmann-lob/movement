@@ -47,6 +47,12 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 
 Die Punktzahlen stehen in `src/levels.js`.
 
+### Leben und neuer Versuch
+
+Beim Laufen und Boxen gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+
+Am Ende jedes Spiels startet „Level nochmal“ im erreichten Level, „Von vorn“ in Level 1. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
+
 ## Zurück ins Menü
 
 Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.

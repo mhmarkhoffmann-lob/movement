@@ -55,7 +55,7 @@ export default class GullGame {
     this.app = app; this.over = false; this.t = 0; this.fx = []; this.past = [];
     this.s = newRound(Math.random); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
     this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Level(app, i, 'gulls') }));
-    this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; });
+    this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; p.score = p.level.base; }); this.s.level = shared(this.pl.map((p) => p.level));
     this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Runde dauert dafür länger
   }
 
@@ -97,7 +97,7 @@ export default class GullGame {
 
   begin() {
     if (!this.pl.some((p) => p.throws) && this.warm > 0) return;
-    this.warm = 0; for (const p of this.pl) { for (const k of OWN) p[k] = 0; p.exact = 0; }
+    this.warm = 0; for (const p of this.pl) { for (const k of OWN) p[k] = 0; p.exact = 0; p.score = p.level.base; }
     this.app.ui.banner('Los!'); this.app.sound.play('go');
   }
 
@@ -168,7 +168,7 @@ export default class GullGame {
 
   result() {
     const [a, b] = this.pl, w = b ? (a.score === b.score ? -1 : a.score > b.score ? 0 : 1) : 0;
-    return { title: !b ? 'Zeit um!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, level: p.level.n, extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.round((p.hits / p.throws) * 100) : 0} % Quote` })) };
+    return { title: !b ? 'Zeit um!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, level: p.level, extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.round((p.hits / p.throws) * 100) : 0} % Quote` })) };
   }
   dispose() {}
 }

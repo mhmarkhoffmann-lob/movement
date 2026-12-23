@@ -31,7 +31,7 @@ export class UI {
     this.halves = [...document.querySelectorAll('.half')];
     this.p = this.halves.map((h, i) => {
       h.style.setProperty('--c', HEROES[i].color);
-      h.innerHTML = '<div class="tag"><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="cue"></div>';
+      h.innerHTML = '<div class="tag"><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="hearts"></div><div class="cue"></div>';
       return { h, name: $('.tag span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
     });
     this.dots = [0, 1].map((i) => { const d = document.createElement('i'); d.className = 'dot'; d.style.setProperty('--c', HEROES[i].color); $('#progress').append(d); return d; });
@@ -42,9 +42,14 @@ export class UI {
     document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
     $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls'; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
-    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
+    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
   }
   level(i, n, k) { const e = this.p[i].h.querySelector('.level'); if (e.n !== n) { e.n = n; e.lastChild.textContent = `Level ${n}`; } e.style.setProperty('--k', k.toFixed(3)); }
+  hearts(i, n, max) {
+    const e = this.p[i].h.querySelector('.hearts'), key = `${n}/${max}`; if (e.key === key) return;
+    const less = e.n > n; e.key = key; e.n = n; e.innerHTML = Array.from({ length: max }, (_, k) => `<svg viewBox="0 0 24 22" class="${k < n ? '' : 'gone'} ${less && k === n ? 'pop1' : ''}"><path d="M12 20.500 3 11.600C-.4 7.900 2 2 6.700 2 9.100 2 11 3.300 12 5.200 13 3.300 14.900 2 17.300 2 22 2 24.400 7.900 21 11.600Z"/></svg>`).join('');
+  }
+  retry(i, n, k) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'Nochmal!', '#46e6ff'); const e = this.p[i].h.querySelector('.pop:last-child'), m = document.createElement('small'); e.classList.add('peng', 'up', 'again'); m.textContent = `Level ${n}, Versuch ${k}`; e.append(m); }
   levelUp(i, n) { this.pop(i, `LEVEL ${n}!`, '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up'); }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
   // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur

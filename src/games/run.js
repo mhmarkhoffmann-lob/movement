@@ -127,7 +127,7 @@ class Chaser {
 
 class Track {
   constructor(app, i, seed, world) {
-    this.seed = seed; this.end = LENGTH; this.level = new Level(app, i, 'run');
+    this.seed = seed; this.end = LENGTH; this.level = new Level(app, i, 'run'); this.levelAt = 0; this.out = 0;
     world.lands.forEach((n) => kitOf(LAND[n].set)); const g = parts();
     const lands = (this.lands = world.lands.map((n) => LAND[n])); this.world = world;
     this.app = app; this.i = i; this.motion = app.tracker.players[i];
@@ -139,7 +139,7 @@ class Track {
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 420);
     this.hero = new Hero(i, world.cast[i]); this.hero.root.rotation.y = Math.PI; this.scene.add(this.hero.root);
     this.fx = new Confetti(this.scene);
-    this.items = []; this.add(course(seed, app.easy, !!world.chase));
+    this.items = []; this.add(course(seed, app.easy, !!world.chase, { level: this.level.n }));
     this.chunks = [];
     // Boden, Deko und Tore wiederholen sich alle 720 Meter, darum kann die Strecke beliebig lang werden
     for (let k = -1; k * CHUNK < LENGTH; k++) { const b = clamp(Math.floor((k * CHUNK) / BIOME), 0, 2); const m = new THREE.Mesh(groundOf(world.lands[b]), clay); m.receiveShadow = true; m.userData.z = k * CHUNK; m.userData.once = k < 0; this.scene.add(m); this.chunks.push(m); }
@@ -160,7 +160,7 @@ class Track {
 
     if (world.chase) this.chaser = new Chaser(this.scene, world.chase);
     this.dist = 0; this.speed = 0; this.x = 0; this.y = 0; this.air = -1; this.stun = 0; this.turbo = 0; this.coins = 0; this.hits = 0; this.steps = 0;
-    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
+    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = this.level.base; this.perfect = 0; this.top = 0;
   }
 
   add(list) {
@@ -181,8 +181,26 @@ class Track {
     this.add(course(this.seed, this.app.easy, !!this.world.chase, { from: next, to: end, level: this.level.n }));
   }
 
+  // Keine Herzen mehr: kurze Pause, dann beginnt das Level neu. Allein geht es zurück an den Anfang des Levels,
+  // zu zweit bleibt das Kind auf der Strecke, damit es den Anschluss nicht verliert.
+  fail(t) {
+    this.out = 3.4; this.moved = false; this.points = this.level.base; this.combo = 0; this.turbo = 0; this.safe = t + this.out + 1.5;
+    if (this.chaser) { this.chaser.on = this.chaser.hit = false; this.chaser.leave = 0.6; }
+  }
+  back() {
+    this.moved = true;
+    if (this.app.count === 2) { for (const o of this.items) if (o.z < this.dist + 22 && o.z > this.dist - 9) o.done = o.gone = true; return; }
+    this.dist = this.levelAt; for (const o of this.items) this.scene.remove(o.m); this.items = [];
+    this.add(course(this.seed, this.app.easy, !!this.world.chase, { from: this.dist && this.dist + 24, to: this.end, level: this.level.n }));
+    if (this.chaser) { this.chaser.next = 0; while (chaseZone(this.chaser.next)[0] < this.dist) this.chaser.next++; this.chaser.g.visible = false; this.chaser.view = 0; }
+  }
+
   update(dt, t, playing, easy, lag, other) {
-    const m = this.motion, a = this.app, S = a.sound;
+    const m = this.motion, a = this.app, S = a.sound, rest = this.out > 0;
+    if (rest && playing) {
+      this.out -= dt; this.stun = 0.1; playing = false; if (this.out < 1.9 && !this.moved) this.back();
+      if (this.out <= 0) { this.level.refill(); S.play('go'); }
+    }
     for (const e of m.take()) if (playing && !this.finished && e.type === 'jump' && this.air < 0) { this.air = 0; S.play('jump'); }
     if (playing && !this.finished) {
       const floor = m.present ? (easy ? 3.2 : 1.2) + Math.min(3, (this.level.n - 1) * 0.5) : 0; // höhere Level laufen von selbst etwas schneller
@@ -233,7 +251,7 @@ class Track {
         o.done = o.gone = true; if (t < this.safe) continue; // gerade erst angestoßen: Das nächste Hindernis zählt noch nicht
         const minus = Math.min(PENG, this.points); this.points -= minus; this.safe = t + 1.6;
         this.stun = easy ? 0.7 : 1; this.shake = 0.8; this.hits++; S.play('peng');
-        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.ui.peng(this.i, minus);
+        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.ui.peng(this.i, minus); if (this.level.lose()) { this.fail(t); break; }
       }
     }
 
@@ -247,8 +265,8 @@ class Track {
       if (cue && !next.said) { next.said = true; if (!(this.app.count === 2 && this.i === 1 && other && Math.abs(other.dist - this.dist) < 25)) S.say({ jump: 'Hüpf!', duck: 'Ducken!', left: 'Nach links!', right: 'Nach rechts!', both: 'Zur Seite!' }[cue]); }
     } else if (playing && !this.finished && m.present && m.effort < 0.12 && this.dist > 3) cue = 'run';
     if (this.chaser?.on) cue = 'fast';
-    if (playing && !m.present) cue = 'lost';
-    a.ui.cue(this.i, t < this.safe - 0.7 && cue !== 'lost' ? '' : cue); // kurz Platz für das PENG
+    if (playing && !m.present) cue = 'lost'; if (rest) cue = '';
+    a.ui.cue(this.i, t < this.safe - 0.7 && !rest && this.stun > 0 ? '' : cue); // kurz Platz für das PENG
 
     if (!this.finished && this.dist >= this.end) { this.finished = t; this.bonus = Math.max(0, Math.round(150 + (this.end - LENGTH) / 8 - a.game.time)) * 10; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); this.fx.burst(this.x, 4, -this.end - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); }
     this.animate(dt, t, duck);
@@ -262,7 +280,7 @@ class Track {
       // Der Verfolger rollt gleichmäßig. Nur schnelle Beine halten Abstand.
       v.gap = Math.min(20, v.gap + (this.speed - Math.min(easy ? 10 : 12, (easy ? 7.6 : 9.6) + (this.level.n - 1) * 0.4)) * dt); this.shake = Math.max(this.shake, 0.12);
       if (t - v.boom > 1.4) { v.boom = t; S.play('rumble'); }
-      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
+      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); if (this.level.lose()) { this.fail(t); return; } this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
       if (v.hit || this.dist > zone[1]) { if (!v.hit) { this.points += 200; S.play('win'); this.app.ui.pop(this.i, 'Entkommen! +200', '#7dffb0'); } v.on = v.hit = false; v.next++; v.leave = 0.9; }
     }
     if (!v.on && v.g.visible) { v.leave -= dt; v.gap += 9 * dt; if (v.leave < 0) v.g.visible = false; }
@@ -342,22 +360,22 @@ export default class RunGame {
     if (done.length && !this.firstDone) { this.firstDone = this.t; if (b) { this.app.ui.pop(done[0].i, 'Im Ziel!', '#ffd21f'); this.app.sound.say(`${this.app.names[done[0].i]} ist im Ziel!`); } }
     const wait = done.length === this.tracks.length ? 3.2 : 25;
     if (done.length === this.tracks.length && !this.allDone) this.allDone = this.t;
-    if ((this.allDone && this.t - this.allDone > 3.2) || (this.firstDone && this.t - this.firstDone > wait && !this.allDone) || this.time > 420) this.over = true;
+    if ((this.allDone && this.t - this.allDone > 3.2) || (this.firstDone && this.t - this.firstDone > wait && !this.allDone) || this.time > 900) this.over = true;
   }
   // Aufstieg: Die Strecke wird für beide gleich viel länger, schwerer wird sie nur für das Kind mit dem neuen Level
   levels() {
     const up = this.tracks.filter((k) => k.level.update(k.points)); if (!up.length) return;
-    up.forEach((k) => { k.safe = Math.max(k.safe, this.t + 1); k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4); });
+    up.forEach((k) => { k.levelAt = k.dist; k.safe = Math.max(k.safe, this.t + 1); k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4); });
     const far = Math.max(...this.tracks.map((k) => k.dist)), end = this.tracks[0].end;
     if (this.tracks.some((k) => k.finished) || far > end - FAR - 8) return; // das Ziel ist schon zu sehen und bleibt stehen
-    const longer = LENGTH + LONGER * (Math.max(...this.tracks.map((k) => k.level.n)) - 1);
+    const longer = LENGTH + LONGER * Math.max(...this.tracks.map((k) => k.level.gained));
     this.tracks.forEach((k) => { if (up.includes(k) || longer > end) k.rebuild(Math.max(end, longer)); });
   }
   result() {
     const one = this.tracks.length === 1, win = !one && this.tracks[1].points > this.tracks[0].points ? 1 : 0;
     return {
       title: one ? 'Im Ziel!' : `${this.app.names[win]} gewinnt!`,
-      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, level: k.level.n, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
+      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, level: k.level, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
       winner: win, 
     };
   }
