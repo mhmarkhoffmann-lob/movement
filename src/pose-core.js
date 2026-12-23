@@ -19,7 +19,7 @@ export async function createPose({ model = 'lite', numPoses = 2, useModule = fal
   let last = 0;
   return {
     delegate,
-    setPoses: (n) => lm.setOptions({ numPoses: n }),
+    close: () => lm.close(),
     detect(image, ts) {
       ts = Math.max(ts, last + 1); last = ts;
       const r = lm.detectForVideo(image, ts);

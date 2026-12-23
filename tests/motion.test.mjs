@@ -2,32 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Motion, assign, framing } from '../src/motion.js';
-
-const ASPECT = 16 / 9;
-let seed = 1;
-const noise = (s) => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * 2 * s; };
-
-// Kind mit Rumpflänge S (Anteil der Bildhöhe). pose(t) liefert die Bewegung.
-function body(o, { S = 0.16, x = 0.5, shy = 0.36, legs = true, jitter = 0.0025 } = {}) {
-  const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.9 })), w = p.map(() => ({ x: 0, y: 0, z: 0 }));
-  const set = (i, dx, dy, v = 0.95) => { p[i] = { x: x - ((o.dx || 0) + dx) * S / ASPECT + noise(jitter), y: shy + (dy - (o.up || 0)) * S + noise(jitter), z: 0, visibility: v }; };
-  const L = o.l || { x: -0.6, y: 0.85 }, R = o.r || { x: 0.6, y: 0.85 }, k = o.knee || [0, 0], c = o.crouch || 0;
-  set(0, 0, -0.55); set(11, -0.33, 0); set(12, 0.33, 0); set(13, (L.x - 0.33) / 2, L.y / 2); set(14, (R.x + 0.33) / 2, R.y / 2); set(15, L.x, L.y); set(16, R.x, R.y);
-  set(23, -0.2, 1); set(24, 0.2, 1);
-  const lv = legs ? 0.95 : 0.1;
-  set(25, -0.22, 1.85 - k[0] - c * 0.5, lv); set(26, 0.22, 1.85 - k[1] - c * 0.5, lv); set(27, -0.22, 2.7 - k[0] - c, lv); set(28, 0.22, 2.7 - k[1] - c, lv);
-  w[11] = { x: 0.13, y: -0.4, z: 0 }; w[12] = { x: -0.13, y: -0.4, z: 0 }; w[23] = { x: 0.08, y: 0, z: 0 };
-  w[15] = { x: -L.x * 0.4, y: L.y * 0.4 - 0.4, z: -(L.z || 0) * 0.4 + noise(0.006) }; w[16] = { x: -R.x * 0.4, y: R.y * 0.4 - 0.4, z: -(R.z || 0) * 0.4 + noise(0.006) };
-  return [p, w];
-}
-function play(pose, sec, opt = {}, m = new Motion(0), t0 = 0) {
-  const fps = opt.fps || 30, ev = [], log = [];
-  if (!t0) { for (let t = 0; t < 2.5; t += 1 / fps) m.update(...body({}, opt), ASPECT, t); m.take(); t0 = 2.5; }
-  for (let t = 0; t < sec; t += 1 / fps) { m.update(...body(pose(t), opt), ASPECT, t0 + t); ev.push(...m.take().map((e) => ({ ...e, t }))); log.push({ t, e: m.effort, lane: m.lane, duck: m.duck }); }
-  return { m, ev, log, last: log.at(-1), avg: log.filter((l) => l.t > 1.5).reduce((a, l, _, r) => a + l.e / r.length, 0) };
-}
-const jog = (hz, h = 0.45) => (t) => { const a = Math.min(1, t / 0.6), s = Math.sin(t * Math.PI * hz) * a, y = 0.85 - 0.3 * a; return { knee: [Math.max(0, s) * h, Math.max(0, -s) * h], up: Math.abs(Math.cos(t * Math.PI * hz)) * 0.08 * a, l: { x: -0.5, y: y + s * 0.18 }, r: { x: 0.5, y: y - s * 0.18 } }; };
-const count = (r, n) => r.ev.filter((e) => e.type === n).length;
+import { ASPECT, body, count, hopAt, jog, play, reseed, sprint } from './sim.mjs';
 
 for (const [name, opt] of [['mit Beinen', {}], ['ohne Beine im Bild', { legs: false }], ['weit weg', { S: 0.09, jitter: 0.0018 }], ['nah dran', { S: 0.24, shy: 0.25 }], ['20 Bilder je Sekunde', { fps: 20 }]]) {
   test(`Stehen löst nichts aus, ${name}`, () => { const r = play(() => ({}), 10, opt); assert.ok(r.avg < 0.08, `Tempo ${r.avg}`); assert.equal(r.ev.length, 0); });
@@ -43,6 +18,27 @@ for (const [name, opt] of [['mit Beinen', {}], ['ohne Beine im Bild', { legs: fa
   test(`Werfen, ${name}`, () => { const r = play((t) => ({ r: { x: 0.45, y: t < 1 ? 1 : t < 1.25 ? 1 - ((t - 1) / 0.25) * 1.4 : -0.4 } }), 3, opt); assert.equal(count(r, 'throw'), 1); assert.equal(r.ev.find((e) => e.type === 'throw').hand, 'r'); });
   test(`Boxen zur Kamera, ${name}`, () => { const z = (t, o) => Math.max(0, Math.sin(((t + o) % 1) / 0.35 * Math.PI)) * ((t + o) % 1 < 0.35 ? 1.3 : 0); const r = play((t) => ({ l: { x: -0.35, y: 0.1, z: 0.2 + z(t, 0) }, r: { x: 0.35, y: 0.1, z: 0.2 + z(t, 0.5) } }), 6, opt); const n = count(r, 'punch'); assert.ok(n >= 9 && n <= 14, `${n} von 12 Schlägen`); });
 }
+// Schnelles Rennen ist kein Springen: der häufigste Fehler im ersten Praxistest
+for (const [name, opt] of [['mit Beinen', {}], ['ohne Beine im Bild', { legs: false }], ['weit weg', { S: 0.09 }], ['starkes Rauschen', { jitter: 0.005 }], ['20 Bilder je Sekunde', { fps: 20 }]]) {
+  test(`Schnelles Rennen ist kein Springen, ${name}`, () => {
+    let wrong = 0, min = 0;
+    for (const hz of [2.5, 3.5, 4.5, 5.5, 6.5]) for (const bob of [0.08, 0.16, 0.24]) for (const knee of [0.35, 0.7]) { reseed(hz * 100 + bob * 1000 + knee * 10); const r = play(sprint(hz, { bob, knee, seedling: hz }), 8, opt); wrong += count(r, 'jump') + count(r, 'duck') + r.log.filter((l) => l.lane).length; min += 8 / 60; }
+    assert.ok(wrong / min < 1, `${wrong} Fehlauslöser in ${min.toFixed(1)} Minuten`);
+  });
+  test(`Hüpfen mitten im Rennen, ${name}`, () => {
+    for (const hz of [2.5, 4.5, 6]) for (const h of [0.4, 0.55]) { const r = play(hopAt(sprint(hz), 4, h), 6, opt), j = r.ev.filter((e) => e.type === 'jump'); assert.equal(j.length, 1); assert.ok(j[0].t > 4 && j[0].t < 4.32, `erkannt nach ${j[0].t - 4}`); }
+  });
+  test(`Ducken und Seitschritt mitten im Rennen, ${name}`, () => {
+    const s = sprint(4.5), d = play((t) => { const k = t > 4 && t < 5 ? Math.min(1, (t - 4) / 0.25) : 0; return k ? { up: -0.7 * k, crouch: 0.7 * k } : s(t); }, 8, opt); assert.equal(count(d, 'duck'), 1); assert.equal(count(d, 'jump'), 0);
+    const l = play((t) => ({ ...s(t), dx: s(t).dx + (t > 4 && t < 6 ? 0.95 : 0) }), 9, opt), at = (x) => l.log.find((q) => q.t >= x).lane; assert.deepEqual([3, 5, 7, 8.5].map(at), [0, 1, 0, 0]);
+  });
+}
+test('Abfedern nach dem Sprung ist kein Ducken', () => { const r = play((t) => ({ up: t > 1 && t < 1.4 ? Math.sin((t - 1) / 0.4 * Math.PI) * 0.5 : t >= 1.4 && t < 1.62 ? -0.4 : 0, crouch: t >= 1.4 && t < 1.62 ? 0.4 : 0 }), 3); assert.equal(count(r, 'jump'), 1); assert.equal(count(r, 'duck'), 0); });
+test('Zielarm schwenken ist kein Schlag, der andere Arm boxt', () => {
+  // Der erste Augenblick zählt nicht: Dort springt der Arm im Test ohne Übergang nach oben
+  for (const hz of [0.5, 1, 1.5, 2]) assert.equal(play((t) => ({ l: { x: -0.4 + Math.sin(t * hz * 6.28) * 0.7, y: 0.05 + Math.cos(t * hz * 4) * 0.35, z: 1.1 }, r: { x: 0.5, y: 0.9 } }), 6).ev.filter((e) => e.type === 'punch' && e.t > 0.3).length, 0);
+  const r = play((t) => ({ l: { x: -0.4 + Math.sin(t * 3) * 0.4, y: 0.05, z: 1.1 }, r: { x: 0.4, y: 0.3, z: 0.2 + (t % 1 < 0.35 ? Math.sin((t % 1) / 0.35 * Math.PI) * 1.1 : 0) } }), 8), p = r.ev.filter((e) => e.type === 'punch' && e.t > 0.3); assert.ok(p.length >= 7 && p.length <= 8 && p.every((e) => e.hand === 'r'), JSON.stringify(p));
+});
 test('Zwei Spieler behalten ihre Figur, auch wenn die Reihenfolge wechselt', () => {
   const P = [new Motion(0), new Motion(1)], feed = (list, t) => { const map = assign(list.map((b) => b[0]), P, 2, t); map.forEach((j, i) => { if (j >= 0) P[i].update(list[j][0], list[j][1], ASPECT, t); }); };
   // x in Kamerabild: großes x ist gespiegelt links

@@ -40,6 +40,7 @@ export class Motion {
     this.legsVisible = false;
     this.calib = 0;
     this.mid = 0; this.foot = 0; this.steps = 0; this.stepTimes = []; this.cadence = 0;
+    this.bobs = []; this.apart = 0; this.upT = 0; this.lowT = 0; this.landed = -1e9;
     this.hand = {
       l: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: -0.4, y: 0.3 } },
       r: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: 0.4, y: 0.3 } },
@@ -89,7 +90,7 @@ export class Motion {
     this.refY += (by - this.refY) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
     this.refNose += (p.nose.y - this.refNose) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
     // Kinder wandern beim Laufen auf der Stelle. Die Mitte wandert langsam mit.
-    this.refX += (bx - this.refX) * ease(dt, cal ? 0.25 : 10);
+    this.refX += (bx - this.refX) * ease(dt, cal ? 0.25 : this.lane === 0 ? 5 : 12);
     this.floor += (footY - this.floor) * ease(dt, cal ? 0.25 : footY > this.floor ? 0.4 : 5);
     this.camX = bx / aspect;
 
@@ -112,15 +113,13 @@ export class Motion {
 
       // Hüpfen: beide Füße verlassen den Boden. Sind sie nicht im Bild, zählt der Rumpf.
       const footLift = (this.floor - footY) / S;
-      const up = this.legsVisible
-        ? (footLift > 0.11 * k && this.lift > 0.1 * k) || this.lift > 0.42
-        : this.lift > 0.25 * k;
-      if (!cal && up && this.jumpArmed) { this.jumpArmed = false; this.emit('jump'); }
-      if (this.lift < 0.07) this.jumpArmed = true;
+      if (!cal && this.jumping(footLift, p, S, t, dt, k) && this.jumpArmed) { this.jumpArmed = false; this.emit('jump'); }
 
+      // Ducken zählt erst, wenn der Körper kurz unten bleibt. Das Abfedern nach einem Sprung zählt nicht.
       const low = Math.min(this.lift, (noseLift + 0.15) * 0.75);
       const was = this.duck;
-      this.duck = !cal && (this.duck ? low < -0.2 * k : low < -0.33 * k);
+      this.lowT = low < -0.33 * k ? this.lowT + dt : 0;
+      this.duck = !cal && (this.duck ? low < -0.2 * k : this.lowT > (t - this.landed < 0.4 ? 0.3 : 0.06));
       if (this.duck && !was) this.emit('duck');
 
       const th = 0.5 * k, back = 0.3 * k;
@@ -141,6 +140,30 @@ export class Motion {
     this.tilt = Math.atan2(sh.x - hp.x, hp.y - sh.y);
     this.p = p;
     this.prev = { p, by, w3: this.w3 && { ...this.w3 } };
+  }
+
+  // Ein Sprung muss deutlich über das normale Federn hinausgehen. Beim schnellen Rennen sind beide Füße zwischen
+  // zwei Schritten kurz in der Luft, darum lernt das Spiel laufend mit, wie stark dieses Kind gerade federt.
+  jumping(footLift, p, S, t, dt, k) {
+    const legs = this.legsVisible, B = this.bobs;
+    // Beim Rennen ist immer ein Bein höher als das andere, beim Hüpfen sind beide gleich hoch
+    const apart = legs ? Math.max(Math.abs(p.la.y - p.ra.y), Math.abs(p.lk.y - p.rk.y)) / S : 0;
+    this.apart = Math.max(apart, this.apart * Math.exp(-dt / 0.5));
+    const running = legs ? this.apart > 0.16 : this.cadence > 1 || this.rawEffort > 0.5;
+    const top = (key) => { if (B.length < 4) return 0; const v = B.map((b) => b[key]).sort((a, b) => a - b); return v[Math.floor((v.length - 1) * 0.92)]; };
+    let needLift = legs ? 0.15 * k : 0.27 * k, needFeet = 0.13 * k;
+    if (running) {
+      const soft = this.easy ? 0.09 : 0.12;
+      needLift = clamp(top('lift') + soft, legs ? 0.21 : 0.29, 0.42);
+      needFeet = clamp(top('foot') + soft, 0.2, 0.42);
+    }
+    const up = this.lift > needLift && (!legs || (footLift > needFeet && apart < 0.4));
+    this.upT = up ? this.upT + dt : 0;
+    if (this.lift < Math.max(0.08, needLift * 0.5)) { if (!this.jumpArmed) this.landed = t; this.jumpArmed = true; }
+    // Nur das Federn merken, keine Sprünge
+    if (this.jumpArmed && !up && t - this.landed > 0.15) { B.push({ t, lift: this.lift, foot: footLift }); }
+    while (B.length && t - B[0].t > 1.6) B.shift();
+    return up;
   }
 
   // Zählt Schritte: Knie wechseln sich ab. Sind die Beine nicht im Bild, zählen die Arme.
@@ -185,9 +208,15 @@ export class Motion {
         const sp = Math.hypot(v[0] - last[0], v[1] - last[1], (v[2] - last[2]) * 0.8) / dt;
         h.speed += (sp - h.speed) * ease(dt, 0.04);
         const ext = Math.hypot(...v), ext0 = Math.hypot(...last);
+        // Anteil der Bewegung, der von der Schulter weg geht. Beim Schwenken eines gestreckten Arms ist er klein.
+        h.push = (h.push || 0) + ((ext - ext0) / dt - (h.push || 0)) * ease(dt, 0.04);
+        const straight = clamp(h.push / Math.max(0.1, h.speed), 0, 1);
         const out = (ext - ext0) / dt > 0.5 || (last[2] - v[2]) / dt > 1.2;
         if (h.speed < 1.8 * k) h.punchReady = true;
-        if (h.punchReady && out && rel < -0.25 && h.speed > 3.4 * k && t - h.lastPunch > 0.24) {
+        // Schnell, aber nicht von der Schulter weg: Das ist ein Schwenk, kein Schlag. Er zählt bis zur nächsten Ruhe nicht.
+        h.swing = h.speed > 3 * k && straight < 0.3 ? (h.swing || 0) + dt : 0;
+        if (h.swing > 0.08) h.punchReady = false;
+        if (h.punchReady && out && straight > 0.4 && rel < -0.25 && h.speed > 3.4 * k && t - h.lastPunch > 0.24) {
           h.punchReady = false; h.lastPunch = t;
           this.emit('punch', { hand: s, power: clamp((h.speed - 2) / 6, 0.2, 1) });
         }

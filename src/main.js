@@ -53,7 +53,7 @@ class App {
   constructor() {
     const s = store.get('settings', {});
     this.set = { easy: 1, wireless: 1, music: true, voice: true, names: ['', ''], cam: '', ...s };
-    this.tracker = new Tracker(); this.sound = new Sound(); this.ui = new UI(this);
+    this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true);
     this.scale = 1; this.slow = 0; this.state = 'start'; this.t = 0; this.dwell = new Map();
@@ -286,7 +286,7 @@ class App {
   debug() {
     const c = $('#debug'), v = this.tracker.video, s = this.tracker.stats; if (v.readyState >= 2) { c.width = 960; c.height = Math.round((960 * v.videoHeight) / v.videoWidth); this.skeleton(c, c.width, c.height, 8); c.style.objectFit = 'contain'; }
     const f = (x) => (x ?? 0).toFixed(2);
-    $('#stats').textContent = `Kamera ${s.fps}/s, Erkennung ${s.ms.toFixed(0)} ms (${s.delegate}, ${s.mode})\nBild ${(1 / (this.avg || 1)).toFixed(0)}/s, Auflösung ${Math.round(this.scale * 100)} %, Licht ${f(s.light)}\n` + this.tracker.players.slice(0, this.count).map((p, i) => `\n${this.names[i]}: ${p.present ? 'da' : 'weg'}, Beine ${p.legsVisible ? 'sichtbar' : 'nicht sichtbar'}\nTempo ${f(p.effort)}  Schritte/s ${f(p.cadence)}\nHöhe ${f(p.lift)}  Seite ${f(p.offset)} (${p.lane})  Ducken ${p.duck ? 'ja' : 'nein'}\nFaust ${f(p.hand.l.speed)} / ${f(p.hand.r.speed)}  Schwung ${f(p.hand.l.peak)} / ${f(p.hand.r.peak)}`).join('\n');
+    $('#stats').textContent = `Kamera ${s.fps}/s, Erkennung ${s.ms.toFixed(0)} ms (${s.delegate}, ${s.mode}, ${this.tracker.model === 'full' ? 'genau' : 'schnell'})\nBild ${(1 / (this.avg || 1)).toFixed(0)}/s, Auflösung ${Math.round(this.scale * 100)} %, Licht ${f(s.light)}\n` + this.tracker.players.slice(0, this.count).map((p, i) => `\n${this.names[i]}: ${p.present ? 'da' : 'weg'}, Beine ${p.legsVisible ? 'sichtbar' : 'nicht sichtbar'}\nTempo ${f(p.effort)}  Schritte/s ${f(p.cadence)}\nHöhe ${f(p.lift)}  Seite ${f(p.offset)} (${p.lane})  Ducken ${p.duck ? 'ja' : 'nein'}\nFaust ${f(p.hand.l.speed)} / ${f(p.hand.r.speed)}  Schwung ${f(p.hand.l.peak)} / ${f(p.hand.r.peak)}`).join('\n');
   }
 }
 window.app = new App();

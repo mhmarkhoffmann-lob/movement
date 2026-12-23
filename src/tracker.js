@@ -39,7 +39,9 @@ export class Tracker {
 
   async loadModel() {
     if (this.ready) return;
-    const opts = { model: 'lite', numPoses: 2 };
+    // Das genauere Modell zuerst. Ist der Rechner dafür zu langsam, wechselt das Spiel von selbst auf das schnelle.
+    this.model = this.model || 'full';
+    const opts = { model: this.model, numPoses: 2 };
     try {
       await new Promise((ok, no) => {
         const w = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
@@ -79,6 +81,7 @@ export class Tracker {
 
   onWorker(d) {
     this.busy = false;
+    if (d.type === 'ready') { this.stats.delegate = d.delegate; this.stats.ms = 0; this.slow = 0; return; }
     if (d.type === 'result') this.result(d);
     else if (d.type === 'error') console.warn('Erkennung:', d.message);
   }
@@ -113,6 +116,17 @@ export class Tracker {
     this.owner = map;
     this.frames.push(ts); while (this.frames.length && ts - this.frames[0] > 1000) this.frames.shift();
     this.stats.fps = this.frames.length; this.stats.ms += (ms - this.stats.ms) * 0.1; this.stats.poses = poses.length;
+    if (this.model === 'full') { this.slow = Math.max(0, (this.slow || 0) + (ms > 30 ? Math.min(ms, 400) : -3 * ms)); if (this.slow > 3000) this.lighter(); }
+  }
+
+  // Dauert die Erkennung zu lange, lieber schneller als genauer
+  async lighter() {
+    this.model = 'lite'; this.onLighter?.();
+    const opts = { model: 'lite', numPoses: 2 };
+    if (this.worker) { this.busy = true; this.worker.postMessage({ type: 'init', opts }); return; }
+    const old = this.local; this.ready = false;
+    try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); }
+    this.ready = true;
   }
 
   measureLight() {
