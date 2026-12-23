@@ -1,0 +1,85 @@
+// Alle Töne werden live erzeugt, es gibt keine Audiodateien.
+const N = (n) => 440 * 2 ** ((n - 69) / 12);
+const SONGS = {
+  menu: { bpm: 100, bass: [48, 0, 0, 55, 0, 0, 52, 0, 53, 0, 0, 60, 0, 0, 55, 0], lead: [72, 0, 76, 0, 79, 0, 76, 0, 77, 0, 81, 0, 79, 0, 0, 0], drums: 'x...h...x...h...' },
+  run: { bpm: 152, bass: [48, 0, 48, 55, 0, 48, 0, 55, 53, 0, 53, 60, 0, 55, 0, 59], lead: [76, 0, 79, 0, 84, 0, 83, 79, 81, 0, 79, 77, 76, 0, 74, 0, 76, 0, 79, 0, 84, 0, 86, 84, 83, 0, 79, 0, 84, 0, 0, 0], drums: 'x.h.s.h.x.h.s.hh' },
+  bowling: { bpm: 112, bass: [45, 0, 0, 52, 0, 0, 45, 0, 41, 0, 0, 48, 0, 0, 43, 0], lead: [69, 0, 0, 72, 0, 76, 0, 0, 77, 0, 76, 0, 72, 0, 71, 0], drums: 'x..hs..hx.xhs..h' },
+  boxing: { bpm: 132, bass: [40, 40, 0, 40, 43, 0, 40, 0, 45, 45, 0, 45, 47, 0, 43, 0], lead: [0, 0, 64, 0, 67, 0, 71, 0, 0, 0, 69, 67, 64, 0, 0, 0], drums: 'x.hxs.h.x.hxs.hs' },
+};
+
+export class Sound {
+  constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.duck = 0; }
+  start() {
+    if (this.c) return this.c.resume();
+    const c = (this.c = new AudioContext());
+    this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
+    this.bus = c.createGain(); this.bus.gain.value = 0.9; this.bus.connect(this.out);
+    this.mus = c.createGain(); this.mus.gain.value = 0.32; this.mus.connect(this.out);
+    const b = (this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.next = c.currentTime + 0.1;
+    setInterval(() => this.schedule(), 60);
+    speechSynthesis?.getVoices();
+  }
+  tone(f, t, len, { type = 'triangle', vol = 0.3, to = null, bus = this.bus, attack = 0.006 } = {}) {
+    const o = this.c.createOscillator(), g = this.c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + len + 0.02);
+  }
+  hiss(t, len, { vol = 0.25, f = 2000, q = 0.8, to = null, type = 'bandpass', bus = this.bus } = {}) {
+    const s = this.c.createBufferSource(), g = this.c.createGain(), b = this.c.createBiquadFilter();
+    s.buffer = this.noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    s.connect(b).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
+  }
+  song(name) { if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; } }
+  schedule() {
+    const s = SONGS[this.name], c = this.c;
+    if (!s || !this.music || document.hidden) { this.next = c.currentTime + 0.1; return; }
+    if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
+    const len = 60 / s.bpm / 2;
+    while (this.next < c.currentTime + 0.2) {
+      const t = this.next, i = this.step++, b = s.bass[i % s.bass.length], l = s.lead[i % s.lead.length], d = s.drums[i % 16], m = this.mus;
+      const rest = Math.floor(i / 64) % 2 === 1 && this.name !== 'menu';
+      if (b) this.tone(N(b), t, len * 1.6, { type: 'triangle', vol: 0.55, bus: m });
+      if (l) { this.tone(N(l - (rest ? 12 : 0)), t, len * 1.7, { type: 'square', vol: 0.09, bus: m }); this.tone(N(l), t, len * 2.6, { type: 'sine', vol: 0.16, bus: m }); }
+      if (d === 'x') this.tone(130, t, 0.16, { type: 'sine', vol: 0.8, to: 45, bus: m });
+      if (d === 's') this.hiss(t, 0.13, { vol: 0.35, f: 1900, bus: m });
+      if (d === 'h') this.hiss(t, 0.04, { vol: 0.16, f: 8500, type: 'highpass', bus: m });
+      this.next += len;
+    }
+  }
+  play(n, k = 0) {
+    if (!this.c || !this.fx) return;
+    const t = this.c.currentTime, T = (...a) => this.tone(...a), H = (...a) => this.hiss(...a);
+    const f = {
+      coin: () => { const b = N(84 + [0, 2, 4, 7, 9, 12][Math.min(5, k)]); T(b, t, 0.09, { type: 'square', vol: 0.1 }); T(b * 1.335, t + 0.06, 0.22, { type: 'square', vol: 0.1 }); },
+      jump: () => T(280, t, 0.24, { vol: 0.35, to: 760 }),
+      slide: () => H(t, 0.35, { f: 3000, to: 700, vol: 0.3 }),
+      hit: () => { T(170, t, 0.3, { type: 'sawtooth', vol: 0.3, to: 55 }); H(t, 0.2, { f: 500, vol: 0.5 }); },
+      pass: () => { T(N(76), t, 0.1, { vol: 0.25 }); T(N(83), t + 0.07, 0.16, { vol: 0.25 }); },
+      turbo: () => { for (let i = 0; i < 6; i++) T(N(72 + i * 4), t + i * 0.05, 0.16, { type: 'square', vol: 0.12 }); },
+      tick: () => T(520, t, 0.13, { type: 'square', vol: 0.2 }),
+      go: () => { T(1040, t, 0.5, { type: 'square', vol: 0.22 }); T(1310, t, 0.5, { vol: 0.2 }); },
+      select: () => [0, 4, 7, 12].forEach((s, i) => T(N(72 + s), t + i * 0.06, 0.2, { vol: 0.28 })),
+      roll: () => H(t, 1.5, { f: 180, to: 420, q: 1.4, vol: 0.9 }),
+      pin: () => { T(640 + k * 380, t, 0.07, { type: 'triangle', vol: 0.32, to: 330 }); H(t, 0.05, { f: 2600, vol: 0.2 }); },
+      squeak: () => T(700 + k * 500, t, 0.16, { type: 'sine', vol: 0.22, to: 1500 + k * 400 }),
+      punch: () => { T(150 + k * 70, t, 0.15, { type: 'sine', vol: 0.95, to: 42 }); H(t, 0.08, { f: 900 + k * 700, vol: 0.7 }); },
+      swing: () => H(t, 0.2, { f: 500, to: 1900, vol: 0.22 }),
+      warn: () => { T(330, t, 0.16, { type: 'sawtooth', vol: 0.16 }); T(330, t + 0.2, 0.16, { type: 'sawtooth', vol: 0.16 }); },
+      growl: () => T(110, t, 0.7, { type: 'sawtooth', vol: 0.3, to: 62 }),
+      win: () => [60, 64, 67, 72, 67, 72, 76, 79].forEach((s, i) => { T(N(s + 12), t + i * 0.11, 0.3, { type: 'square', vol: 0.12 }); T(N(s), t + i * 0.11, 0.35, { vol: 0.25 }); }),
+    };
+    f[n]?.();
+  }
+  say(text) {
+    if (!this.voice || !window.speechSynthesis || !this.c) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().filter((x) => x.lang.startsWith('de') && x.localService);
+    u.voice = v.find((x) => /anna|petra|helena/i.test(x.name)) || v[0] || null;
+    if (!u.voice) return; // nur Stimmen, die auf dem Mac selbst laufen
+    u.lang = 'de-DE'; u.rate = 1.15; u.pitch = 1.15; speechSynthesis.speak(u);
+  }
+}

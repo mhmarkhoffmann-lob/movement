@@ -1,0 +1,203 @@
+// Macht aus Körperpunkten Spielbewegungen: laufen, hüpfen, ducken, Seitschritt, werfen, boxen.
+// Alle Maße sind relativ zur Rumpflänge (S), damit Größe und Abstand der Kinder egal sind.
+
+const P = { nose: 0, ls: 11, rs: 12, le: 13, re: 14, lw: 15, rw: 16, lh: 23, rh: 24, lk: 25, rk: 26, la: 27, ra: 28 };
+const NAMES = Object.keys(P);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
+
+class OneEuro {
+  constructor(min = 1.6, beta = 6) { this.min = min; this.beta = beta; this.x = null; this.dx = 0; }
+  static a(fc, dt) { const r = 2 * Math.PI * fc * dt; return r / (r + 1); }
+  push(v, dt) {
+    if (this.x === null) { this.x = v; return v; }
+    const d = (v - this.x) / dt;
+    this.dx += OneEuro.a(1.2, dt) * (d - this.dx);
+    this.x += OneEuro.a(this.min + this.beta * Math.abs(this.dx), dt) * (v - this.x);
+    return this.x;
+  }
+}
+
+export class Motion {
+  constructor(index) {
+    this.index = index;
+    this.easy = true;
+    this.events = [];
+    this.reset();
+  }
+
+  reset() {
+    this.present = false;
+    this.lastSeen = -1e9;
+    this.f = null;
+    this.S = 0;
+    this.p = null;
+    this.prev = null;
+    this.lift = 0; this.offset = 0; this.effort = 0; this.rawEffort = 0;
+    this.duck = false; this.airborne = false; this.jumpArmed = true;
+    this.lane = 0;
+    this.camX = 0.5;
+    this.legsVisible = false;
+    this.calib = 0;
+    this.hand = {
+      l: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: -0.4, y: 0.3 } },
+      r: { armedAt: -1e9, up: 0, side: 0, punchReady: true, lastPunch: -1e9, speed: 0, rel: { x: 0.4, y: 0.3 } },
+    };
+  }
+
+  // Zwei Sekunden lang lernt die Kamera, wo und wie das Kind ruhig steht.
+  calibrate(seconds = 2) { this.calib = seconds; }
+
+  emit(type, data = {}) { this.events.push({ type, ...data }); }
+  take() { const e = this.events; this.events = []; return e; }
+
+  // lm: 33 Punkte (0..1), world: 33 Punkte in Metern, aspect: Breite/Höhe, t: Sekunden
+  update(lm, world, aspect, t) {
+    if (!this.present || t - this.lastSeen > 1) {
+      const keep = this.events; this.reset(); this.events = keep;
+      this.present = true; this.calib = 1.2;
+      this.f = {}; for (const n of NAMES) this.f[n] = [new OneEuro(), new OneEuro()];
+      this.fw = {}; for (const n of ['l', 'r']) this.fw[n] = [new OneEuro(2, 1), new OneEuro(2, 1), new OneEuro(2, 1)];
+      this.lastSeen = t - 1 / 30;
+    }
+    const dt = clamp(t - this.lastSeen, 0.008, 0.15);
+    this.lastSeen = t;
+
+    const p = {};
+    for (const n of NAMES) {
+      const q = lm[P[n]];
+      p[n] = { x: this.f[n][0].push((1 - q.x) * aspect, dt), y: this.f[n][1].push(q.y, dt), v: q.visibility ?? 1 };
+    }
+    const sh = { x: (p.ls.x + p.rs.x) / 2, y: (p.ls.y + p.rs.y) / 2 };
+    const hp = { x: (p.lh.x + p.rh.x) / 2, y: (p.lh.y + p.rh.y) / 2 };
+    const torso = Math.max(0.02, Math.hypot(sh.x - hp.x, sh.y - hp.y));
+    const by = (sh.y + hp.y) / 2, bx = (sh.x + hp.x) / 2;
+    const footY = Math.max(p.la.y, p.ra.y); // unterster Fuß
+    this.legsVisible = Math.min(p.la.v, p.ra.v) > 0.5 && footY < 1.0;
+
+    if (!this.S) { this.S = torso; this.refY = by; this.refX = bx; this.refNose = p.nose.y; this.floor = footY; }
+    const cal = this.calib > 0;
+    if (cal) this.calib -= dt;
+    this.S += (torso - this.S) * ease(dt, cal ? 0.3 : torso > this.S ? 1.2 : 7);
+    const S = this.S;
+
+    this.lift = (this.refY - by) / S;
+    this.offset = (bx - this.refX) / S;
+    const noseLift = (this.refNose - p.nose.y) / S;
+    const calm = Math.abs(this.lift) < 0.25;
+    this.refY += (by - this.refY) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
+    this.refNose += (p.nose.y - this.refNose) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
+    // Kinder wandern beim Laufen auf der Stelle. Die Mitte wandert langsam mit.
+    this.refX += (bx - this.refX) * ease(dt, cal ? 0.25 : 10);
+    this.floor += (footY - this.floor) * ease(dt, cal ? 0.25 : footY > this.floor ? 0.4 : 5);
+    this.camX = bx / aspect;
+
+    const k = this.easy ? 0.8 : 1; // leichter: Bewegungen zählen früher
+    const q = this.prev;
+    if (q) {
+      const vis = (a) => clamp((a - 0.3) / 0.4, 0, 1);
+      const rate = (a, b) => Math.abs((p[a].y - p[b].y) - (q.p[a].y - q.p[b].y)) / dt / S;
+      const legs = rate('lk', 'rk') * vis(Math.min(p.lk.v, p.rk.v));
+      const feet = rate('la', 'ra') * vis(Math.min(p.la.v, p.ra.v)) * 0.8;
+      const arms = rate('lw', 'rw') * vis(Math.min(p.lw.v, p.rw.v)) * (this.legsVisible ? 0.35 : 0.6);
+      const bob = Math.abs(by - q.by) / dt / S * 1.1;
+      const raw = Math.max(legs, feet, arms, this.legsVisible ? 0 : bob);
+      this.rawEffort += (raw - this.rawEffort) * ease(dt, raw > this.rawEffort ? 0.22 : 0.45);
+      const e = clamp((this.rawEffort - 0.28 * k) / (1.5 * k), 0, 1);
+      this.effort = Math.sqrt(e);
+
+      // Hüpfen: beide Füße verlassen den Boden. Sind sie nicht im Bild, zählt der Rumpf.
+      const footLift = (this.floor - footY) / S;
+      const up = this.legsVisible
+        ? (footLift > 0.11 * k && this.lift > 0.1 * k) || this.lift > 0.42
+        : this.lift > 0.25 * k;
+      if (!cal && up && this.jumpArmed) { this.jumpArmed = false; this.emit('jump'); }
+      if (this.lift < 0.07) this.jumpArmed = true;
+
+      const low = Math.min(this.lift, (noseLift + 0.15) * 0.75);
+      const was = this.duck;
+      this.duck = !cal && (this.duck ? low < -0.2 * k : low < -0.33 * k);
+      if (this.duck && !was) this.emit('duck');
+
+      const th = 0.5 * k, back = 0.3 * k;
+      const o = this.offset;
+      if (cal) this.lane = 0;
+      else if (this.lane === 0) this.lane = o > th ? 1 : o < -th ? -1 : 0;
+      else if (this.lane === 1) this.lane = o < -th ? -1 : o < back ? 0 : 1;
+      else this.lane = o > th ? 1 : o > -back ? 0 : -1;
+
+      for (const s of ['l', 'r']) this.arm(s, p, q, hp, S, world, dt, t, k);
+    }
+    for (const s of ['l', 'r']) {
+      const h = this.hand[s], w = p[s + 'w'], so = p[s + 's'], e = p[s + 'e'];
+      h.rel = { x: (w.x - sh.x) / S, y: (w.y - sh.y) / S };
+      h.upper = Math.atan2(e.x - so.x, e.y - so.y);
+      h.fore = Math.atan2(w.x - e.x, w.y - e.y);
+    }
+    this.tilt = Math.atan2(sh.x - hp.x, hp.y - sh.y);
+    this.p = p;
+    this.prev = { p, by, w3: this.w3 && { ...this.w3 } };
+  }
+
+  arm(s, p, q, hp, S, world, dt, t, k) {
+    const h = this.hand[s], w = p[s + 'w'], w0 = q.p[s + 'w'];
+    const vUp = (w0.y - w.y) / dt / S, vx = (w.x - w0.x) / dt / S;
+    h.up += (vUp - h.up) * ease(dt, 0.045);
+    h.side += (vx - h.side) * ease(dt, 0.07);
+    const rel = (w.y - hp.y) / S; // > 0: Hand unter der Hüfte
+
+    // Werfen: Hand schwingt von unten schnell nach oben.
+    if (rel > -0.2) h.armedAt = t;
+    h.peak = Math.max(h.up, (h.peak || 0) * Math.exp(-dt / 0.15));
+    if (rel < -0.42 && t - h.armedAt < 0.5 && h.peak > 2.5 * k) {
+      h.armedAt = -1e9;
+      this.emit('throw', { hand: s, power: clamp((h.peak - 2 * k) / 5, 0, 1), side: clamp(h.side / Math.max(2, h.peak), -1, 1) });
+    }
+
+    // Boxen: Faust bewegt sich im Raum schnell von der Schulter weg.
+    if (world) {
+      const a = world[P[s + 'w']], b = world[P[s + 's']];
+      const tl = Math.max(0.15, Math.hypot(world[11].x - world[23].x, world[11].y - world[23].y, world[11].z - world[23].z));
+      const v = [-(a.x - b.x) / tl, (a.y - b.y) / tl, (a.z - b.z) / tl].map((c, i) => this.fw[s][i].push(c, dt));
+      const last = h.v3;
+      h.v3 = v;
+      if (last) {
+        const sp = Math.hypot(v[0] - last[0], v[1] - last[1], (v[2] - last[2]) * 0.8) / dt;
+        h.speed += (sp - h.speed) * ease(dt, 0.04);
+        const ext = Math.hypot(...v), ext0 = Math.hypot(...last);
+        const out = (ext - ext0) / dt > 0.5 || (last[2] - v[2]) / dt > 1.2;
+        if (h.speed < 1.8 * k) h.punchReady = true;
+        if (h.punchReady && out && rel < -0.25 && h.speed > 3.4 * k && t - h.lastPunch > 0.24) {
+          h.punchReady = false; h.lastPunch = t;
+          this.emit('punch', { hand: s, power: clamp((h.speed - 2) / 6, 0.2, 1) });
+        }
+      }
+    }
+  }
+
+  lost(t) {
+    if (this.present && t - this.lastSeen > 1.2) { this.present = false; this.effort = 0; this.rawEffort = 0; this.duck = false; this.p = null; this.prev = null; }
+    else if (this.present && t - this.lastSeen > 0.25) this.effort *= 0.95;
+  }
+}
+
+// Ordnet erkannte Körper den Spielern zu: links im Bild ist Spieler 1, danach bleibt jeder bei seiner Figur.
+export function assign(poses, players, count, t) {
+  const cx = poses.map((l) => 1 - (l[11].x + l[12].x + l[23].x + l[24].x) / 4);
+  const size = poses.map((l) => Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2));
+  const free = poses.map((_, i) => i).filter((i) => size[i] > 0.05);
+  const out = Array(count).fill(-1);
+  const known = players.slice(0, count).map((p, i) => ({ p, i })).filter(({ p }) => p.present && t - p.lastSeen < 1.2);
+  const pairs = [];
+  for (const { p, i } of known) for (const j of free) pairs.push([Math.abs(p.camX - cx[j]), i, j]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  const used = new Set();
+  for (const [d, i, j] of pairs) if (d < 0.3 && out[i] < 0 && !used.has(j)) { out[i] = j; used.add(j); }
+  const rest = free.filter((j) => !used.has(j)).sort((a, b) => cx[a] - cx[b]);
+  const slots = out.map((v, i) => (v < 0 ? i : -1)).filter((i) => i >= 0);
+  if (rest.length && slots.length) {
+    if (slots.length === 2 && rest.length === 1) out[cx[rest[0]] < 0.5 ? 0 : 1] = rest[0];
+    else rest.slice(0, slots.length).forEach((j, n) => { out[slots[n]] = j; });
+  }
+  return out;
+}
