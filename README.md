@@ -21,17 +21,26 @@ Zum Beenden das Terminalfenster schließen.
 
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
-| Sternenlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dazu Zeitbonus |
+| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, der Lawine entkommen 200, dazu Zeitbonus |
 | Pinguin-Bowling | Schritt zur Seite zielt, Arm von unten hochschwingen | je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
+| Möwenjagd | ein ausgestreckter Arm zielt, der andere boxt und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
+
+Der Abenteuerlauf hat zwei Welten: Sternenlauf mit Fuchs und Drache, Eiszeit-Flucht mit Mammut, Säbelzahn und Lawine. Neue Welten kommen in `src/games/run.js` in die Liste `WORLDS`.
+
+Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Spiel dem Kind, das gewählt hat, auch wenn jemand durchs Bild läuft.
 
 Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je Spiel bleiben im Browser gespeichert.
 
+## Zurück ins Menü
+
+Oben links auf „Menü“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
+
 ## Tasten
 
-`1` `2` `3` Spiel wählen, `Esc` Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `4` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
-Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); rechts `W` `A` `S` `D`, Umschalt links, `E`.
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`.
 
 ## iPhone als Kamera
 

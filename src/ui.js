@@ -16,10 +16,12 @@ export const ICON = {
   throw: figure([[[50, 42], [50, 68]], [[50, 68], [38, 102]], [[50, 68], [66, 84], [64, 104]], [[50, 46], [34, 60]], [[50, 46], [70, 40], [86, 26]]], [48, 23], `<circle cx="95" cy="18" r="13" fill="#fff" stroke="${INK}" stroke-width="5"/>` + arrow('M84 88Q108 74 104 48M93 56L104 46L113 58')),
   punch: figure([[[46, 42], [44, 68]], [[44, 68], [30, 102]], [[44, 68], [60, 84], [58, 104]], [[46, 46], [32, 60], [44, 54]], [[46, 46], [84, 44]]], [48, 23], `<circle cx="93" cy="44" r="14" fill="#ff3d6e" stroke="${INK}" stroke-width="5"/>`),
 };
-ICON.aim = ICON.side; ICON.both = ICON.side;
+ICON.aim2 = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58, 102]], [[46, 46], [34, 64]], [[46, 46], [80, 40]]], [48, 23], `<circle cx="99" cy="38" r="14" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M99 18V58M79 38H119" stroke="${INK}" stroke-width="5"/>`);
+ICON.ball = `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="38" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M60 22Q30 60 60 98Q50 60 60 22M60 22Q100 50 92 82Q86 50 60 22" fill="#ff3d6e" stroke="${INK}" stroke-width="4"/><path d="M20 100L100 20" stroke="${INK}" stroke-width="18" stroke-linecap="round"/><path d="M20 100L100 20" stroke="#ff3d3d" stroke-width="9" stroke-linecap="round"/></svg>`;
+ICON.fast = ICON.run; ICON.aim = ICON.side; ICON.both = ICON.side;
 const pointer = (d) => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="34"/><path d="${d}" stroke="#ffd21f" stroke-width="20"/></svg>`;
 ICON.left = pointer('M98 60H24M52 30L22 60L52 90'); ICON.right = pointer('M22 60H96M68 30L98 60L68 90');
-const CUE = { run: 'Lauf!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', lost: 'Komm ins Bild!' };
+const CUE = { run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {
@@ -36,13 +38,14 @@ export class UI {
   }
   begin(id) {
     document.body.classList.toggle('two', this.app.count === 2);
-    document.body.classList.toggle('split', this.app.count === 2 && id !== 'boxing');
-    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#banner').textContent = '';
+    document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
+    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls'; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
     this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
   }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
   speed(i, v) { const s = `${Math.round(v * 2)} km/h`, p = this.p[i]; if (p.spd !== s) { p.spd = s; p.sub.textContent = s; } }
+  clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); }
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }

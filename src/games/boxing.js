@@ -37,7 +37,7 @@ class Monster {
 function glove(i) {
   const c = HEROES[i], g = new THREE.Group();
   g.add(mesh([part(G.ball, c.color, [0, 0, -0.1], [0, 0, 0], [0.33, 0.31, 0.4]), part(G.ball, c.color, [0, 0.13, -0.05], [0, 0, 0], [0.29, 0.22, 0.3]), part(G.ball, c.color, [0.27, 0.04, 0.05], [0, 0.3, 0], [0.14, 0.16, 0.26]), part(G.cyl, c.dark, [0, 0, 0.36], [Math.PI / 2, 0, 0], [0.21, 0.34, 0.21]), part(G.cyl, '#ffffff', [0, 0, 0.28], [Math.PI / 2, 0, 0], [0.24, 0.1, 0.24])], shiny));
-  g.add(mesh([part(G.star, '#ffffff', [0, 0.335, -0.08], [-Math.PI / 2, 0, 0], [0.13, 0.13, 0.1]), part(G.torus, c.dark, [0, 0.02, -0.12], [0, 0, 0], [0.325, 0.305, 0.03])], shiny, false));
+  g.add(mesh([part(G.star, '#ffffff', [0, 0.335, -0.08], [-Math.PI / 2, 0, 0], [0.13, 0.13, 0.1])], shiny, false));
   return g;
 }
 
@@ -47,7 +47,7 @@ function ring(i) {
 }
 
 export default class BoxingGame {
-  static id = 'boxing'; static title = 'Monster-Boxen'; static song = 'boxing';
+  static id = 'boxing'; static title = 'Monster-Boxen'; static song = 'boxing'; static shared = true;
   static how = [['punch', 'Triff die Zielscheibe'], ['duck', 'Duck dich vor dem Haken'], ['side', 'Weich der Faust aus']];
   constructor(app) {
     this.app = app; this.t = 0; this.over = false; this.views = [this];

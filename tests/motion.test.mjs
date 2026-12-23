@@ -51,3 +51,16 @@ test('Zwei Spieler behalten ihre Figur, auch wenn die Reihenfolge wechselt', () 
   for (let i = 90; i < 150; i++) feed([body({}, { x: 0.3 })], i / 30);
   assert.ok(P[1].camX > 0.6 && P[0].lastSeen < 3.1);
 });
+
+test('Allein: wer durchs Bild läuft, übernimmt die Figur nicht', () => {
+  const P = [new Motion(0), new Motion(1)]; let wrong = 0;
+  for (let i = 0; i < 300; i++) {
+    const t = i / 30, list = [body({}, { x: 0.5 })];
+    if (i > 60 && i < 240) list.unshift(body({}, { x: 0.05 + (i - 60) / 200, S: 0.27 })); // Erwachsener läuft vorbei
+    if (i > 140 && i < 155) list.pop(); // und verdeckt das Kind kurz
+    const j = assign(list.map((b) => b[0]), P, 1, t)[0]; if (j < 0) continue;
+    if (i > 60 && i < 240 && list.length === 2 && j === 0 || list.length === 1 && i > 140 && i < 155) wrong++;
+    P[0].update(list[j][0], list[j][1], ASPECT, t);
+  }
+  assert.equal(wrong, 0); assert.ok(Math.abs(P[0].camX - 0.5) < 0.05);
+});

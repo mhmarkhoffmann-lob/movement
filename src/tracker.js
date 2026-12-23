@@ -39,7 +39,7 @@ export class Tracker {
 
   async loadModel() {
     if (this.ready) return;
-    const opts = { model: 'lite', numPoses: this.count };
+    const opts = { model: 'lite', numPoses: 2 };
     try {
       await new Promise((ok, no) => {
         const w = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
@@ -64,8 +64,15 @@ export class Tracker {
   setCount(n) {
     this.count = n;
     this.players.forEach((p) => p.reset());
-    if (this.worker) this.worker.postMessage({ type: 'poses', n });
-    else this.local?.setPoses(n);
+  }
+
+  // Allein spielen: Wer die Auswahl getroffen hat, bleibt dran. Die Erkennung sucht weiter zwei Körper,
+  // damit jemand, der durchs Bild läuft, nicht mit dem Kind verwechselt wird.
+  solo(i) {
+    const P = this.players, near = P.filter((p) => p.present).sort((a, b) => b.S - a.S)[0];
+    const me = P[i] || near || P[0];
+    if (me !== P[0]) { P.reverse(); P.forEach((p, k) => { p.index = k; }); }
+    this.count = 1; P[1].reset();
   }
 
   setEasy(v) { this.players.forEach((p) => { p.easy = v; }); }

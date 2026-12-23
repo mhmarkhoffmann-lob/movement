@@ -10,11 +10,13 @@
 </head>
 <body>
 <canvas id="view"></canvas>
+<canvas id="flat" width="1600" height="900" hidden></canvas>
 <div id="hud" hidden>
   <div id="progress" hidden><i class="flag"></i></div>
   <div id="boss" hidden><b></b><span><i></i></span></div>
   <div class="half" data-i="0"></div>
   <div class="half" data-i="1"></div>
+  <div id="clock" hidden></div>
   <div id="banner"></div>
 </div>
 <section id="menu" hidden>
@@ -23,6 +25,8 @@
 </section>
 <section id="ready" hidden><h2></h2><ul id="how"></ul><p id="who"></p><div id="count"></div></section>
 <section id="result" hidden><h2></h2><div id="rows"></div><ol id="scores"></ol><div id="again"></div></section>
+<button id="back" class="big" hidden>Zurück</button>
+<button id="quit" hidden><i></i><svg viewBox="0 0 24 24"><path d="M14.500 4.500 7 12l7.500 7.500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Menü</button>
 <div id="cursors"></div>
 <canvas id="mirror" hidden></canvas>
 <canvas id="debug" hidden></canvas>
@@ -40,7 +44,6 @@
 <dialog id="settings">
   <form method="dialog">
     <h2>Einstellungen</h2>
-    <fieldset><legend>Spieler</legend><div class="seg" data-key="count"><button type="button" value="1">Allein</button><button type="button" value="2">Zu zweit</button></div></fieldset>
     <fieldset><legend>Namen</legend><div class="names"><input id="n0" maxlength="12" aria-label="Name links"><input id="n1" maxlength="12" aria-label="Name rechts"></div></fieldset>
     <fieldset><legend>Schwierigkeit</legend><div class="seg" data-key="easy"><button type="button" value="1">Leicht</button><button type="button" value="0">Schwer</button></div></fieldset>
     <fieldset><legend>Verbindung zum Fernseher</legend><div class="seg" data-key="wireless"><button type="button" value="1">Kabellos</button><button type="button" value="0">HDMI-Kabel</button></div></fieldset>

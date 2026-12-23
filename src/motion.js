@@ -207,6 +207,15 @@ export function assign(poses, players, count, t) {
   const size = poses.map((l) => Math.hypot((l[11].x + l[12].x - l[23].x - l[24].x) / 2, (l[11].y + l[12].y - l[23].y - l[24].y) / 2));
   const free = poses.map((_, i) => i).filter((i) => size[i] > 0.05);
   const out = Array(count).fill(-1);
+  if (count === 1) {
+    // Allein: nur wer am gleichen Platz steht und gleich groß ist, ist noch dasselbe Kind.
+    // Größer zählt streng (ein Erwachsener davor), kleiner mild (das Kind bückt sich).
+    const bigger = (r) => (r > 1 ? 0.9 : 0.25) * Math.abs(Math.log(r));
+    const p = players[0], gone = t - p.lastSeen, far = (j) => Math.abs(p.camX - cx[j]) + bigger(size[j] / (p.S || size[j]));
+    if (gone < 5) { const j = [...free].sort((a, b) => far(a) - far(b))[0]; if (j >= 0 && far(j) < 0.22 + gone * 0.12) out[0] = j; }
+    else out[0] = [...free].sort((a, b) => size[b] * (1 - Math.abs(cx[b] - 0.5)) - size[a] * (1 - Math.abs(cx[a] - 0.5)))[0] ?? -1;
+    return out;
+  }
   const known = players.slice(0, count).map((p, i) => ({ p, i })).filter(({ p }) => p.present && t - p.lastSeen < 1.2);
   const pairs = [];
   for (const { p, i } of known) for (const j of free) pairs.push([Math.abs(p.camX - cx[j]), i, j]);

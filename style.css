@@ -5,8 +5,9 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; background: #8ed8e6; color: #fff; font: 700 calc(var(--u) * 1.5) Atkinson, sans-serif; user-select: none; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; }
-h1, h2, #banner, .score, .cue, .pop, .big, .poster h3, #count, #boss b { font-family: Bagel, sans-serif; font-weight: 400; line-height: 1; }
-.poster h3, h2, #banner, .score, .cue, .pop, #count, #boss b, #hint, #who { paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); }
+#flat { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+h1, h2, #clock, #banner, .score, .cue, .pop, .big, .poster h3, #count, #boss b { font-family: Bagel, sans-serif; font-weight: 400; line-height: 1; }
+.poster h3, h2, #clock, #banner, .score, .cue, .pop, #count, #boss b, #hint, #who { paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); }
 button, input, select { font: inherit; }
 button { cursor: pointer; border: 0; }
 :focus-visible { outline: .2em solid var(--sun); outline-offset: .15em; }
@@ -41,11 +42,18 @@ legend { padding: 0 0 .4em; }
 
 /* Menü */
 #posters { position: fixed; left: 0; right: 0; top: 4vh; height: 53vh; display: flex; justify-content: center; gap: 3.2vw; }
+#posters[data-n='4'] { height: 47vh; gap: 2vw; } #posters[data-n='4'] h3 { font-size: calc(var(--u) * 2.45); }
 .poster { position: relative; height: 100%; aspect-ratio: .82; border-radius: calc(var(--u) * 1.6); overflow: hidden; background: var(--ink); border: calc(var(--u) * .55) solid #fff; box-shadow: 0 calc(var(--u) * .8) 0 rgb(28 20 48 / .35); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); padding: 0; color: #fff; }
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
 .poster h3 { position: absolute; left: 0; right: 0; top: .42em; font-size: calc(var(--u) * 3); text-align: center; }
 .poster small { position: absolute; left: 0; right: 0; bottom: 0; padding: .55em; background: var(--ink); font-size: calc(var(--u) * 1.35); }
 .poster.on { transform: scale(1.07) rotate(-1deg); border-color: var(--sun); }
+#back { position: fixed; left: 4vw; top: 22vh; padding: 1em .8em; background: #fff; }
+#back.on { background: var(--sun); }
+#quit { position: fixed; z-index: 4; left: calc(var(--u) * 1.8); top: calc(var(--u) * 1.6); display: flex; align-items: center; gap: .3em; padding: .55em .95em .6em .6em; border-radius: .7em; background: #fff; color: var(--ink); font-size: calc(var(--u) * 1.9); overflow: hidden; }
+#quit svg { width: 1.1em; position: relative; } #quit { isolation: isolate; }
+#quit i { position: absolute; z-index: -1; inset: 0; background: var(--sun); transform: scaleX(var(--k, 0)); transform-origin: left; }
+#quit.hold { font-size: calc(var(--u) * 3.4); }
 #hint { position: fixed; left: 0; right: 0; bottom: 3vh; text-align: center; font-size: calc(var(--u) * 2.1); }
 .cur { position: fixed; left: 0; top: 0; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); margin: calc(var(--u) * -3.2); border-radius: 50%; background: conic-gradient(var(--sun) calc(var(--k, 0) * 360deg), #fff 0); display: grid; place-items: center; }
 .cur::after { content: ''; width: 72%; height: 72%; border-radius: 50%; background: var(--c); }
@@ -56,6 +64,7 @@ legend { padding: 0 0 .4em; }
 .two .half { width: 50%; } .two .half[data-i='1'] { left: 50%; } body:not(.two) .half[data-i='1'] { display: none; }
 .two.split .half[data-i='1'] { border-left: calc(var(--u) * .5) solid #fff; }
 .tag { position: absolute; top: calc(var(--u) * 1.6); left: calc(var(--u) * 1.8); display: flex; align-items: center; gap: .5em; background: var(--c); padding: .35em .8em .4em; border-radius: .7em; }
+.half[data-i='0'] .tag { left: calc(var(--u) * 13); }
 .half[data-i='1'] .tag { left: auto; right: calc(var(--u) * 1.8); }
 .score { font-size: calc(var(--u) * 3.6); }
 .sub { position: absolute; top: calc(var(--u) * 7.6); left: calc(var(--u) * 1.8); background: var(--ink); border-radius: .6em; padding: .3em .7em; font-size: calc(var(--u) * 1.5); font-variant-numeric: tabular-nums; }
@@ -66,11 +75,13 @@ legend { padding: 0 0 .4em; }
 .cue svg { height: 2.3em; }
 .cue:empty { display: none; }
 .pop { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: calc(var(--u) * 4.4); pointer-events: none; animation: pop 1.1s forwards; }
-#progress { position: fixed; z-index: 2; left: 27%; right: 27%; top: calc(var(--u) * 2.4); height: calc(var(--u) * 1.5); border-radius: 2em; background: var(--ink); border: calc(var(--u) * .3) solid #fff; }
+#progress { position: fixed; z-index: 2; left: 34%; right: 34%; top: calc(var(--u) * 2.4); height: calc(var(--u) * 1.5); border-radius: 2em; background: var(--ink); border: calc(var(--u) * .3) solid #fff; }
 #progress .flag { position: absolute; right: calc(var(--u) * -1.6); top: 50%; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin-top: calc(var(--u) * -1.5); border-radius: 50%; border: calc(var(--u) * .35) solid #fff; background: repeating-conic-gradient(#fff 0 25%, var(--ink) 0 50%) 0 0 / 50% 50%; }
 .dot { position: absolute; top: 50%; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin: calc(var(--u) * -1.5); border-radius: 50%; background: var(--c); border: calc(var(--u) * .35) solid #fff; }
-#boss { position: fixed; z-index: 2; left: 30%; right: 30%; top: calc(var(--u) * 1.7); text-align: center; }
+#boss { position: fixed; z-index: 2; left: 34%; right: 34%; top: calc(var(--u) * 1.7); text-align: center; }
 #boss b { font-size: calc(var(--u) * 2.6); } #boss span { display: block; height: calc(var(--u) * 2); margin-top: .3em; border-radius: 2em; background: var(--ink); border: calc(var(--u) * .35) solid #fff; overflow: hidden; } #boss i { display: block; height: 100%; background: #ff3d6e; transition: width .15s; }
+#clock { position: fixed; z-index: 2; left: 0; right: 0; top: calc(var(--u) * 1.4); text-align: center; font-size: calc(var(--u) * 5); }
+#clock.hurry { color: var(--sun); }
 #banner { position: fixed; inset: 0; display: grid; place-items: center; font-size: calc(var(--u) * 11); color: var(--sun); pointer-events: none; }
 #banner.go { animation: pop 1.6s forwards; }
 
