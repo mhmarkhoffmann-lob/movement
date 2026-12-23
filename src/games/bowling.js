@@ -1,7 +1,7 @@
 // Pinguin-Bowling: Arm hochschwingen wirft, danach lenkt der Arm die rollende Kugel über die lange Bahn. Beide spielen gleichzeitig.
 import { W, LEN, R, STARS, BLOCKS, EDGE, steering, layout } from './bowling-rules.js';
 import RAPIER from '../../vendor/rapier.mjs';
-import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, sun, Confetti, backdrop, clamp, damp, dispose, rng } from '../kit.js';
+import { THREE, G, part, fuse, mesh, clay, shiny, ice, glow, bend, sun, Confetti, backdrop, clamp, damp, dispose, rng } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Level } from '../levels.js';
 
@@ -33,6 +33,9 @@ const FORMS = {
 };
 const formFor = (level) => level < 5 ? ['classic', 'wedge', 'gap', 'train'][level - 1] : ['snake', 'gap', 'train'][Math.floor(Math.random() * 3)];
 
+const crownGeo = () => fuse([part(G.cyl, '#ffd21f', [0, 0.4, 0], [0, 0, 0], [0.11, 0.07, 0.11]), ...[0, 1, 2, 3, 4].map((k) => part(G.cone, '#ffd21f', [Math.sin(k * 1.257) * 0.09, 0.48, Math.cos(k * 1.257) * 0.09], [0, 0, 0], [0.04, 0.13, 0.04])), part(G.lowBall, '#ff3d6e', [0, 0.41, 0.11], [0, 0, 0], 0.028)]);
+const GOLD = 5, KING = 1.4; // Zusatzpunkte für den Gekrönten, Größe des Königs
+
 class Lane {
   constructor(game, i, x) {
     this.g = game; this.i = i; this.x = x; this.app = game.app; this.motion = this.app.tracker.players[i];
@@ -49,6 +52,8 @@ class Lane {
     game.scene.add(this.arrow);
     this.stars = Array.from({ length: STARS }, () => { const m = mesh([part(G.star, '#ffcf1a', [0, 0, 0], [0, 0, 0], 0.26)], glow, false); game.scene.add(m); return { m }; });
     this.blocks = Array.from({ length: BLOCKS }, () => { const m = mesh([part(G.ball, '#ffffff', [0, 0.26, 0], [0, 0, 0], [0.34, 0.32, 0.34]), part(G.ball, '#ffffff', [0, 0.7, 0], [0, 0, 0], 0.24), part(G.cone, '#ff8a1f', [0, 0.7, 0.3], [Math.PI / 2, 0, 0], [0.05, 0.24, 0.05]), part(G.lowBall, '#22193c', [-0.09, 0.79, 0.2], [0, 0, 0], 0.035), part(G.lowBall, '#22193c', [0.09, 0.79, 0.2], [0, 0, 0], 0.035), part(G.torus, '#ff3d5a', [0, 0.5, 0], [Math.PI / 2, 0, 0], [0.2, 0.2, 0.3])], clay); game.scene.add(m); return { m }; });
+    this.crown = mesh([crownGeo()], glow, false); game.scene.add(this.crown);
+    this.flame = mesh([part(new THREE.TorusGeometry(0.42, 0.07, 10, 28), '#ff7a1f', [0, 0, 0]), part(G.cone, '#ffd21f', [0, -0.03, 0], [0, 0, 0], [0.17, 0.44, 0.17]), part(G.ball, '#ff5a1f', [0, -0.2, 0], [0, 0, 0], [0.2, 0.17, 0.2])], glow, false); this.flame.visible = false; game.scene.add(this.flame);
     this.steer = 0; this.throws = 0; this.got = 0; this.place();
     this.pins = [];
     for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) this.addPin(x + (k - r / 2) * 0.54, -LEN + 2.4 - r * 0.46);
@@ -59,7 +64,8 @@ class Lane {
     const pts = []; for (const [r, y] of [[0.115, -0.36], [0.18, -0.12], [0.165, 0.1], [0.14, 0.25], [0.06, 0.36]]) for (let k = 0; k < 10; k++) pts.push(Math.cos((k / 10) * 6.2832) * r, y, Math.sin((k / 10) * 6.2832) * r);
     this.g.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setMass(1.3).setFriction(0.7).setRestitution(0.25), b);
     const m = mesh(this.g.pinGeo, clay); this.g.scene.add(m);
-    this.pins.push({ b, m, x, z, down: false, hop: 0, out: false });
+    this.pins.push({ b, m, x, z, down: false, hop: 0, out: false, k: 1, shape: b.collider(0) });
+    this.points ??= new Float32Array(pts);
   }
   rack(all) {
     if (all) {
@@ -70,13 +76,23 @@ class Lane {
       if (all) { p.down = false; p.out = false; p.drop = 0.5 + Math.random() * 0.35; }
       if (p.down) { p.out = true; p.b.setEnabled(false); p.m.visible = false; continue; }
       p.b.setEnabled(true); p.m.visible = true;
-      p.b.setTranslation({ x: p.x, y: PH / 2, z: p.z }, true); p.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); p.b.setLinvel({ x: 0, y: 0, z: 0 }, true); p.b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.b.sleep();
+      p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, true); p.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); p.b.setLinvel({ x: 0, y: 0, z: 0 }, true); p.b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.b.sleep();
     }
-    if (all) this.downBefore = 0;
+    if (all) {
+      this.downBefore = 0; const king = this.round >= this.g.rounds - 1; // letzte Runde: Der König steht in der Mitte der hinteren Reihe
+      this.pins.forEach((p) => { this.size(p, 1); p.gold = false; });
+      const back = this.pins.reduce((a, p) => { const w = (q) => Math.abs(q.home - this.x) + (q.z + LEN) * 0.3; return w(p) < w(a) ? p : a; }), g = king ? back : this.pins[Math.floor(Math.random() * 10)];
+      g.gold = true; g.king = king; if (king) { this.size(g, KING); if (this.app.state === 'play') { this.app.ui.pop(this.i, 'Der König kommt!', '#ffd21f'); this.app.sound.say('Der König kommt!'); this.app.sound.play('level'); } } this.goldDown = false;
+    }
+  }
+  size(p, k) {
+    if (p.k === k) return; p.k = k; p.m.scale.setScalar(k); const t = p.b.translation();
+    this.g.world.removeCollider(p.shape, false); p.shape = this.g.world.createCollider(RAPIER.ColliderDesc.convexHull(this.points.map((v) => v * k)).setMass(1.3 * k).setFriction(0.7).setRestitution(0.25), p.b); p.b.setTranslation({ x: t.x, y: (PH * k) / 2, z: t.z }, true); p.b.sleep();
   }
   place() {
     const { stars, blocks } = layout(this.level.n); this.got = 0;
     this.stars.forEach((o, i) => { const q = stars[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0.42, o.z); } });
+    this.fire = 0; this.ring = this.throws % 3 === 1 ? { x: this.x + (stars[2][0] + stars[3][0]) / 2, z: -(stars[2][1] + stars[3][1]) / 2 } : null; this.flame.visible = !!this.ring; if (this.ring) this.flame.position.set(this.ring.x, 0.55, this.ring.z);
     this.blocks.forEach((o, i) => { const q = blocks[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0, o.z); } });
   }
   // Die Kugel rollt gleichmäßig und folgt träge dem Arm. Kurz vor den Pinguinen übernimmt die Physik.
@@ -90,24 +106,29 @@ class Lane {
     const x = b.x - this.x; if ((x > EDGE && vx > 0) || (x < -EDGE && vx < 0)) vx = 0;
     vx = damp(v.x, vx, 4.5, dt); const vz = damp(v.z, -pace, 3, dt);
     this.body.setLinvel({ x: vx, y: Math.min(0, v.y), z: vz }, true); this.body.setAngvel({ x: vz / R, y: 0, z: -vx / R }, true);
-    for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48)) { o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, 0.5, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); }
+    for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48)) { o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, 0.5, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); this.g.fx.ring(o.x, 0.42, o.z, '#ffd21f', 0.8, false, 0.35); this.app.ui.combo(this.i, this.got, 'Sterne'); if (this.got === STARS) { this.total += 5; S.play('sparkle'); this.app.ui.pop(this.i, 'Alle Sterne! +5', '#ffd21f'); } }
+    if (this.ring && Math.abs(this.ring.z - b.z) < 0.6 && Math.abs(this.ring.x - b.x) < 0.75) { // Feuerkugel: schneller, schwerer und durch Schneemänner hindurch
+      this.fx('#ff7a1f', b); this.ring = null; this.flame.visible = false; this.fire = 1; this.pace *= 1.18; S.play('fire'); S.play('sparkle'); this.app.ui.pop(this.i, 'Feuerkugel!', '#ffb02e'); this.app.ui.edge(this.i, '#ff7a1f'); S.say('Feuerkugel!');
+    }
+    for (const o of this.blocks) if (this.fire && o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.6) { o.on = o.m.visible = false; this.total += 2; S.play('punch', 0.9); this.app.ui.pop(this.i, 'Geschmolzen! +2', '#ffb02e'); this.g.fx.burst(o.x, 0.5, o.z, 30, ['#ffffff', '#ffb02e', '#bfe6ff'], 6, 1); this.fx('#ffb02e', b); }
     for (const o of this.blocks) if (o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.5) { o.on = o.m.visible = false; this.slow = 0.9; S.play('hit'); this.g.fx.burst(o.x, 0.5, o.z, 26, ['#ffffff', '#bfe6ff', '#ff8a1f'], 5, 1); this.app.ui.pop(this.i, 'Rums!', '#ffffff'); this.body.setLinvel({ x: vx + Math.sign(b.x - o.x || 1) * 1.2, y: 0, z: vz * 0.5 }, true); }
   }
+  fx(c, b) { this.g.fx.ring(b.x, 0.45, b.z - 0.3, c, 1.6); this.g.fx.flash(b.x, 0.45, b.z - 0.3, c, 1.3, 0.3); }
   throwBall(e) {
     const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + Math.min(3, (this.level.n - 1) * 0.4)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = 0; this.slow = 0;
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
     this.state = 'roll'; this.rollT = 0; this.hitT = 0; this.release = 0.45;
-    this.app.sound.play('swing'); this.app.sound.play('roll');
+    this.app.sound.play('swing'); this.app.sound.play('roll'); this.g.fx.ring(this.x + this.aim, 0.06, -0.6, HEROES[this.i].color, 1.6, true); this.struck = false;
   }
   // Die Pinguine rutschen gemeinsam hin und her, bis die Kugel kurz vor ihnen ist
   slide(dt) {
     const f = this.form; if (!f.slide || (this.state === 'roll' && this.body.translation().z < -LEN + 4.6) || this.state === 'show' || this.state === 'done') return;
     this.slideT += dt; const dx = Math.sin(this.slideT * f.pace * (1 + Math.max(0, this.level.n - 4) * 0.12)) * f.slide;
-    for (const p of this.pins) if (!p.down && !p.out) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: PH / 2, z: p.z }, false); }
+    for (const p of this.pins) if (!p.down && !p.out) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, false); }
   }
-  fallen(p) { const q = p.b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z), t = p.b.translation(); return up < 0.8 || t.y < PH / 2 - 0.12 || Math.hypot(t.x - p.x, t.z - p.z) > 0.6; }
+  fallen(p) { const q = p.b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z), t = p.b.translation(); return up < 0.8 || t.y < (PH * p.k) / 2 - 0.12 || Math.hypot(t.x - p.x, t.z - p.z) > 0.6; }
 
   update(dt, t, playing) {
     const m = this.motion, ui = this.app.ui, S = this.app.sound, H = this.hero;
@@ -123,7 +144,9 @@ class Lane {
     } else if (this.state === 'roll') {
       this.rollT += dt; this.guide(dt); if (playing && this.throws === 1 && this.rollT < 2.4) cue = m.present ? 'steer' : 'lost';
       const b = this.body.translation(), v = this.body.linvel(), sp = Math.hypot(v.x, v.z);
-      for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT; }
+      for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT;
+        if (p.gold && !this.goldDown) { this.goldDown = true; const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 26, ['#ffd21f', '#fff6c0'], 6, 0.9); }
+        if (!this.struck) { this.struck = true; S.play('punch', 0.7); this.g.fx.flash(q.x, 0.5, q.z + 0.3, '#ffffff', 2, 0.3); this.g.fx.ring(q.x, 0.08, q.z, '#bfe6ff', 3.2, true, 0.7); this.app.jolt(this.g.lanes.length > 1 ? 0.35 : 0.7); if (this.g.lanes.length === 1) this.app.slowmo(0.35, 1.1); } }
       const inPit = b.z < -LEN - 0.4 || b.y < -0.5;
       if (sp < 0.5 && !inPit && b.z < -LEN + 3.6) this.body.applyImpulse({ x: 0, y: 0, z: -3 }, true);
       if ((inPit && this.rollT > 1.2 && (this.pitT = (this.pitT || 0) + dt) > (this.hitT ? 1.8 : 0.6)) || this.rollT > 18) { this.pitT = 0; this.count(); }
@@ -154,7 +177,12 @@ class Lane {
       p.m.position.set(a.x, a.y + p.drop * p.drop * 9, a.z); p.m.quaternion.set(q.x, q.y, q.z, q.w);
       if (!p.down && this.state === 'aim') { p.m.rotation.set(0, Math.sin(t * 1.3 + p.x * 9) * 0.25, Math.sin(t * 5 + p.x * 7 + p.z * 5) * 0.05); }
     }
-    for (const o of this.stars) if (o.on) o.m.rotation.y = t * 3 + o.z;
+    for (const o of this.stars) if (o.on) { o.m.rotation.y = t * 3 + o.z; o.m.position.y = 0.42 + Math.sin(t * 3 + o.z) * 0.05; }
+    if (this.ring) { this.flame.rotation.y = Math.sin(t * 2) * 0.5; if (Math.random() < dt * 18) this.g.fx.sparks.one(this.ring.x + (Math.random() - 0.5) * 0.5, 0.5, this.ring.z, 0, 1.4, 0, '#ff7a1f', 0.22, 0.6, 0); }
+    const crowned = this.pins.find((p) => p.gold && !p.out); this.crown.visible = !!crowned; if (crowned) { this.crown.position.copy(crowned.m.position); this.crown.quaternion.copy(crowned.m.quaternion); this.crown.scale.setScalar(crowned.k); }
+    // Leuchtspur der Kugel: Schneeglitzer, bei der Feuerkugel Flammen
+    if (this.state === 'roll' && this.ball.position.y > 0) { const b = this.ball.position; for (let k = 0; k < (this.fire ? 3 : 1); k++) if (Math.random() < dt * 45) this.g.fx.sparks.one(b.x + (Math.random() - 0.5) * 0.3, b.y + (Math.random() - 0.5) * 0.3, b.z + 0.2, (Math.random() - 0.5) * 0.8, this.fire ? 1.4 : 0.6, 0.5, this.fire ? ['#ff5a1f', '#ffb02e', '#ffd21f'][k] : k % 2 ? HEROES[this.i].color : '#cfeaff', this.fire ? 0.42 : 0.2, 0.55, 0); }
+    if (this.party > 0 && (this.boom = (this.boom || 0) - dt) < 0) { this.boom = 0.3; this.party--; const c = ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'][Math.floor(Math.random() * 4)], x = this.x + (Math.random() - 0.5) * 7, y = 4 + Math.random() * 2; S.play('boom'); this.g.fx.sparks.burst(x, y, -LEN - 3, 44, [c, '#ffffff'], 6, 2.2); this.g.fx.flash(x, y, -LEN - 3, c, 2, 0.3); }
     // Kamera folgt der Kugel
     const bz = this.ball.position.z, roll = this.state === 'roll' || this.state === 'show', split = this.g.lanes.length > 1;
     const target = roll ? new THREE.Vector3(this.x + (this.ball.position.x - this.x) * 0.45, 2.3, Math.max(bz + 3.2, -LEN + 6.2)) : new THREE.Vector3(this.x, split ? 2.9 : 2.6, split ? 5.6 : 4.8);
@@ -171,10 +199,10 @@ class Lane {
     this.total += pts; this.frames[this.round] = (this.frames[this.round] || 0) + pts;
     if (strike || spare) {
       this.good = true; if (strike) this.strikes++;
-      ui.pop(this.i, strike ? 'Strike! +20' : 'Alle weg! +5', '#ffd21f'); S.play('win'); S.say(strike ? 'Strike!' : 'Alle umgeworfen!');
+      ui.pop(this.i, strike ? 'Strike! +20' : 'Alle weg! +5', '#ffd21f'); S.play('win'); S.play('cheer'); ui.edge(this.i, '#ffd21f'); this.party = strike ? 6 : 3; S.say(strike ? 'Strike!' : 'Alle umgeworfen!');
       this.g.fx.burst(this.x, 1.5, -LEN + 3, 110, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 9, 1.3);
     } else ui.pop(this.i, hit ? `${hit} ${hit === 1 ? 'Pinguin' : 'Pinguine'}!` : 'Knapp vorbei!', '#ffffff');
-    this.state = 'show'; this.wait = this.good ? 2.8 : 1.5; this.clear = now === 10 || this.shot === 1;
+    ui.combo(this.i, 0); this.state = 'show'; this.wait = this.good ? 2.8 : 1.5; this.clear = now === 10 || this.shot === 1;
   }
   nextShot() {
     if (this.again) { this.again = false; this.shot = 0; this.clear = true; } else if (this.clear) { this.round++; this.shot = 0; } else this.shot = 1;
@@ -193,8 +221,8 @@ export default class BowlingGame {
   constructor(app) {
     this.app = app; this.t = 0; this.over = false; this.acc = 0; this.rounds = ROUNDS;
     const s = (this.scene = new THREE.Scene());
-    s.background = new THREE.Color('#0d1440'); s.fog = new THREE.Fog('#b4c1ec', 35, 135);
-    this.light = sun(s, { sky: '#a9c8ff', ground: '#5a7ab8', color: '#ffe3c0', power: 2.1, ambient: 1.9, size: 13 }); this.light.follow(0, -6);
+    s.background = new THREE.Color('#0d1440'); s.fog = new THREE.Fog('#5468b8', 30, 125);
+    this.light = sun(s, { sky: '#8fb0ff', ground: '#4a5fb0', color: '#c9dcff', power: 1.35, ambient: 1.45, size: 13 }); this.light.follow(0, -6);
     this.sky = backdrop(s, 'assets/sky-aurora.jpg', { radius: 120, height: 103, y: 38, arc: Math.PI * 1.15 });
     this.world = new RAPIER.World({ x: 0, y: -13, z: 0 }); this.world.timestep = STEP;
     this.pinGeo = penguinGeo(); this.pinGeo.userData.keep = true;
@@ -206,13 +234,16 @@ export default class BowlingGame {
       fixed(W / 2 + 0.6, 0.1, 2, x, -1.1, -LEN - 2.2, 0.9); fixed(W / 2 + 0.7, 1.6, 0.1, x, 0.4, -LEN - 2.6, 0.6, 0.05);
       const bump = app.easy ? 0.24 : 0.12, bz = -LEN / 2 - 0.2;
       for (const k of [-1, 1]) { fixed(0.09, app.easy ? 0.6 : 0.02, LEN / 2, x + k * (W / 2 + 0.09), app.easy ? 0.4 : 0.0, bz, 0.02, 0.4); fixed(0.06, 1.2, 2.4, x + k * (W / 2 + 0.4), 0.6, -LEN - 0.4, 0.3, 0.2); }
-      const ice = mesh([part(G.box, '#7fc8f4', [x, -0.25, -(LEN - 5) / 2 - 0.2], [0, 0, 0], [W, 0.5, LEN + 5]), ...Array.from({ length: Math.floor(LEN / 1.7) }, (_, i) => part(G.box, i % 2 ? '#a9def9' : '#92d3f7', [x + (i % 3 - 1) * 0.45, 0.002, 1 - i * 1.7], [0, 0.5 + i, 0], [0.5 + (i % 4) * 0.15, 0.006, 0.05]))], shiny, false, true);
-      s.add(ice);
+      const floor = mesh([part(G.box, '#4f9fe6', [x, -0.25, -(LEN - 5) / 2 - 0.2], [0, 0, 0], [W, 0.5, LEN + 5]), ...Array.from({ length: Math.floor(LEN / 1.7) }, (_, i) => part(G.box, i % 2 ? '#8fd0f7' : '#74bdf0', [x + (i % 3 - 1) * 0.45, 0.002, 1 - i * 1.7], [0, 0.5 + i, 0], [0.5 + (i % 4) * 0.15, 0.006, 0.05]))], ice, false, true);
+      s.add(floor);
       const c = HEROES[xs.indexOf(x)];
+      // Leuchtbänder am Bahnrand in der Spielerfarbe, Pfeile auf dem Eis und Lichterkette am Ziel
+      s.add(mesh([...[-1, 1].map((k) => part(G.box, c.color, [x + k * (W / 2 + 0.12), bump + 0.02, bz], [0, 0, 0], [0.09, 0.05, LEN])), ...Array.from({ length: 13 }, (_, i) => part(G.lowBall, ['#ffd21f', '#ff5d8f', '#46e6ff'][i % 3], [x + (i / 12 - 0.5) * (W + 1.2), 2.52, -LEN + 0.36], [0, 0, 0], 0.075))], glow, false));
+      deco.push(...[-2, -1, 0, 1, 2].map((k) => part(G.cone, c.accent, [x + k * 0.5, 0.012, -4.6 - (2 - Math.abs(k)) * 0.45], [-Math.PI / 2, 0, 0], [0.1, 0.42, 0.012])));
       deco.push(part(G.box, '#e6f4ff', [x - W / 2 - 0.12, bump / 2 - 0.05, bz], [0, 0, 0], [0.24, bump + 0.1, LEN]), part(G.box, '#e6f4ff', [x + W / 2 + 0.12, bump / 2 - 0.05, bz], [0, 0, 0], [0.24, bump + 0.1, LEN]));
       deco.push(part(G.box, c.color, [x, 1.95, -LEN + 0.15], [0, 0, 0], [W + 1.1, 0.75, 0.3]), part(G.box, '#ffffff', [x, 2.35, -LEN + 0.15], [0, 0, 0], [W + 1.3, 0.16, 0.45]), part(G.star, '#ffd21f', [x, 1.95, -LEN + 0.36], [0, 0, 0], 0.27), part(G.cyl, c.dark, [x - W / 2 - 0.45, 0.8, -LEN + 0.15], [0, 0, 0], [0.12, 1.7, 0.12]), part(G.cyl, c.dark, [x + W / 2 + 0.45, 0.8, -LEN + 0.15], [0, 0, 0], [0.12, 1.7, 0.12]), part(G.box, '#18205a', [x, 0.5, -LEN - 2.7], [0, 0, 0], [W + 1.2, 2.6, 0.2]), part(G.box, '#ffffff', [x, 0.012, -0.55], [0, 0, 0], [W, 0.012, 0.09]));
     }
-    s.add(mesh([part(new THREE.PlaneGeometry(320, 320, 8, 8), '#dcebff', [0, -0.12, -90], [-Math.PI / 2, 0, 0])], clay, false, true));
+    s.add(mesh([part(new THREE.PlaneGeometry(320, 320, 8, 8), '#c4d6ff', [0, -0.12, -90], [-Math.PI / 2, 0, 0])], clay, false, true));
     const r = rng(3);
     for (let i = 0; i < 74 * n; i++) {
       const z = 4 - r() * (LEN + 19), side = i % 2 ? 1 : -1, x = xs[(i >> 1) % n] + side * (W / 2 + 1.9 + r() * (n === 2 ? 2.8 : 9)), k = 0.7 + r() * 0.8;
@@ -224,8 +255,9 @@ export default class BowlingGame {
     for (let i = 0; i < 12; i++) for (const k of [-1, 1]) for (const c of xs) lamps.push([c + k * (W / 2 + 0.9), 1 - i * (LEN / 11.6)]);
     s.add(mesh(lamps.flatMap(([x, z]) => [part(G.cyl, '#4a2f4f', [x, 0.7, z], [0, 0, 0], [0.05, 1.5, 0.05]), part(G.cone, '#4a2f4f', [x, 1.86, z], [0, 0, 0], [0.24, 0.2, 0.24])]), clay));
     s.add(mesh(lamps.map(([x, z]) => part(G.lowBall, '#ffc35a', [x, 1.6, z], [0, 0, 0], [0.16, 0.18, 0.16])), glow, false));
-    xs.forEach((x) => { const p = new THREE.PointLight('#ffb85c', 14, 9); p.position.set(x, 2.1, -LEN + 3.4); s.add(p); });
-    this.fx = new Confetti(s, 320);
+    this.crystals = mesh(xs.flatMap((x) => Array.from({ length: 12 }, (_, i) => i).flatMap((i) => { const k = i % 2 ? 1 : -1, z = -5 - i * 5.2 - (i % 3), h = 0.9 + (i % 4) * 0.35; const c = i % 3 ? '#4fc8ff' : '#c98aff'; return [[0, h, 0.2, k * -0.2], [k * 0.34, h * 0.6, 0.15, k * -0.55], [k * -0.1, h * 0.5, 0.13, k * 0.3]].flatMap(([dx, q, w, a]) => { const at = (d) => [x + k * (W / 2 + 1.45) + dx - Math.sin(a) * d, d * Math.cos(a) - 0.1, z + dx * 0.4]; return [part(G.hex, c, at(q * 0.36), [0, 0, a], [w, q * 0.72, w]), part(G.tip, '#e6fbff', at(q * 0.86), [0, 0, a], [w, q * 0.28, w])]; }); })), shiny, false); s.add(this.crystals);
+    xs.forEach((x) => { const p = new THREE.PointLight('#ffb85c', 9, 11); p.position.set(x, 2.3, -LEN + 3.6); s.add(p); });
+    this.fx = new Confetti(s, 320); this.air = 0;
     this.lanes = xs.map((x, i) => new Lane(this, i, x)); this.views = this.lanes;
     this.lanes.forEach((l) => app.ui.frames(l.i, 1, ROUNDS));
   }
@@ -235,7 +267,8 @@ export default class BowlingGame {
     this.lanes.forEach((l) => this.app.ui.frames(l.i, Math.min(l.round + 1, this.rounds), this.rounds));
   }
   update(dt, playing) {
-    this.t += dt; this.acc = Math.min(this.acc + dt, 0.1);
+    this.t += dt; if (this.t > 0.3 && Math.random() < dt * 12) { const v = this.views[Math.floor(Math.random() * this.views.length)]; this.fx.sparks.one(v.x + (Math.random() - 0.5) * 10, 4 + Math.random() * 2, v.camP.z - 3 - Math.random() * 14, 0.3, -0.7, 0, '#dff0ff', 0.09, 4, 0); } // sanfter Schneefall
+    this.acc = Math.min(this.acc + dt, 0.1);
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
     this.lanes.forEach((l) => l.update(dt, this.t, playing)); this.fx.update(dt);
     if (this.lanes.every((l) => l.state === 'done')) { this.end = (this.end || 0) + dt; if (this.end > 2) this.over = true; }

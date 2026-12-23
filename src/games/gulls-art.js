@@ -801,7 +801,9 @@ export function drawPoints(ctx, x, y, p, text, bad) {
         return;
     ctx.save();
     ctx.globalAlpha = 1 - p * p;
-    ctx.translate(x, y - p * 80);
+    // keep the text inside the picture (about 17 units per letter to each side)
+    const half = Math.min(780, text.length * 17 + 20);
+    ctx.translate(Math.max(half, Math.min(1600 - half, x)), Math.max(230, y) - p * 80);
     // pops up a little too large, then settles
     const s = p < 0.15 ? 0.6 + (p / 0.15) * 0.6 : 1.2 - Math.min(1, (p - 0.15) / 0.12) * 0.2;
     ctx.scale(s, s);

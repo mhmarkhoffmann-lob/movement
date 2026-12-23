@@ -14,13 +14,17 @@ const SONGS = {
 };
 
 export class Sound {
-  constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.duck = 0; }
+  constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
     if (this.c) return this.c.resume();
     const c = (this.c = new AudioContext());
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
     this.bus = c.createGain(); this.bus.gain.value = 0.9; this.bus.connect(this.out);
     this.mus = c.createGain(); this.mus.gain.value = 0.32; this.mus.connect(this.out);
+    // Musik weicht kräftigen Schlägen kurz aus, ein künstlicher Raum gibt Siegen und Treffern Weite
+    this.side = c.createGain(); this.mus.disconnect(); this.mus.connect(this.side).connect(this.out);
+    const len = Math.round(c.sampleRate * 1.6), ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < len; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
+    const room = c.createConvolver(), wet = c.createGain(); room.buffer = ir; wet.gain.value = 0.22; this.bus.connect(room); room.connect(wet).connect(this.out);
     const b = (this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.next = c.currentTime + 0.1;
@@ -39,17 +43,28 @@ export class Sound {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     s.connect(b).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02);
   }
-  song(name) { if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; } }
+  // Musik kurz leiser, damit ein Treffer sitzt
+  pump(k = 0.35, len = 0.35) { if (!this.c) return; const g = this.side.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + len); }
+  // heat von 0 bis 1: Mit jedem Level wird die Musik schneller und dichter
+  song(name) { this.heat = 0; if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; } }
   schedule() {
     const s = SONGS[this.name], c = this.c;
     if (!s || !this.music || document.hidden) { this.next = c.currentTime + 0.1; return; }
     if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
-    const len = 60 / s.bpm / 2;
+    const heat = this.heat, len = 60 / (s.bpm * (1 + heat * 0.12)) / 2;
     while (this.next < c.currentTime + 0.2) {
       const t = this.next, i = this.step++, b = s.bass[i % s.bass.length], l = s.lead[i % s.lead.length], d = s.drums[i % 16], m = this.mus;
       const rest = Math.floor(i / 64) % 2 === 1 && this.name !== 'menu';
       if (b) this.tone(N(b), t, len * 1.6, { type: 'triangle', vol: 0.55, bus: m });
       if (l) { this.tone(N(l - (rest ? 12 : 0)), t, len * 1.7, { type: 'square', vol: 0.09, bus: m }); this.tone(N(l), t, len * 2.6, { type: 'sine', vol: 0.16, bus: m }); }
+      if (this.name !== 'menu') { // zusätzliche Stimmen, je höher das Level
+        const root = s.bass[(i >> 3 << 3) % s.bass.length] || 48;
+        if (heat > 0.15 && i % 2) this.tone(N(root + 24 + [0, 7, 12, 7][(i >> 1) % 4]), t, len * 0.9, { type: 'square', vol: 0.045, bus: m });
+        if (heat > 0.4 && i % 16 === 0) [0, 7, 12].forEach((q) => this.tone(N(root + 12 + q), t, len * 15, { type: 'sawtooth', vol: 0.03, attack: 0.2, bus: m }));
+        if (heat > 0.55 && d !== 'x' && d !== 's') this.hiss(t, 0.03, { vol: 0.1, f: 9500, type: 'highpass', bus: m });
+      }
+      if (i % 64 === 0 && i) this.hiss(t, 1.1, { vol: 0.2, f: 6500, type: 'highpass', bus: m });
+      if (i % 64 > 59) this.hiss(t, 0.09, { vol: 0.2 + (i % 4) * 0.06, f: 1500 + (i % 4) * 300, bus: m });
       if (d === 'x') this.tone(130, t, 0.16, { type: 'sine', vol: 0.8, to: 45, bus: m });
       if (d === 's') this.hiss(t, 0.13, { vol: 0.35, f: 1900, bus: m });
       if (d === 'h') this.hiss(t, 0.04, { vol: 0.16, f: 8500, type: 'highpass', bus: m });
@@ -64,9 +79,9 @@ export class Sound {
       jump: () => T(280, t, 0.24, { vol: 0.35, to: 760 }),
       slide: () => H(t, 0.35, { f: 3000, to: 700, vol: 0.3 }),
       hit: () => { T(170, t, 0.3, { type: 'sawtooth', vol: 0.3, to: 55 }); H(t, 0.2, { f: 500, vol: 0.5 }); },
-      peng: () => { H(t, 0.07, { f: 3200, vol: 0.9 }); H(t + 0.02, 0.45, { f: 900, to: 140, vol: 0.9, type: 'lowpass' }); T(210, t, 0.35, { type: 'square', vol: 0.3, to: 38 }); T(620, t + 0.3, 0.12, { type: 'square', vol: 0.12, to: 440 }); T(440, t + 0.44, 0.3, { type: 'square', vol: 0.12, to: 200 }); },
+      peng: () => { this.pump(0.15, 0.7); H(t, 0.07, { f: 3200, vol: 0.9 }); H(t + 0.02, 0.45, { f: 900, to: 140, vol: 0.9, type: 'lowpass' }); T(210, t, 0.35, { type: 'square', vol: 0.3, to: 38 }); T(620, t + 0.3, 0.12, { type: 'square', vol: 0.12, to: 440 }); T(440, t + 0.44, 0.3, { type: 'square', vol: 0.12, to: 200 }); },
       retry: () => { [67, 64, 60, 55].forEach((s, i) => T(N(s), t + i * 0.14, 0.2, { type: 'square', vol: 0.14 })); [60, 64, 67, 72].forEach((s, i) => T(N(s), t + 0.8 + i * 0.09, 0.2, { vol: 0.25 })); },
-      level: () => { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { T(N(60 + s), t + i * 0.07, 0.25, { type: 'square', vol: 0.14 }); T(N(48 + s), t + i * 0.07, 0.3, { vol: 0.25 }); }); [72, 76, 79, 84].forEach((s) => T(N(s), t + 0.55, 0.7, { type: 'square', vol: 0.08 })); },
+      level: () => { this.pump(0.2, 1.1); H(t, 0.5, { f: 1200, to: 7000, vol: 0.2 }); T(98, t + 0.55, 0.6, { type: 'sine', vol: 0.7, to: 40 }); [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { T(N(60 + s), t + i * 0.07, 0.25, { type: 'square', vol: 0.14 }); T(N(48 + s), t + i * 0.07, 0.3, { vol: 0.25 }); }); [72, 76, 79, 84].forEach((s) => T(N(s), t + 0.55, 0.7, { type: 'square', vol: 0.08 })); },
       pass: () => { T(N(76), t, 0.1, { vol: 0.25 }); T(N(83), t + 0.07, 0.16, { vol: 0.25 }); },
       turbo: () => { for (let i = 0; i < 6; i++) T(N(72 + i * 4), t + i * 0.05, 0.16, { type: 'square', vol: 0.12 }); },
       tick: () => T(520, t, 0.13, { type: 'square', vol: 0.2 }),
@@ -75,7 +90,15 @@ export class Sound {
       roll: () => H(t, 1.5, { f: 180, to: 420, q: 1.4, vol: 0.9 }),
       pin: () => { T(640 + k * 380, t, 0.07, { type: 'triangle', vol: 0.32, to: 330 }); H(t, 0.05, { f: 2600, vol: 0.2 }); },
       squeak: () => T(700 + k * 500, t, 0.16, { type: 'sine', vol: 0.22, to: 1500 + k * 400 }),
-      punch: () => { T(150 + k * 70, t, 0.15, { type: 'sine', vol: 0.95, to: 42 }); H(t, 0.08, { f: 900 + k * 700, vol: 0.7 }); },
+      punch: () => { this.pump(0.55 - k * 0.3, 0.25); T(190 + k * 80, t, 0.2, { type: 'sine', vol: 1, to: 38 }); H(t, 0.03, { f: 3800, vol: 0.55 * (0.5 + k) }); H(t, 0.12, { f: 800 + k * 700, to: 260, vol: 0.8 }); if (k > 0.8) { T(75, t, 0.35, { type: 'triangle', vol: 0.8, to: 34 }); T(1400, t + 0.02, 0.07, { type: 'square', vol: 0.07, to: 500 }); } },
+      ko: () => { this.pump(0.1, 1.6); T(120, t, 0.9, { type: 'sine', vol: 1, to: 28 }); H(t, 0.9, { f: 700, to: 80, vol: 0.9, type: 'lowpass' }); H(t, 0.05, { f: 4200, vol: 0.8 }); [0, 0.16, 0.32].forEach((d) => T(1568, t + 0.5 + d, 0.5, { type: 'triangle', vol: 0.22 })); },
+      cheer: () => { for (let i = 0; i < 5; i++) H(t + i * 0.05, 1.3 + i * 0.12, { f: 800 + i * 420, to: 1100 + i * 380, q: 2.2, vol: 0.16 }); for (let i = 0; i < 9; i++) { const f = 480 + Math.random() * 500; T(f, t + Math.random() * 0.5, 0.35 + Math.random() * 0.3, { type: 'sine', vol: 0.045, to: f * 1.5, attack: 0.08 }); } },
+      boom: () => { T(95, t, 0.5, { type: 'sine', vol: 0.6, to: 32 }); H(t, 0.5, { f: 900, to: 200, vol: 0.4, type: 'lowpass' }); for (let i = 0; i < 8; i++) H(t + 0.15 + Math.random() * 0.5, 0.04, { f: 4000 + Math.random() * 3000, vol: 0.12 }); },
+      sparkle: () => [0, 7, 12, 16, 19, 24].forEach((s, i) => T(N(79 + s), t + i * 0.045, 0.35, { type: 'sine', vol: 0.12 })),
+      star: () => { T(N(76 + k * 4), t, 0.4, { type: 'triangle', vol: 0.35 }); T(N(88 + k * 4), t + 0.05, 0.5, { type: 'sine', vol: 0.2 }); T(90, t, 0.12, { type: 'sine', vol: 0.6, to: 45 }); },
+      shield: () => { T(500, t, 0.4, { type: 'sine', vol: 0.3, to: 1100 }); T(750, t + 0.04, 0.4, { type: 'sine', vol: 0.2, to: 1650 }); },
+      rise: () => { H(t, 1.4, { f: 300, to: 5000, vol: 0.25 }); T(110, t, 1.4, { type: 'sawtooth', vol: 0.08, to: 440 }); },
+      fire: () => { H(t, 0.8, { f: 400, to: 1600, vol: 0.5, type: 'lowpass' }); T(140, t, 0.6, { type: 'sawtooth', vol: 0.12, to: 420 }); },
       swing: () => H(t, 0.2, { f: 500, to: 1900, vol: 0.22 }),
       gull: () => { T(190, t + 0.25, 0.12, { type: 'sine', vol: 0.4, to: 90 }); T(1500, t + 0.3, 0.09, { type: 'square', vol: 0.08, to: 900 }); T(1300, t + 0.42, 0.11, { type: 'square', vol: 0.08, to: 700 }); H(t + 0.25, 0.25, { f: 1200, to: 400, vol: 0.3 }); },
       splash: () => H(t + 0.25, 0.45, { f: 1400, to: 300, type: 'lowpass', vol: 0.5 }),

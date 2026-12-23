@@ -34,7 +34,7 @@
 <button id="gear" hidden aria-label="Einstellungen">Einstellungen</button>
 <section id="start">
   <div class="card">
-    <h1>Movement</h1>
+    <h1 aria-label="Movement"><i>M</i><i>o</i><i>v</i><i>e</i><i>m</i><i>e</i><i>n</i><i>t</i></h1>
     <p class="lead">Der Fuchs und der Drache machen nach, was ihr vor der Kamera macht.</p>
     <button id="go" class="big">Kamera einschalten</button>
     <p id="msg" role="status"></p>
@@ -49,7 +49,8 @@
     <fieldset><legend>Leben je Level (Laufen, Boxen)</legend><div class="seg" data-key="lives"><button type="button" value="3">3 Herzen</button><button type="button" value="5">5 Herzen</button><button type="button" value="0">Ohne</button></div></fieldset>
     <fieldset><legend>Möwenjagd: schießen</legend><div class="seg" data-key="autofire"><button type="button" value="0">Mit der freien Hand</button><button type="button" value="1">Von selbst</button></div></fieldset>
     <fieldset><legend>Verbindung zum Fernseher</legend><div class="seg" data-key="wireless"><button type="button" value="1">Kabellos</button><button type="button" value="0">HDMI-Kabel</button></div></fieldset>
-    <fieldset><legend>Kamera</legend><select id="cam"></select><video id="preview" muted playsinline></video></fieldset>
+    <fieldset style="grid-row: span 2"><legend>Kamera</legend><select id="cam"></select><video id="preview" muted playsinline></video></fieldset>
+    <fieldset><legend>Grafik</legend><div class="seg" data-key="fancy"><button type="button" value="1">Mit Lichteffekten</button><button type="button" value="0">Schnell</button></div></fieldset>
     <fieldset><legend>Ton</legend><div class="multi"><label><input type="checkbox" data-key="music"> Musik</label><label><input type="checkbox" data-key="voice"> Ansagen</label></div></fieldset>
     <button class="big">Fertig</button>
   </form>

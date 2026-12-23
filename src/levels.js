@@ -1,6 +1,6 @@
 // Level: Wer genug Punkte sammelt, steigt auf. Jedes Level braucht mehr Punkte als das davor, nach oben ist es offen.
 // first: Punkte bis Level 2, more: so viel mehr kostet jeder weitere Aufstieg.
-const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [500, 350], bowling: [20, 12] };
+const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling: [20, 12] };
 
 // So viele Punkte braucht man insgesamt für Level n
 export function pointsFor(id, n) { const [first, more] = STEPS[id], k = n - 1; return k * first + more * k * (k - 1) / 2; }
@@ -23,7 +23,7 @@ export class Level {
     this.app.ui.level(this.i, this.n, Math.max(0, Math.min(1, (points - this.base) / (pointsFor(this.id, this.n + 1) - this.base))));
     this.app.ui.hearts(this.i, this.hearts, this.max);
     if (this.n === before) return false;
-    this.hearts = this.max; this.app.ui.levelUp(this.i, this.n); this.app.sound.play('level'); this.app.sound.say(`Level ${this.n}!`);
+    this.hearts = this.max; this.app.ui.levelUp(this.i, this.n); this.app.sound.play('level'); this.app.sound.play('cheer'); this.app.sound.heat = Math.max(this.app.sound.heat || 0, Math.min(1, (this.n - 1) / 4)); this.app.sound.say(`Level ${this.n}!`);
     return true;
   }
   // Ein Herz weniger. Liefert true, wenn keins mehr da ist: Dann beginnt das Level neu.

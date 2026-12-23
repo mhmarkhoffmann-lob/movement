@@ -5,6 +5,9 @@ import { Level, shared } from '../levels.js';
 import { H, KINDS, W, ROUND_MS, multiplier, newRound, throwAt, tick } from './gulls-rules.js';
 import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawFlash, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
 
+import { BIG, drawBig, drawEvening, drawGlow, drawLights, moveBig, newBig } from './gulls-show.js';
+
+const BIG_AT = 17, BIG_BONUS = 200, DOUBLE = 8; // Sekunden vor Schluss, Punkte für den Sieg, Sekunden mit doppelten Punkten
 const FLIGHT = 0.25, BACK = ['seal', 'surfer', 'far', 'mid'];
 const OWN = ['score', 'streak', 'bestStreak', 'throws', 'hits'];
 
@@ -65,6 +68,9 @@ export default class GullGame {
       if (this.warm > 0) { this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); }
     }
     if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) if (p.level.update(p.score)) this.s = { ...this.s, level: shared(this.pl.map((q) => q.level)) };
+    // Endgegner: Seine Kraft richtet sich danach, wie oft die Kinder bisher getroffen haben. So ist er für jedes Alter zu schaffen.
+    if (playing && !this.big && this.warm <= 0 && this.s.timeLeft < BIG_AT * 1000) { this.big = newBig(clamp(Math.round(this.pl.reduce((a, p) => a + p.hits, 0) * 0.24), 3, 16)); ui.banner(`${BIG.name}!`); ui.boss(BIG.name, 1); S.say(`Achtung, ${BIG.name} kommt!`); S.play('rumble'); S.play('level'); S.heat = 1; }
+    if (this.big) moveBig(this.big, dt * (this.app.easy ? 0.8 : 1.1)); this.shake = Math.max(0, (this.shake || 0) - dt * 2.5);
     this.past.push({ t, targets: this.s.targets }); while (this.past.length > 2 && this.past[0].t < t - 0.8) this.past.shift();
     for (const p of this.pl) {
       const l = p.m.hand.l.rel, r = p.m.hand.r.rel, mouse = this.app.tracker.keyboard && this.app.mouse && p.i === 0;
@@ -90,6 +96,7 @@ export default class GullGame {
       p.trail.push({ t, x: p.x, y: p.y }); while (p.trail.length > 2 && p.trail[0].t < t - 0.9) p.trail.shift();
       p.kick = Math.max(0, p.kick - dt * 4); p.wait -= dt;
       for (const e of p.m.take()) if (playing && p.seen && isThrow(p, e, t) && p.wait <= 0) this.shoot(p, e, t, lag);
+      p.twice = Math.max(0, (p.twice || 0) - dt); ui.badge(p.i, p.twice > 0 && playing ? 'Punkte ×2' : '', p.twice / DOUBLE, '#ffb02e'); ui.combo(p.i, p.streak, 'Serie');
       ui.score(p.i, p.score); ui.cue(p.i, !playing ? '' : !p.m.present ? 'lost' : !p.seen ? 'aim2' : (this.warm > 0 ? !p.throws : t - (p.last ?? t0(this)) > 6) ? 'fling' : '');
     }
     this.fx = this.fx.filter((e) => t - e.t0 < 1.2);
@@ -112,6 +119,8 @@ export default class GullGame {
   shoot(p, e, t, lag) {
     // Gezählt wird, was das Kind beim Schlag gesehen hat: Bild kommt verspätet an, der Schlag wird etwas verspätet erkannt.
     const same = e.hand === p.side, seen = at(p.trail, t - (same ? 0.25 : 0.12) - lag * 0.8), aim = { ...seen }, then = new Map(at(this.past, t - lag * 0.8 - (same ? 0.25 : 0.12)).targets.map((x) => [x.id, x]));
+    const G = this.big; // Zuerst der Endgegner, wenn das Fadenkreuz auf ihm liegt
+    if (G && G.down < 0 && Math.hypot(aim.x - G.x, (aim.y - G.y) * 1.25) < BIG.r + (this.app.easy ? 50 : 0)) return this.hitBig(p, aim, t);
     const view = { ...this.s, cans: 6, reloadLeft: 0, targets: this.s.targets.map((x) => { const o = then.get(x.id); return o && x.dazed < 0 ? { ...x, x: o.x, y: o.y } : x; }) };
     for (const k of OWN) view[k] = p[k];
     // Der Ballon fliegt auf das nächste Ziel in der Nähe. Volltreffer gibt es nur für wirklich genaues Zielen.
@@ -127,16 +136,27 @@ export default class GullGame {
       const o = result.struck[0]; exact = Math.hypot(o.x - seen.x, o.y - seen.y) < Math.max(26, KINDS[o.kind].r * o.size * 0.45);
       if (exact) { const plus = Math.max(10, Math.round(pts / 2 / 5) * 5); pts += plus; p.score += plus; p.exact++; }
     }
+    if (pts > 0 && p.twice > 0) { p.score += pts; pts *= 2; }
+    if (result.struck.some((o) => o.kind === 'gold')) { p.twice = DOUBLE; this.app.ui.pop(p.i, 'Goldmöwe! Punkte ×2', '#ffd21f'); this.app.ui.edge(p.i, '#ffd21f'); this.app.sound.play('sparkle'); this.app.sound.play('cheer'); }
+    if (result.outcome === 'hit') this.shake = Math.max(this.shake, exact ? 0.5 : 0.25);
     p.wait = 0.38; p.kick = 1; p.last = t;
     this.effects(result, p, aim, pts, exact, t); const S = this.app.sound, kinds = result.struck.map((x) => x.kind);
     S.play('swing'); S.play('punch', 0.8); if (kinds.length) S.play(kinds.includes('ball') ? 'hit' : kinds.includes('gold') ? 'turbo' : ['near', 'mid', 'far'].includes(kinds[0]) ? 'gull' : kinds[0] === 'crab' ? 'pin' : 'splash', 0.5);
     if (exact) S.play('coin', 4);
   }
 
+  hitBig(p, aim, t) {
+    const G = this.big, S = this.app.sound, ui = this.app.ui, pts = 30 * (p.twice > 0 ? 2 : 1); p.score += pts; p.hits++; p.throws++; p.streak++; p.bestStreak = Math.max(p.bestStreak, p.streak); p.wait = 0.38; p.kick = 1; p.last = t; G.hp--; G.hurt = 0.3; ui.boss(BIG.name, G.hp / G.max); this.shake = 0.6;
+    this.effects({ struck: [{ kind: 'near', x: aim.x, y: aim.y }], outcome: 'hit' }, p, aim, pts, false, t); S.play('swing'); S.play('punch', 0.9); S.play('gull');
+    if (G.hp > 0) return; G.down = 0; this.shake = 1.2; S.play('ko'); S.play('cheer'); S.say(`${BIG.name} ist besiegt!`); this.app.ui.banner('Besiegt!');
+    for (const q of this.pl) { q.score += BIG_BONUS; this.app.ui.pop(q.i, `Bonus +${BIG_BONUS}`, '#ffd21f'); this.app.ui.edge(q.i, '#ffd21f'); }
+    for (let k = 0; k < 9; k++) this.fx.push({ kind: k % 3 ? 'feathers' : 'fries', x: G.x + (Math.random() - 0.5) * 420, y: G.y + (Math.random() - 0.5) * 260, t0: t + FLIGHT + k * 0.07 }); this.fx.push({ kind: 'glow', x: G.x, y: G.y, t0: t + FLIGHT, c: '#ffd21f', r: 420 });
+  }
+
   effects(r, p, a, pts, exact, now) {
     const t0 = now + FLIGHT, from = this.pl.length === 2 ? W * (p.i ? 0.75 : 0.25) : W / 2, c = HEROES[p.i].color, add = (o) => this.fx.push({ x: a.x, y: a.y, t0, ...o });
     add({ kind: 'flash', t0: now, c }); add({ kind: 'balloon', t0: now, from, c }); add({ kind: 'splash', y: a.y });
-    if (r.struck.length) add({ kind: 'impact' });
+    if (r.struck.length) { add({ kind: 'impact' }); add({ kind: 'glow', c: r.struck.some((o) => o.kind === 'gold') ? '#ffd21f' : c, r: exact ? 230 : 150 }); }
     for (const o of r.struck) {
       if (o.kind === 'ball') continue;
       const q = { x: o.x, y: o.y };
@@ -150,14 +170,17 @@ export default class GullGame {
   }
 
   paint(g) {
-    const t = this.t, ms = t * 1000;
-    drawBeach(g, ms);
+    const t = this.t, ms = t * 1000, k = clamp(1.1 - this.s.timeLeft / (ROUND_MS * 0.85), 0, 1), q = this.shake || 0;
+    g.save(); if (q > 0.01) { g.translate(W / 2 + Math.sin(t * 71) * q * 13, H / 2 + Math.sin(t * 57) * q * 11); g.scale(1 + q * 0.03, 1 + q * 0.03); g.translate(-W / 2, -H / 2); }
+    drawBeach(g, ms); drawEvening(g, k, t);
     for (const k of BACK) for (const o of this.s.targets) if (o.kind === k) drawTarget(g, o);
-    drawForeground(g);
+    drawForeground(g); if (k > 0.02) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k * 0.42; g.fillStyle = '#6a68b0'; g.fillRect(0, 470, W, H - 470); g.restore(); } drawLights(g, k, t);
+    if (this.big) drawBig(g, this.big);
     for (const o of this.s.targets) if (!BACK.includes(o.kind)) drawTarget(g, o);
     for (const e of this.fx) {
       const a = t - e.t0; if (a < 0) continue;
       if (e.kind === 'balloon') { if (a > FLIGHT) continue; const p = a / FLIGHT, y0 = H + 30; drawBalloon(g, e.from + (e.x - e.from) * p, y0 + (e.y - y0) * p - Math.sin(p * Math.PI) * 80, 2.4 - p * 1.4, p * 5, e.c); }
+      else if (e.kind === 'glow') drawGlow(g, e.x, e.y, a / 0.45, e.c, e.r);
       else if (e.kind === 'flash') drawFlash(g, e.x, e.y, a / 0.3, e.c);
       else if (e.kind === 'impact') drawImpact(g, e.x, e.y, a / 0.26);
       else if (e.kind === 'feathers') drawFeathers(g, e.x, e.y, a / 0.7, !!e.gold);
@@ -166,6 +189,7 @@ export default class GullGame {
       else drawSpray(g, e.x, e.y, a / 0.8, e.kind);
     }
     for (const p of this.pl) if (p.seen) drawCrosshair(g, p.x, p.y, HEROES[p.i].color, p.kick);
+    g.restore();
   }
 
   result() {

@@ -1,6 +1,8 @@
-import { THREE, mesh, part, G, clay, sun, backdrop, bend, damp, clamp, rng, dispose } from './kit.js';
+import { THREE, mesh, part, G, clay, shiny, glow, Confetti, sun, backdrop, bend, damp, clamp, rng, dispose } from './kit.js';
 import { Hero, HEROES, CAST } from './characters.js';
 import { Tracker } from './tracker.js';
+import { Podium } from './podium.js';
+import { Stage } from './stage.js';
 import { framing } from './motion.js';
 import { Sound } from './audio.js';
 import { UI, ICON } from './ui.js';
@@ -20,31 +22,41 @@ const store = {
 class MenuScene {
   constructor(app) {
     this.app = app; const s = (this.scene = new THREE.Scene());
-    s.background = new THREE.Color('#8ed8e6'); s.fog = new THREE.Fog('#cdeee6', 30, 90);
-    sun(s, { size: 9 }); backdrop(s, 'assets/sky-day.jpg', { radius: 60, height: 52, y: 10, arc: Math.PI * 1.2 });
-    const d = [part(G.ball, '#86d24c', [0, -7.6, 0], [0, 0, 0], [20, 7.6, 7])], r = rng(8);
-    for (let i = 0; i < 46; i++) { const x = r() * 22 - 11, z = r() * 4 - 1.2, y = -7.6 + 7.6 * Math.sqrt(Math.max(0, 1 - (x / 20) ** 2 - (z / 7) ** 2)); d.push(part(G.lowBall, ['#ffffff', '#ffd23d', '#ff8ac0'][i % 3], [x, y + 0.05, z], [0, 0, 0], 0.07), part(G.cone, '#5fb53a', [x + 0.2, y + 0.06, z], [0, 0, 0.2], [0.05, 0.24, 0.05])); }
+    s.background = new THREE.Color('#5a4a9a'); s.fog = new THREE.Fog('#e0a0a8', 34, 100);
+    this.light = sun(s, { size: 9, sky: '#ffdcef', ground: '#7a9a50', color: '#ffe2b0', power: 2.7, ambient: 1.35 }); backdrop(s, 'assets/sky-show.jpg', { radius: 60, height: 51, y: 10.5, arc: Math.PI * 1.25 });
+    const d = [part(G.ball, '#6fbf4c', [0, -7.6, 0], [0, 0, 0], [20, 7.6, 7])], r = rng(8);
+    for (let i = 0; i < 110; i++) { const x = r() * 24 - 12, z = r() * 4.4 - 1.6, y = -7.6 + 7.6 * Math.sqrt(Math.max(0, 1 - (x / 20) ** 2 - (z / 7) ** 2)); if (i % 2) d.push(part(G.lowBall, '#ffd23d', [x, y + 0.13, z], [0, 0, 0], 0.045), ...[0, 1, 2, 3, 4].map((k) => part(G.lowBall, ['#ffffff', '#ff9ad0', '#c9a6ff'][i % 3], [x + Math.cos(k * 1.257) * 0.075, y + 0.13 + Math.sin(k * 1.257) * 0.075, z], [0, 0, 0], [0.05, 0.05, 0.03]))); d.push(...[-0.12, 0, 0.12].map((q) => part(G.cone, '#4f9f3a', [x + 0.25 + q, y + 0.08, z], [0, 0, -q * 2], [0.035, 0.3, 0.035]))); }
     s.add(mesh(d, clay, false, true));
+    // Ballons schweben vorbei, Glühwürmchen tanzen um die Figuren
+    this.balloons = [['#ff5d7a', '#ffd23d', -8.4, 4.6, -7], ['#36c5f0', '#ffffff', 8.8, 5.2, -9], ['#b58bff', '#ffd23d', 3.4, 6.6, -14]].map(([a, b, x, y, z], i) => { const m = mesh([...Array.from({ length: 10 }, (_, k) => part(new THREE.SphereGeometry(1, 6, 14, k * Math.PI / 5, Math.PI / 5), k % 2 ? a : b, [0, 0, 0], [0, 0, 0], [1, 1.15, 1])), part(G.cone, a, [0, -1.12, 0], [Math.PI, 0, 0], [0.42, 0.5, 0.42]), part(G.box, '#9a5a30', [0, -1.75, 0], [0, 0, 0], [0.5, 0.36, 0.5]), ...[-0.2, 0.2].map((q) => part(G.cyl, '#6b3f2a', [q, -1.45, 0], [0, 0, 0], [0.02, 0.4, 0.02]))], shiny, false); m.position.set(x, y, z); m.userData = { x, y, i }; s.add(m); return m; });
+    this.fx = new Confetti(s, 60);
     this.cam = new THREE.PerspectiveCamera(32, 1.78, 0.1, 200);
     this.h = [0, 1].map((i) => { const h = new Hero(i); s.add(h.root); return h; });
   }
   update(dt, t) {
+    this.balloons.forEach((m) => { const u = m.userData; m.position.set(u.x + Math.sin(t * 0.22 + u.i * 2) * 1.3, u.y + Math.sin(t * 0.7 + u.i) * 0.3, m.position.z); m.rotation.y = t * 0.25 + u.i; m.rotation.z = Math.sin(t * 0.7 + u.i) * 0.05; });
+    if (Math.random() < dt * 9) this.fx.sparks.one((Math.random() - 0.5) * 15, 0.2 + Math.random() * 2.6, Math.random() * 3 - 1, (Math.random() - 0.5) * 0.7, 0.35, 0, ['#fff07a', '#ffd21f', '#ffb0e0'][Math.floor(Math.random() * 3)], 0.13, 2.6, -0.1);
+    this.fx.update(dt);
+    if (this.app.state === 'start') { // Titelbild: Fuchs und Drache winken neben dem Schriftzug
+      this.h.forEach((h, i) => { h.root.position.x = 1.15 + i * 2.25; h.root.position.y = -0.0095 * h.root.position.x ** 2; h.root.rotation.y = -0.2; h.cheer(dt, t * 0.75 + i * 0.8); });
+      this.cam.position.set(Math.sin(t * 0.25) * 0.4, 1.7, 8.2); this.cam.lookAt(0, 1.75, 0); return;
+    }
     this.h.forEach((h, i) => {
       const m = this.app.tracker.players[i], on = i < this.app.count; h.root.visible = on; if (!on) return;
       const x = this.app.count === 1 ? 0 : i ? 1.5 : -1.5, want = m.present ? clamp((m.camX - 0.5) * 9, -3.8, 3.8) : x;
-      h.root.position.x = damp(h.root.position.x, want, 9, dt); h.root.position.y = -0.0095 * h.root.position.x ** 2;
+      h.root.rotation.y = damp(h.root.rotation.y, 0, 5, dt); h.root.position.x = damp(h.root.position.x, want, 9, dt); h.root.position.y = -0.0095 * h.root.position.x ** 2;
       if (m.present) h.mimic(dt, m, t); else { h.run(dt, 0); }
     });
     this.cam.position.set(0, 2.2, 10.2); this.cam.lookAt(0, 2.25, 0);
   }
   // Bild für die Auswahl: die Figuren der gewählten Welt, allein oder zu zweit
   portrait(r, kinds) {
-    const own = this.h, S = 480, o = document.createElement('canvas'), pr = r.getPixelRatio(); own.forEach((h) => { h.root.visible = false; });
+    const own = this.h, S = 480, o = document.createElement('canvas'), pr = r.getPixelRatio(); own.forEach((h) => { h.root.visible = false; }); this.balloons.forEach((m) => { m.visible = false; });
     const hs = kinds.map((k, i) => { const h = new Hero(i, k); h.root.position.x = (i - (kinds.length - 1) / 2) * 1.75; for (let n = 0; n < 40; n++) h.cheer(0.03, 0.6 + i * 0.4 + n * 0.03); this.scene.add(h.root); return h; });
     const cam = new THREE.PerspectiveCamera(30, 0.82, 0.1, 200), w = Math.round(S * 0.82); cam.position.set(0, 1.9, kinds.length === 2 ? 9.4 : 6.6); cam.lookAt(0, kinds.length === 2 ? 1.5 : 1.35, 0);
     bend.value.set(0, 0); r.setPixelRatio(1); r.setViewport(0, 0, w, S); r.setScissor(0, 0, w, S); r.render(this.scene, cam);
     o.width = w; o.height = S; o.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - S, w, S, 0, 0, w, S);
-    r.setPixelRatio(pr); hs.forEach((h) => { this.scene.remove(h.root); dispose(h.root); });
+    r.setPixelRatio(pr); this.balloons.forEach((m) => { m.visible = true; }); hs.forEach((h) => { this.scene.remove(h.root); dispose(h.root); });
     return o.toDataURL('image/jpeg', 0.9);
   }
   render(r) { bend.value.set(0, 0); r.render(this.scene, this.cam); }
@@ -53,10 +65,10 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.set = { easy: 1, wireless: 1, autofire: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
-    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true);
+    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true); this.stage = new Stage(this.r);
     this.scale = 1; this.slow = 0; this.state = 'start'; this.t = 0; this.dwell = new Map();
     this.menu = new MenuScene(this); this.apply();
     addEventListener('resize', () => this.resize()); this.resize();
@@ -64,12 +76,17 @@ class App {
     const loop = (n) => { requestAnimationFrame(loop); if (!this.manual) this.frame(n); };
     requestAnimationFrame(loop);
   }
+  // Treffergefühl: kurz anhalten, Zeitlupe und ein Ruck durchs Bild. Zu zweit nebeneinander gibt es nur den Ruck im gemeinsamen Bild.
+  stop(sec) { this.freeze = Math.max(this.freeze, sec); }
+  slowmo(k, sec) { this.slowK = k; this.slowT = sec; }
+  jolt(k) { this.stage.punch = Math.max(this.stage.punch, k); }
   get count() { return this.round ?? 2; } // im Menü sind immer beide dabei
   get easy() { return !!this.set.easy; }
   get lag() { return this.set.wireless ? 0.25 : 0; }
   get names() { const cast = this.kind?.id === 'run' && WORLDS[this.variant]?.cast; return this.set.names.map((n, i) => n || (cast ? CAST[cast[i]].name : HEROES[i].name)); }
 
   apply() {
+    if (this.stage && this.fancy !== this.set.fancy) { this.fancy = this.set.fancy; this.stage.set(this.fancy ? 2 : 0); this.scale = 1; if (this.w) this.resize(); }
     this.tracker.setEasy(this.easy); this.sound.music = this.set.music; this.sound.voice = this.set.voice;
     store.set('settings', this.set);
     document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === +this.set[g.dataset.key])));
@@ -78,7 +95,7 @@ class App {
   }
   resize() {
     const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio, Math.sqrt((1920 * 1080) / (w * h))) * this.scale;
-    this.r.setPixelRatio(k); this.r.setSize(w, h, false); this.w = w; this.h = h;
+    this.r.setPixelRatio(k); this.r.setSize(w, h, false); this.w = w; this.h = h; this.stage.size(this.r.domElement.width, this.r.domElement.height);
   }
 
   bind() {
@@ -142,7 +159,7 @@ class App {
   }
   openSettings() { if (this.game) this.showMenu(); $('#settings').showModal(); if (!this.tracker.keyboard) this.fillCameras(); }
 
-  go(state) { this.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
+  go(state) { this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
     const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75);
@@ -150,7 +167,7 @@ class App {
     q.classList.toggle('hold', k > 0); q.style.setProperty('--k', k); if (k >= 1) this.quit();
   }
   quit() { this.up = 0; this.sound.play('select'); this.showMenu(); }
-  end() { if (this.game) { this.game.dispose(); this.game = null; } }
+  end() { this.podium?.dispose(); this.podium = null; if (this.game) { this.game.dispose(); this.game = null; } }
 
   showMenu() {
     this.end(); this.round = undefined; if (this.tracker.count !== 2) this.tracker.setCount(2);
@@ -184,7 +201,7 @@ class App {
     this.round = n; if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
-    this.sound.song(this.game.song || K.song); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
+    this.sound.song(this.game.song || K.song); this.sound.play('rise'); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
     $('#ready h2').textContent = K.variants?.find((v) => v.id === variant).title || K.title; $('#how').innerHTML = K.how.map(([i, t]) => `<li>${ICON[i]}${t}</li>`).join(''); $('#how').hidden = false; $('#count').textContent = '';
     this.busy = false;
   }
@@ -194,8 +211,8 @@ class App {
     const who = $('#who');
     if (this.cd > 0) {
       const a = Math.ceil(this.cd); this.cd -= dt; const b = Math.ceil(this.cd);
-      if (a !== b) { $('#count').textContent = b > 0 ? b : ''; this.sound.play(b > 0 ? 'tick' : 'go'); if (b > 0) this.sound.say(['', 'Eins', 'Zwei', 'Drei'][b]); }
-      if (this.cd <= 0) { P.forEach((p) => p.take()); this.go('play'); this.ui.banner('Los!'); this.sound.say('Los!'); }
+      if (a !== b) { const c = $('#count'); c.textContent = b > 0 ? b : ''; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); this.sound.play(b > 0 ? 'tick' : 'go'); if (b > 0) this.sound.say(['', 'Eins', 'Zwei', 'Drei'][b]); }
+      if (this.cd <= 0) { P.forEach((p) => p.take()); this.go('play'); this.ui.banner('Los!'); this.jolt(1); this.sound.say('Los!'); }
       return;
     }
     if (miss.length) {
@@ -210,13 +227,24 @@ class App {
     store.set('scores.' + id, list);
     $('#result h2').textContent = r.title;
     const esc = (s) => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
-    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}">${esc(this.names[x.i])}<div class="score">${x.value}</div><b class="lv">Level ${x.level.n}</b>Noch ${x.level.missing(x.value)} Punkte bis Level ${x.level.n + 1}<br>${x.extra}</div>`).join('');
-    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}${s.tries > 1 ? `, ${s.tries} Versuche` : ''}</small>` : ''}<b>${s.value}</b></li>`).join('');
+    // Drei Sterne: gespielt, Level 2 erreicht, Level 3 erreicht
+    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}"><span>${esc(this.names[x.i])}</span><div class="stars">${[1, 2, 3].map((k) => `<svg viewBox="0 0 24 24" class="${x.level.n >= k ? 'got' : ''}"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>`).join('')}</div><div class="score" data-to="${x.value}">0</div><b class="lv">Level ${x.level.n}</b><p>${x.extra}</p></div>`).join('');
+    this.tally = 0; this.shown = 0;
+    $('#scores').innerHTML = '<li>Bestenliste</li>' + list.slice(0, 3).map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}${s.tries > 1 ? `, ${s.tries} Versuche` : ''}</small>` : ''}<b>${s.value}</b></li>`).join('');
     // Neuer Versuch im erreichten Level oder ganz von vorn
     this.next = []; r.rows.forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
     const ns = r.rows.map((x) => x.level.n), fresh = Math.max(...ns) === 1;
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
-    this.go('result'); this.sound.play('win'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
+    const cast = (this.kind.variants && WORLDS[this.variant].cast) || ['fox', 'dragon']; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
+    this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
+  }
+
+  // Punkte zählen hoch, die Sterne springen nacheinander heraus
+  count3(dt) {
+    this.tally += dt; const k = clamp((this.tally - 0.5) / 1.5, 0, 1), e = 1 - (1 - k) ** 3;
+    if (this.tally < 2.4) document.querySelectorAll('#rows .score').forEach((d) => { const v = Math.round(+d.dataset.to * e); if (+d.textContent !== v) d.textContent = v; });
+    if (k > 0 && k < 1 && (this.beep = (this.beep || 0) - dt) < 0) { this.beep = 0.09; this.sound.play('coin', Math.floor(k * 5)); }
+    while (this.shown < 3 && this.tally > 2.1 + this.shown * 0.45) { this.shown++; const g = document.querySelectorAll(`#rows .stars svg:nth-child(${this.shown}).got`); g.forEach((x) => x.classList.add('in')); if (g.length) this.sound.play('star', this.shown); }
   }
 
   // Hand über ein Feld halten wählt es aus.
@@ -225,7 +253,7 @@ class App {
     this.tracker.players.forEach((p, i) => ['l', 'r'].forEach((s, h) => {
       const c = this.ui.cur[i * 2 + h], r = p.hand[s].rel, on = i < this.count && p.present && !this.tracker.keyboard && r.y < (c.hidden ? -0.05 : 0.15) + (this.state === 'result' ? 0.2 : 0);
       c.hidden = !on; if (!on) return;
-      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, low = this.state === 'result', y = clamp((low ? 0.8 : 0.6) + r.y * (low ? 0.5 : 0.4), 0.06, 0.95) * this.h; // am Ende liegen die Felder unten
+      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, low = this.state === 'result', y = clamp((low ? 0.86 : 0.6) + r.y * (low ? 0.5 : 0.4), 0.06, 0.95) * this.h; // am Ende liegen die Felder unten
       c.x = damp(c.x ?? x, x, 16, dt); c.y = damp(c.y ?? y, y, 16, dt); c.style.transform = `translate(${c.x}px,${c.y}px)`;
       const hit = boxes.find(([, b]) => c.x > b.left && c.x < b.right && c.y > b.top && c.y < b.bottom)?.[0]; c.style.setProperty('--k', 0);
       if (hit) { seen.add(hit); c.on = hit; } else c.on = null;
@@ -241,7 +269,8 @@ class App {
   frame(now) {
     const raw = (now - this.last) / 1000; this.last = now; const dt = clamp(raw, 0.001, 0.05); this.t += dt; this.st = (this.st || 0) + dt;
     this.tracker.tick(now); if (!$('#quit').hidden) this.raised(dt);
-    if (this.state === 'start') { this.draw(this.menu, dt); return; }
+    this.stage.punch = Math.max(0, this.stage.punch - dt * 3.2); if (this.stage.punch > 0) this.stage.punch *= Math.exp(-4 * dt);
+    if (this.state === 'start') { this.menu.update(dt, this.t); this.draw(this.menu, dt); return; }
     const P = this.tracker.players.slice(0, this.count);
     if (this.state === 'menu') {
       this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster, #back:not([hidden])')]);
@@ -251,19 +280,24 @@ class App {
       if (this.state === 'ready') this.ready(dt);
       if (this.state === 'play') { this.gone = P.some((p) => p.present) ? 0 : (this.gone || 0) + dt; if (this.gone > 2.5) this.go('pause'); }
       if (this.state === 'pause') { this.ui.banner('Pause'); $('#banner').classList.remove('go'); if (P.some((p) => p.present)) { this.back = (this.back || 0) + dt; if (this.back > 0.8) { this.back = 0; this.gone = 0; this.go('play'); this.ui.banner('Weiter!'); } } }
-      if (this.state !== 'pause' && this.game) { this.game.update(this.state === 'result' ? dt : dt, this.state === 'play'); if (this.state === 'play' && this.game.over) this.finish(); }
-      if (this.game) this.draw(this.game, dt);
+      if (this.state !== 'pause' && this.state !== 'result' && this.game) {
+        let gd = dt; if (this.freeze > 0) { this.freeze -= dt; gd = dt * 0.05; } else if (this.slowT > 0) { this.slowT -= dt; gd = dt * this.slowK; }
+        this.game.update(gd, this.state === 'play'); if (this.state === 'play' && this.game.over) this.finish();
+      }
+      if (this.podium) { this.podium.update(dt); this.count3(dt); }
+      if (this.podium || this.game) this.draw(this.podium || this.game, dt);
       if (this.state === 'result') this.hands(dt, [...document.querySelectorAll('#again .big:not([hidden])')]);
     }
     if (this.state !== 'menu' && this.state !== 'result') this.ui.cur.forEach((c) => { c.hidden = true; });
     this.mirror(dt); if (!$('#debug').hidden) this.debug();
     // Wird das Bild zäh, sinkt die Auflösung ein Stück.
-    if (!document.hidden && raw < 0.3) { this.avg = damp(this.avg ?? raw, raw, 1, dt); this.slow = this.avg > 0.024 ? this.slow + dt : 0; if (this.slow > 3 && this.scale > 0.55) { this.scale -= 0.12; this.slow = 0; this.resize(); } }
+    if (!document.hidden && raw < 0.3) { this.avg = damp(this.avg ?? raw, raw, 1, dt); this.slow = this.avg > 0.024 ? this.slow + dt : 0; if (this.slow > 3) { this.slow = 0; this.avg = 0.016;
+      // Reihenfolge: etwas weniger Auflösung, einfacheres Leuchten, noch weniger Auflösung, dann ohne Leuchten
+      if (this.scale > 0.85) { this.scale -= 0.14; this.resize(); } else if (this.stage.quality === 2) this.stage.set(1); else if (this.scale > 0.65) { this.scale -= 0.12; this.resize(); } else if (this.stage.quality) this.stage.set(0); else if (this.scale > 0.5) { this.scale -= 0.1; this.resize(); } } }
   }
   draw(g) {
     const flat = $('#flat'); flat.hidden = !g.paint; if (g.paint) { g.paint(this.fg ||= flat.getContext('2d')); return; }
-    const v = g.views || [g], n = v.length;
-    v.forEach((q, i) => { const w = this.w / n; this.r.setViewport(i * w, 0, w, this.h); this.r.setScissor(i * w, 0, w, this.h); q.cam.aspect = w / this.h; q.cam.updateProjectionMatrix(); q.render(this.r); });
+    this.stage.draw(g.views || [g], this.w, this.h);
   }
 
   // Kleines Spiegelbild in Menü und Spiel: So seht ihr, ob die Kamera richtig steht
@@ -293,7 +327,7 @@ class App {
   debug() {
     const c = $('#debug'), v = this.tracker.video, s = this.tracker.stats; if (v.readyState >= 2) { c.width = 960; c.height = Math.round((960 * v.videoHeight) / v.videoWidth); this.skeleton(c, c.width, c.height, 8); c.style.objectFit = 'contain'; }
     const f = (x) => (x ?? 0).toFixed(2);
-    $('#stats').textContent = `Kamera ${s.fps}/s, Erkennung ${s.ms.toFixed(0)} ms (${s.delegate}, ${s.mode}, ${this.tracker.model === 'full' ? 'genau' : 'schnell'})\nBild ${(1 / (this.avg || 1)).toFixed(0)}/s, Auflösung ${Math.round(this.scale * 100)} %, Licht ${f(s.light)}\n` + this.tracker.players.slice(0, this.count).map((p, i) => `\n${this.names[i]}: ${p.present ? 'da' : 'weg'}, Beine ${p.legsVisible ? 'sichtbar' : 'nicht sichtbar'}\nTempo ${f(p.effort)}  Schritte/s ${f(p.cadence)}\nHöhe ${f(p.lift)}  Seite ${f(p.offset)} (${p.lane})  Ducken ${p.duck ? 'ja' : 'nein'}\nFaust ${f(p.hand.l.speed)} / ${f(p.hand.r.speed)}  Schwung ${f(p.hand.l.peak)} / ${f(p.hand.r.peak)}`).join('\n');
+    $('#stats').textContent = `Kamera ${s.fps}/s, Erkennung ${s.ms.toFixed(0)} ms (${s.delegate}, ${s.mode}, ${this.tracker.model === 'full' ? 'genau' : 'schnell'})\nBild ${(1 / (this.avg || 1)).toFixed(0)}/s, Auflösung ${Math.round(this.scale * 100)} %, Effekte ${this.stage.quality}, Licht ${f(s.light)}\n` + this.tracker.players.slice(0, this.count).map((p, i) => `\n${this.names[i]}: ${p.present ? 'da' : 'weg'}, Beine ${p.legsVisible ? 'sichtbar' : 'nicht sichtbar'}\nTempo ${f(p.effort)}  Schritte/s ${f(p.cadence)}\nHöhe ${f(p.lift)}  Seite ${f(p.offset)} (${p.lane})  Ducken ${p.duck ? 'ja' : 'nein'}\nFaust ${f(p.hand.l.speed)} / ${f(p.hand.r.speed)}  Schwung ${f(p.hand.l.peak)} / ${f(p.hand.r.peak)}`).join('\n');
   }
 }
 window.app = new App();

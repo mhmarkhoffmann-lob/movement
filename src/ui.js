@@ -33,7 +33,7 @@ export class UI {
     this.halves = [...document.querySelectorAll('.half')];
     this.p = this.halves.map((h, i) => {
       h.style.setProperty('--c', HEROES[i].color);
-      h.innerHTML = '<div class="tag"><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="hearts"></div><div class="cue"></div>';
+      h.innerHTML = '<div class="edge"></div><div class="tag"><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="hearts"></div><div class="badge" hidden><i></i><span></span></div><div class="combo" hidden><b></b><span></span></div><div class="cue"></div>';
       return { h, name: $('.tag span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
     });
     this.dots = [0, 1].map((i) => { const d = document.createElement('i'); d.className = 'dot'; d.style.setProperty('--c', HEROES[i].color); $('#progress').append(d); return d; });
@@ -44,7 +44,7 @@ export class UI {
     document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
     $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = id !== 'gulls' && id !== 'boxing'; $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
-    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
+    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); this.badge(i); this.combo(i, 0); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
   }
   level(i, n, k) { const e = this.p[i].h.querySelector('.level'); if (e.n !== n) { e.n = n; e.lastChild.textContent = `Level ${n}`; } e.style.setProperty('--k', k.toFixed(3)); }
   hearts(i, n, max) {
@@ -52,7 +52,13 @@ export class UI {
     const less = e.n > n; e.key = key; e.n = n; e.innerHTML = Array.from({ length: max }, (_, k) => `<svg viewBox="0 0 24 22" class="${k < n ? '' : 'gone'} ${less && k === n ? 'pop1' : ''}"><path d="M12 20.500 3 11.600C-.4 7.900 2 2 6.700 2 9.100 2 11 3.300 12 5.200 13 3.300 14.900 2 17.300 2 22 2 24.400 7.900 21 11.600Z"/></svg>`).join('');
   }
   retry(i, n, k) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'Nochmal!', '#46e6ff'); const e = this.p[i].h.querySelector('.pop:last-child'), m = document.createElement('small'); e.classList.add('peng', 'up', 'again'); m.textContent = `Level ${n}, Versuch ${k}`; e.append(m); }
-  levelUp(i, n) { this.pop(i, `LEVEL ${n}!`, '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up'); }
+  levelUp(i, n) { this.pop(i, `LEVEL ${n}!`, '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up', 'rays'); this.edge(i, '#ffd21f'); this.app.jolt(0.8); }
+  // Farbiger Lichtrand, einmal auf und wieder ab
+  edge(i, c) { const e = this.p[i].h.querySelector('.edge'); e.style.setProperty('--e', c); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  // Laufendes Extra mit Restzeit k von 1 bis 0, ohne Text ausblenden
+  badge(i, text, k = 1, c = '#ff3d9a') { const e = this.p[i].h.querySelector('.badge'); e.hidden = !text; if (!text) return; const s = e.lastChild; if (s.textContent !== text) s.textContent = text; e.style.setProperty('--k', k.toFixed(3)); e.style.setProperty('--b', c); }
+  // Serie: wird ab drei Treffern gezeigt und wächst mit
+  combo(i, n, label = 'Serie') { const p = this.p[i], e = p.h.querySelector('.combo'); if (p.com === n) return; const up = n > (p.com || 0); p.com = n; e.hidden = n < 3; if (n < 3) return; e.firstChild.textContent = `×${n}`; e.lastChild.textContent = label; e.style.setProperty('--s', Math.min(1.45, 1 + n * 0.025)); e.classList.toggle('hot', n >= 10); if (up) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
   // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur
   speed(i, v, k) {
@@ -63,8 +69,8 @@ export class UI {
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
-  peng(i, minus) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'PENG!', '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
+  peng(i, minus) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'PENG!', '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
   progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
-  boss(name, k) { $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
+  boss(name, k) { $('#boss').hidden = false; $('#clock').dataset.game = 'boxing'; $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
   banner(t) { const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 }
