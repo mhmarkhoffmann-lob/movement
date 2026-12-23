@@ -72,3 +72,18 @@ test('Kamerabild: ganzer Körper ist gut, sonst kommt der passende Hinweis', () 
   assert.equal(framing(body({}, { S: 0.18, shy: 0.08 })[0]), 'Kamera höher kippen');
   assert.equal(framing(body({}, { x: 0.06 })[0]), 'Mehr zur Mitte');
 });
+const flicks = (r, h) => r.ev.filter((e) => e.type === 'flick' && e.t > 0.3 && e.hand === h).length;
+test('Schwung der freien Hand nach oben oder außen zählt genau einmal, ganz ohne Tiefe', () => {
+  for (const [dx, dy] of [[0, -0.8], [0.7, 0], [0.4, -0.6]]) for (const len of [0.35, 0.5, 0.8]) {
+    const r = play((t) => { const u = t % 1.2, e = u < len ? Math.sin(u / len * Math.PI) : 0; return { l: { x: -0.2, y: 0.05 }, r: { x: 0.2 + dx * e, y: 0.25 + dy * e } }; }, 12, { fps: 24 });
+    const n = flicks(r, 'r'); assert.ok(n >= 9 && n <= 10, `${dx} ${dy} ${len}: ${n} von 10`); assert.equal(flicks(r, 'l'), 0);
+  }
+});
+test('Ruhig gehaltene und langsam bewegte freie Hand wirft nicht', () => {
+  const r = play((t) => ({ l: { x: -0.4 + Math.sin(t * 3) * 0.6, y: 0.05 }, r: { x: 0.35 + Math.sin(t * 1.7) * 0.12, y: 0.3 + Math.sin(t * 1.3) * 0.2 }, dx: Math.sin(t * 2) * 0.3 }), 20);
+  assert.equal(flicks(r, 'r'), 0);
+});
+test('Vertauschte Hände für ein paar Bilder lösen keinen Wurf aus', () => {
+  const r = play((t) => { const a = { x: -0.5, y: -0.1 }, b = { x: 0.35, y: 0.45 }, swap = t % 1 > 0.5 && t % 1 < 0.65; return swap ? { l: b, r: a } : { l: a, r: b }; }, 10);
+  assert.equal(flicks(r, 'r') + flicks(r, 'l'), 0);
+});

@@ -111,7 +111,11 @@ export default class BoxingGame {
   }
   update(dt, playing) {
     const t = (this.t += dt), B = this.boss, S = this.app.sound, ui = this.app.ui, lag = this.app.lag; this.st += dt;
-    for (const p of this.pl) for (const e of p.m.take()) if (playing && e.type === 'punch' && (!e.soft || e.straight > 0.5)) this.hit(p, e);
+    for (const p of this.pl) for (const e of p.m.take()) {
+      // Haken und Aufwärtshaken sieht die Kamera im flachen Bild, gerade Schläge an der Tiefe. Je Faust zählt nur eins davon.
+      if (!playing || (e.type !== 'punch' && e.type !== 'flick') || t - (p.last?.[e.hand] ?? -9) < 0.36) continue;
+      (p.last ??= {})[e.hand] = t; this.hit(p, e);
+    }
     this.dizzy -= dt;
     // Ablauf
     if (this.state === 'enter') {

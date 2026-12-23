@@ -24,7 +24,7 @@ Zum Beenden das Terminalfenster schließen.
 | Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
 | Pinguin-Bowling | Schritt zur Seite zielt, Arm von unten hochschwingen | je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
-| Möwenjagd | ein ausgestreckter Arm zielt, der andere boxt und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
+| Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 
 Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 

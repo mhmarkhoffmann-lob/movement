@@ -1,8 +1,8 @@
-// Möwenjagd: ein ausgestreckter Arm zielt, eine Boxbewegung wirft den Wasserballon.
+// Möwenjagd: ein ausgestreckter Arm zielt, die freie Hand schwingt hoch (oder boxt) und wirft den Wasserballon.
 import { HEROES } from '../characters.js';
 import { clamp, damp, mix } from '../kit.js';
 import { H, KINDS, W, ROUND_MS, multiplier, newRound, throwAt, tick } from './gulls-rules.js';
-import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
+import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawFlash, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
 
 const FLIGHT = 0.25, BACK = ['seal', 'surfer', 'far', 'mid'];
 const OWN = ['score', 'streak', 'bestStreak', 'throws', 'hits'];
@@ -10,14 +10,36 @@ const OWN = ['score', 'streak', 'bestStreak', 'throws', 'hits'];
 // Sucht den Eintrag, der zum Zeitpunkt t gültig war.
 export function at(list, t) { let best = list[0]; for (const e of list) { if (e.t <= t) best = e; else break; } return best; }
 
-// Welche Hand zielt: die gestreckte. Gewechselt wird erst, wenn die andere eine halbe Sekunde lang klar weiter
-// ausgestreckt oder höher ist. Ein Schlag ist kürzer, darum springt das Fadenkreuz beim Boxen nicht.
+// Welche Hand zielt: die gestreckte. Danach bleibt sie es, auch wenn die freie Hand zum Schießen hochgeht oder oben bleibt.
+// Gewechselt wird, wenn die Zielhand sinkt und die andere oben ist. Vor dem ersten Wurf darf auch die weiter gestreckte übernehmen.
 export function aimHand(p, l, r, dt) {
   const far = (h) => (h.reach ?? 0) * 0.8 - h.rel.y, d = far(l) - far(r);
   if (!p.side) return d > 0 ? 'l' : 'r';
-  p.other = (p.side === 'l' ? d < -0.35 : d > 0.35) ? (p.other || 0) + dt : 0;
-  if (p.other < 0.5) return p.side;
+  const own = p.side === 'l' ? l : r, lead = p.side === 'l' ? -d : d;
+  p.other = lead > 0.35 ? (p.other || 0) + dt : 0;
+  if (p.other < (own.rel.y > 0.7 ? 0.35 : p.sure ? 1e9 : 0.8)) return p.side;
   p.other = 0; return p.side === 'l' ? 'r' : 'l';
+}
+// Welche Hand ist die freie? Jeder Schlag und jeder Schwung mit Rückweg ist eine Stimme für diese Hand, wenn die andere dabei
+// ruhig oben bleibt. Spricht es klar gegen die bisherige Zuordnung, wird getauscht. Liefert true, wenn getauscht wurde.
+export function vote(p, hand, other, t) {
+  if (!(p.upT > 0.6) || other.speed > 1.3) return false;
+  p.votes = clamp((p.votes || 0) * Math.exp((p.voteT - t || 0) / 6) + (hand === p.side ? -1 : 1), -2, 3); p.voteT = t;
+  if (p.votes > 0.9) p.sure = true;
+  if (p.votes > -1.5) return false;
+  p.side = hand === 'l' ? 'r' : 'l'; p.sure = true; p.votes = 1; p.other = 0; return true;
+}
+// Entscheidet, ob ein Ereignis der Bewegungserkennung ein Wurf ist.
+export function isThrow(p, e, t) {
+  if (!['flick', 'return', 'punch'].includes(e.type)) return false;
+  const free = e.hand !== p.side, other = p.m.hand[e.hand === 'l' ? 'r' : 'l'];
+  if (!p.side || !p.m.hand[e.hand]) return e.type === 'punch';
+  if (e.type === 'flick') { p.held = p.upT > 0.6; if (free) p.flung = t; return free; }
+  if (e.type === 'return' && !p.held) return false; // das war nur das Heben des Arms
+  if (e.type === 'punch' && t - (p.flung ?? -9) < 0.7) return false; // das Zurückholen der Hand ist kein zweiter Wurf
+  const swapped = !e.soft && vote(p, e.hand, other, t); // schwache Rucke sind zu unsicher für eine Stimme
+  if (e.type === 'return') return swapped;
+  return free || swapped || (p.upT === 0 && !(e.soft && e.straight < 0.5)); // mit nur einer Hand oben darf auch die zielende boxen
 }
 export function aimPoint(side, rel) {
   // Schulter ist die Mitte, mit bequemen Armbewegungen kommt man in jede Ecke
@@ -26,10 +48,10 @@ export function aimPoint(side, rel) {
 
 export default class GullGame {
   static id = 'gulls'; static title = 'Möwenjagd'; static song = 'gulls'; static shared = true;
-  static how = [['aim2', 'Ein Arm nach vorne zielt'], ['punch', 'Der andere boxt und wirft'], ['ball', 'Nicht den Ball treffen']];
+  static how = [['aim2', 'Ein Arm nach vorne zielt'], ['fling', 'Freie Hand schnell hoch: Wurf!'], ['ball', 'Nicht den Ball treffen']];
   constructor(app) {
     this.app = app; this.over = false; this.t = 0; this.fx = []; this.past = [];
-    this.s = newRound(Math.random);
+    this.s = newRound(Math.random); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
     this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0 }));
     this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; });
     this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Runde dauert dafür länger
@@ -37,10 +59,11 @@ export default class GullGame {
 
   update(dt, playing) {
     const t = (this.t += dt), S = this.app.sound, ui = this.app.ui, lag = this.app.lag;
-    if (playing) this.s = tick(this.s, dt * 1000 * this.pace, Math.random);
+    if (playing) { const left = this.s.timeLeft; this.s = tick(this.s, dt * 1000 * this.pace, Math.random); if (this.warm > 0) { this.s.timeLeft = left; this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); } }
     this.past.push({ t, targets: this.s.targets }); while (this.past.length > 2 && this.past[0].t < t - 0.8) this.past.shift();
     for (const p of this.pl) {
       const l = p.m.hand.l.rel, r = p.m.hand.r.rel, mouse = this.app.tracker.keyboard && this.app.mouse && p.i === 0;
+      p.upT = Math.max(l.y, r.y) < 0.55 ? (p.upT || 0) + dt : 0; // beide Hände oben
       p.seen = p.m.present && (mouse || Math.min(l.y, r.y) < 0.62);
       if (p.seen) {
         let a;
@@ -61,12 +84,18 @@ export default class GullGame {
       }
       p.trail.push({ t, x: p.x, y: p.y }); while (p.trail.length > 2 && p.trail[0].t < t - 0.9) p.trail.shift();
       p.kick = Math.max(0, p.kick - dt * 4); p.wait -= dt;
-      for (const e of p.m.take()) if (playing && e.type === 'punch' && p.seen && !(e.soft && e.hand === p.side && e.straight < 0.5) && p.wait <= 0) this.shoot(p, e, t, lag);
-      ui.score(p.i, p.score); ui.cue(p.i, !playing ? '' : !p.m.present ? 'lost' : !p.seen ? 'aim2' : t - (p.last ?? t0(this)) > 7 ? 'punch' : '');
+      for (const e of p.m.take()) if (playing && p.seen && isThrow(p, e, t) && p.wait <= 0) this.shoot(p, e, t, lag);
+      ui.score(p.i, p.score); ui.cue(p.i, !playing ? '' : !p.m.present ? 'lost' : !p.seen ? 'aim2' : (this.warm > 0 ? !p.throws : t - (p.last ?? t0(this)) > 6) ? 'fling' : '');
     }
     this.fx = this.fx.filter((e) => t - e.t0 < 1.2);
     ui.clock(Math.ceil(this.s.timeLeft / 1000 / this.pace));
     if (this.s.over && playing) { this.end = (this.end || 0) + dt; if (this.end > 0.8) this.over = true; }
+  }
+
+  begin() {
+    if (!this.pl.some((p) => p.throws) && this.warm > 0) return;
+    this.warm = 0; for (const p of this.pl) { for (const k of OWN) p[k] = 0; p.exact = 0; }
+    this.app.ui.banner('Los!'); this.app.sound.play('go');
   }
 
   nearest(list, x, y, max) {
@@ -93,15 +122,15 @@ export default class GullGame {
       const o = result.struck[0]; exact = Math.hypot(o.x - seen.x, o.y - seen.y) < Math.max(26, KINDS[o.kind].r * 0.45);
       if (exact) { const plus = Math.max(10, Math.round(pts / 2 / 5) * 5); pts += plus; p.score += plus; p.exact++; }
     }
-    p.wait = 0.28; p.kick = 1; p.last = t;
+    p.wait = 0.38; p.kick = 1; p.last = t;
     this.effects(result, p, aim, pts, exact, t); const S = this.app.sound, kinds = result.struck.map((x) => x.kind);
-    S.play('swing'); if (kinds.length) S.play(kinds.includes('ball') ? 'hit' : kinds.includes('gold') ? 'turbo' : ['near', 'mid', 'far'].includes(kinds[0]) ? 'gull' : kinds[0] === 'crab' ? 'pin' : 'splash', 0.5);
+    S.play('swing'); S.play('punch', 0.8); if (kinds.length) S.play(kinds.includes('ball') ? 'hit' : kinds.includes('gold') ? 'turbo' : ['near', 'mid', 'far'].includes(kinds[0]) ? 'gull' : kinds[0] === 'crab' ? 'pin' : 'splash', 0.5);
     if (exact) S.play('coin', 4);
   }
 
   effects(r, p, a, pts, exact, now) {
     const t0 = now + FLIGHT, from = this.pl.length === 2 ? W * (p.i ? 0.75 : 0.25) : W / 2, c = HEROES[p.i].color, add = (o) => this.fx.push({ x: a.x, y: a.y, t0, ...o });
-    add({ kind: 'balloon', t0: now, from, c }); add({ kind: 'splash', y: a.y });
+    add({ kind: 'flash', t0: now, c }); add({ kind: 'balloon', t0: now, from, c }); add({ kind: 'splash', y: a.y });
     if (r.struck.length) add({ kind: 'impact' });
     for (const o of r.struck) {
       if (o.kind === 'ball') continue;
@@ -124,6 +153,7 @@ export default class GullGame {
     for (const e of this.fx) {
       const a = t - e.t0; if (a < 0) continue;
       if (e.kind === 'balloon') { if (a > FLIGHT) continue; const p = a / FLIGHT, y0 = H + 30; drawBalloon(g, e.from + (e.x - e.from) * p, y0 + (e.y - y0) * p - Math.sin(p * Math.PI) * 80, 2.4 - p * 1.4, p * 5, e.c); }
+      else if (e.kind === 'flash') drawFlash(g, e.x, e.y, a / 0.3, e.c);
       else if (e.kind === 'impact') drawImpact(g, e.x, e.y, a / 0.26);
       else if (e.kind === 'feathers') drawFeathers(g, e.x, e.y, a / 0.7, !!e.gold);
       else if (e.kind === 'fries') drawFries(g, e.x, e.y, a / 1);

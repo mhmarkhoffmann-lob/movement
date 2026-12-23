@@ -65,9 +65,9 @@ export class Motion {
     const dt = clamp(t - this.lastSeen, 0.008, 0.15);
     this.lastSeen = t;
 
-    const p = {};
+    const p = {}, was = { l: this.hand.r.raw, r: this.hand.l.raw }; // wo die jeweils andere Hand eben war
     for (const n of NAMES) {
-      const q = lm[P[n]];
+      const q = n === 'lw' || n === 'rw' ? this.wrist(n[0], lm[P[n]], was[n[0]], aspect, dt, t) : lm[P[n]];
       p[n] = { x: this.f[n][0].push((1 - q.x) * aspect, dt), y: this.f[n][1].push(q.y, dt), v: q.visibility ?? 1 };
     }
     const sh = { x: (p.ls.x + p.rs.x) / 2, y: (p.ls.y + p.rs.y) / 2 };
@@ -134,12 +134,41 @@ export class Motion {
     for (const s of ['l', 'r']) {
       const h = this.hand[s], w = p[s + 'w'], so = p[s + 's'], e = p[s + 'e'];
       h.rel = { x: (w.x - sh.x) / S, y: (w.y - sh.y) / S };
+      if (!cal && !h.glitch) this.flick(s, h, h.rel.x, h.rel.y, w.v, t);
       h.upper = Math.atan2(e.x - so.x, e.y - so.y);
       h.fore = Math.atan2(w.x - e.x, w.y - e.y);
     }
     this.tilt = Math.atan2(sh.x - hp.x, hp.y - sh.y);
     this.p = p;
     this.prev = { p, by, w3: this.w3 && { ...this.w3 } };
+  }
+
+  // Liegen die Hände im Bild übereinander, verwechselt die Erkennung sie manchmal: Der Punkt springt dann weiter, als eine
+  // Hand sich bewegen kann. Solche Sprünge werden kurz überbrückt, danach gilt die neue Stelle.
+  wrist(s, q, other, aspect, dt, t) {
+    const h = this.hand[s], o = h.raw, S = this.S || 1;
+    const far = (a) => Math.hypot((q.x - a.x) * aspect, q.y - a.y) / S;
+    const leap = o && (far(o) > Math.max(0.55, 16 * dt) || (other && far(o) > 0.25 && far(other) < far(o) * 0.4));
+    h.glitch = leap && t - h.rawAt < 0.25;
+    if (h.glitch) return o;
+    if (leap) h.path = [];
+    h.raw = q; h.rawAt = t;
+    return q;
+  }
+
+  // Schwung nach oben oder nach außen, weg vom anderen Arm. Das sieht die Kamera im flachen Bild sicher, auch ohne Tiefe.
+  flick(s, h, x, y, v, t) {
+    const out = s === 'l' ? -x : x, path = (h.path ??= []);
+    path.push({ t, out, y }); while (path[0].t < t - 0.3) path.shift();
+    if (h.flung) { // erst wieder bereit, wenn die Hand ein Stück zurück ist
+      h.flung.out = Math.max(h.flung.out, out); h.flung.y = Math.min(h.flung.y, y);
+      if (Math.hypot(Math.max(0, h.flung.out - out), Math.max(0, y - h.flung.y)) > 0.25) { if (t - h.flung.t < 0.6) this.emit('return', { hand: s }); h.flung = null; h.path = [{ t, out, y }]; }
+      return;
+    }
+    const up = Math.max(...path.map((q) => q.y)) - y, side = out - Math.min(...path.map((q) => q.out));
+    if (path.length < 3 || y > 0.75 || Math.hypot(Math.max(0, up), Math.max(0, side)) < (this.easy ? 0.42 : 0.52) * (v < 0.4 ? 1.4 : 1)) return;
+    h.flung = { t, out, y };
+    this.emit('flick', { hand: s, power: 0.6, up: up > side });
   }
 
   // Ein Sprung muss deutlich über das normale Federn hinausgehen. Beim schnellen Rennen sind beide Füße zwischen
@@ -198,7 +227,7 @@ export class Motion {
     }
 
     // Boxen: Faust bewegt sich im Raum schnell von der Schulter weg.
-    if (world) {
+    if (world && !h.glitch) {
       const a = world[P[s + 'w']], b = world[P[s + 's']];
       const tl = Math.max(0.15, Math.hypot(world[11].x - world[23].x, world[11].y - world[23].y, world[11].z - world[23].z));
       const v = [-(a.x - b.x) / tl, (a.y - b.y) / tl, (a.z - b.z) / tl].map((c, i) => this.fw[s][i].push(c, dt));

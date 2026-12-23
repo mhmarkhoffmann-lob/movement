@@ -808,6 +808,23 @@ export function drawPoints(ctx, x, y, p, text, bad) {
     ctx.restore();
 }
 /** Fadenkreuz in Spielerfarbe, groß genug für den Fernseher. */
+// Ring und Strahlen am Fadenkreuz: Der Wurf ist angekommen.
+export function drawFlash(ctx, x, y, p, color) {
+    if (p < 0 || p >= 1) return;
+    const r = 60 + p * 130, d = new Path2D();
+    for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8 + 0.4, c = Math.cos(a), s = Math.sin(a);
+        d.moveTo(x + c * r * 0.75, y + s * r * 0.75);
+        d.lineTo(x + c * r * 1.15, y + s * r * 1.15);
+    }
+    ctx.save();
+    ctx.globalAlpha *= 1 - p * p;
+    ctx.lineCap = 'round';
+    line(ctx, circle(x, y, r * 0.7), 16 * (1 - p) + 4, '#ffffff');
+    line(ctx, d, 20, '#ffffff');
+    line(ctx, d, 10, color);
+    ctx.restore();
+}
 export function drawCrosshair(ctx, x, y, color, kick = 0) {
     const r = 46 + kick * 22, d = new Path2D();
     d.arc(x, y, r, 0, TAU);
