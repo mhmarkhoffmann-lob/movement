@@ -25,6 +25,7 @@ Zum Beenden das Terminalfenster schließen.
 | Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenkt der gehobene Arm die rollende Kugel nach links und rechts | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
+| Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf die Blitzkugel hauen gibt Turbo | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 
 Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
@@ -34,6 +35,7 @@ Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Cha
 - **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
 - **Monster-Boxen:** Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt König Wummbo, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
+- **Blitzgleiter:** Jedes geschaffte Tor füllt den Balken. Ist er voll, kommt links oder rechts die Blitzkugel. Nur wer sie mit der Hand trifft, bekommt Turbo. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
 
 Die Kraft beider Endgegner richtet sich danach, wie gut die Kinder vorher getroffen haben.
 
@@ -51,6 +53,7 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 |---|---|---|---|
 | Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
 | Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
+| Blitzgleiter | 500 / 1250 / 2250 | Tore öffnen später und folgen dichter, ab Level 2 Slalom, ab Level 3 schwebt die Blitzkugel | nichts extra, die Runde dauert immer 90 Sekunden |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
 
@@ -58,7 +61,7 @@ Die Punktzahlen stehen in `src/levels.js`.
 
 ### Leben und neuer Versuch
 
-Beim Laufen und Boxen gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen und Gleiten gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
 Am Ende jedes Spiels startet „Level nochmal“ im erreichten Level, „Von vorn“ in Level 1. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
@@ -68,7 +71,7 @@ Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände g
 
 ## Tasten
 
-`1` bis `4` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `6` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
 Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`.
 

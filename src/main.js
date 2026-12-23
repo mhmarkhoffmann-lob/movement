@@ -11,9 +11,10 @@ import { WORLDS } from './games/worlds.js';
 import BowlingGame from './games/bowling.js';
 import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
+import GlideGame from './games/glide.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
@@ -88,7 +89,7 @@ class App {
   apply() {
     if (this.stage && this.fancy !== this.set.fancy) { this.fancy = this.set.fancy; this.stage.set(this.fancy ? 2 : 0); this.scale = 1; if (this.w) this.resize(); }
     this.tracker.setEasy(this.easy); this.sound.music = this.set.music; this.sound.voice = this.set.voice;
-    store.set('settings', this.set);
+    store.set('settings', this.set); $('#delay').textContent = this.set.delay == null ? '' : `Blitzgleiter hat ${this.set.delay.toFixed(2).replace('.', ',')} s Verzögerung gemessen und gleicht sie aus.`;
     document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === +this.set[g.dataset.key])));
     document.querySelectorAll('[type=checkbox][data-key]').forEach((c) => { c.checked = this.set[c.dataset.key]; });
     [0, 1].forEach((i) => { const n = $('#n' + i); if (document.activeElement !== n) n.value = this.set.names[i]; n.placeholder = HEROES[i].name; });
@@ -104,7 +105,7 @@ class App {
     const dlg = $('#settings');
     $('#gear').onclick = () => this.openSettings();
     dlg.addEventListener('close', () => { $('#preview').srcObject = null; this.apply(); if (this.state === 'menu') this.showMenu(); });
-    document.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { this.set[b.parentNode.dataset.key] = +b.value; this.apply(); }; });
+    document.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { this.set[b.parentNode.dataset.key] = +b.value; if (b.parentNode.dataset.key === 'wireless') this.set.delay = null; this.apply(); }; });
     document.querySelectorAll('[type=checkbox][data-key]').forEach((c) => { c.onchange = () => { this.set[c.dataset.key] = c.checked; this.apply(); }; });
     [0, 1].forEach((i) => { $('#n' + i).oninput = (e) => { this.set.names[i] = e.target.value.trim(); store.set('settings', this.set); }; });
     $('#cam').onchange = async (e) => { try { await this.tracker.openCamera(e.target.value); this.set.cam = e.target.value; store.set('settings', this.set); } catch (x) { console.warn(x); } this.fillCameras(); };
@@ -253,7 +254,7 @@ class App {
     this.tracker.players.forEach((p, i) => ['l', 'r'].forEach((s, h) => {
       const c = this.ui.cur[i * 2 + h], r = p.hand[s].rel, on = i < this.count && p.present && !this.tracker.keyboard && r.y < (c.hidden ? -0.05 : 0.15) + (this.state === 'result' ? 0.2 : 0);
       c.hidden = !on; if (!on) return;
-      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, low = this.state === 'result', y = clamp((low ? 0.86 : 0.6) + r.y * (low ? 0.5 : 0.4), 0.06, 0.95) * this.h; // am Ende liegen die Felder unten
+      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * (this.state === 'menu' ? 0.3 : 0.24), 0.03, 0.97) * this.w, low = this.state === 'result', y = clamp((low ? 0.86 : 0.6) + r.y * (low ? 0.5 : 0.4), 0.06, 0.95) * this.h; // am Ende liegen die Felder unten
       c.x = damp(c.x ?? x, x, 16, dt); c.y = damp(c.y ?? y, y, 16, dt); c.style.transform = `translate(${c.x}px,${c.y}px)`;
       const hit = boxes.find(([, b]) => c.x > b.left && c.x < b.right && c.y > b.top && c.y < b.bottom)?.[0]; c.style.setProperty('--k', 0);
       if (hit) { seen.add(hit); c.on = hit; } else c.on = null;

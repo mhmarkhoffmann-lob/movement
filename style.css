@@ -45,6 +45,8 @@ legend { padding: 0 0 .4em; }
 /* Menü */
 #posters { position: fixed; left: 0; right: 0; top: 4vh; height: 53vh; display: flex; justify-content: center; gap: 3.2vw; }
 #posters[data-n='4'] { height: 47vh; gap: 2vw; } #posters[data-n='4'] h3 { font-size: calc(var(--u) * 2.45); }
+#posters[data-n='5'] { height: calc(var(--u) * 21); top: 6vh; gap: 1.3vw; } #posters[data-n='5'] h3 { font-size: calc(var(--u) * 2.15); } #posters[data-n='5'] small { font-size: calc(var(--u) * 1.15); }
+#delay { display: block; margin-top: .4em; opacity: .75; }
 #posters[data-n='6'] { height: calc(var(--u) * 19); top: 7vh; gap: calc(var(--u) * 1); } #posters[data-n='6'] h3 { font-size: calc(var(--u) * 1.75); } #posters[data-n='6'] .poster { border-width: calc(var(--u) * .4); } #posters[data-n='6'] ~ #hint { font-size: calc(var(--u) * 2.6); }
 #posters[data-n='6'] small { font-size: calc(var(--u) * 1.05); }
 .poster { position: relative; height: 100%; aspect-ratio: .82; border-radius: calc(var(--u) * 1.6); overflow: hidden; background: var(--ink); border: calc(var(--u) * .55) solid #fff; box-shadow: 0 calc(var(--u) * .8) 0 rgb(28 20 48 / .4), 0 calc(var(--u) * 1.6) calc(var(--u) * 3) rgb(28 20 48 / .4); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s; animation: deal .55s backwards cubic-bezier(.3, 1.5, .5, 1); padding: 0; color: #fff; }
@@ -157,3 +159,9 @@ body:has(#posters[data-n='6']) #back { top: calc(7vh + var(--u) * 22); }
 
 /* Teilen sich beide ein Bild, leuchtet nur die eigene Seite am Rand */
 body.two:not(.split) .half[data-i='0'] .edge { -webkit-mask: linear-gradient(90deg, #000 45%, transparent); mask: linear-gradient(90deg, #000 45%, transparent); } body.two:not(.split) .half[data-i='1'] .edge { -webkit-mask: linear-gradient(270deg, #000 45%, transparent); mask: linear-gradient(270deg, #000 45%, transparent); }
+
+/* Blitzgleiter: Die Mitte gehört den Toren, Texte stehen darunter */
+[data-game=glide] .pop { top: 80%; font-size: calc(var(--u) * 3.8); } [data-game=glide] .pop.peng, [data-game=glide] .half .pop.peng, [data-game=glide] .half .pop.peng.up { top: 66%; font-size: calc(var(--u) * 6.4); }
+[data-game=glide] .up ~ .pop { top: 88%; } [data-game=glide] .combo { top: 40%; }
+[data-game=glide] .cue { top: 12.5%; display: flex; align-items: center; justify-content: center; gap: .3em; font-size: calc(var(--u) * 4.4); } [data-game=glide] .cue svg { height: 1.9em; } [data-game=glide] .two .cue, [data-game=glide].two .cue { font-size: calc(var(--u) * 3.4); }
+[data-game=glide].two .cue { top: 25.5%; } [data-game=glide].two .pop { top: 77%; } [data-game=glide].two .half .pop.peng, [data-game=glide].two .half .pop.peng.up { top: 61%; } [data-game=glide].two .up ~ .pop { top: 77.5%; }

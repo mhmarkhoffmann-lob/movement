@@ -1,12 +1,12 @@
 // Level: Wer genug Punkte sammelt, steigt auf. Jedes Level braucht mehr Punkte als das davor, nach oben ist es offen.
 // first: Punkte bis Level 2, more: so viel mehr kostet jeder weitere Aufstieg.
-const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling: [20, 12] };
+const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling: [20, 12], glide: [500, 250] };
 
 // So viele Punkte braucht man insgesamt für Level n
 export function pointsFor(id, n) { const [first, more] = STEPS[id], k = n - 1; return k * first + more * k * (k - 1) / 2; }
 
 // Leben gibt es nur, wo etwas weh tut. Möwenjagd und Bowling enden durch Zeit und Runden.
-const HEARTS = ['run', 'boxing'];
+const HEARTS = ['run', 'boxing', 'glide'];
 
 export class Level {
   // app.start: Ein neuer Versuch beginnt im erreichten Level, mit den Punkten vom Anfang dieses Levels
