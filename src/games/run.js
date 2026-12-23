@@ -1,23 +1,12 @@
-// Sternenlauf: auf der Stelle laufen, hüpfen, ducken, zur Seite springen. Zu zweit als Rennen.
+// Abenteuerlauf: auf der Stelle laufen, hüpfen, ducken, zur Seite springen. Zu zweit als Rennen.
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero } from '../characters.js';
+import { CHASERS, LAND, SETS, WORLDS } from './worlds.js';
 
 const LENGTH = 720, BIOME = 240, LANE = 2.1, CHUNK = 60, AHEAD = 130;
-// Landschaften. Jede ist ein Baustein, aus dem sich Welten zusammensetzen lassen.
-const LAND = {
-  meadow: { name: 'Zuckerwiese', grass: ['#8fd94f', '#7ecb45'], path: ['#ff9ec4', '#ffb4d2', '#ff8ab8', '#ffc4db'], gap: '#e86f9f', tuft: '#5cb531', dots: ['#ffffff', '#ffd23d', '#ff6fa8', '#b58bff'], edge: '#fff3fa', fog: '#cdeee6', sky: '#dff6ff', groundLight: '#7cc152', sun: '#fff0cf', power: 2.7, amb: 1.5 , back: 'day', set: 'meadow', snow: false },
-  cave: { name: 'Kristallhöhle', grass: ['#3a2478', '#33206c'], path: ['#7a62ea', '#8f79f5', '#6750d2', '#a48fff'], gap: '#3c2796', tuft: '#46e6ff', dots: ['#ff70e0', '#46e6ff', '#b8a6ff'], edge: '#46e6ff', fog: '#2a1b63', sky: '#9c8bff', groundLight: '#4a2ea0', sun: '#bfe4ff', power: 2.0, amb: 2.5 , back: 'cave', set: 'cave', snow: false },
-  snow: { name: 'Schneeberg', grass: ['#f3f9ff', '#e4f0fd'], path: ['#8ccdf2', '#a9dcf8', '#78c0ec', '#c3e8fb'], gap: '#5aa5da', tuft: '#c6e2f7', dots: ['#ffffff', '#cfe8fb', '#ff6b6b'], edge: '#ffffff', fog: '#d5eafc', sky: '#ffffff', groundLight: '#b9d9f5', sun: '#fff4e0', power: 2.3, amb: 1.5 , back: 'snow', set: 'snow', snow: true },
-  glacier: { name: 'Gletschertal', grass: ['#f3f9ff', '#e4f0fd'], path: ['#8ccdf2', '#a9dcf8', '#78c0ec', '#c3e8fb'], gap: '#5aa5da', tuft: '#c6e2f7', dots: ['#ffffff', '#cfe8fb', '#9adcff'], edge: '#ffffff', fog: '#d5eafc', sky: '#ffffff', groundLight: '#b9d9f5', sun: '#fff4e0', power: 2.3, amb: 1.5, back: 'snow', set: 'ice', snow: true },
-  icecave: { name: 'Eishöhle', grass: ['#2c5a9c', '#264f8c'], path: ['#5fd0f0', '#7fdcf5', '#48bfe4', '#a5ecfb'], gap: '#1f6fae', tuft: '#a5f3ff', dots: ['#ffffff', '#7df0ff', '#c9a6ff'], edge: '#c9f7ff', fog: '#2a3f86', sky: '#9fd8ff', groundLight: '#3a6bb0', sun: '#d8f4ff', power: 2, amb: 2.3, back: 'cave', set: 'ice', snow: false },
-  polar: { name: 'Nordlicht', grass: ['#a9bff0', '#9db3e8'], path: ['#6f86e0', '#8398ea', '#5f74d2', '#9db0f5'], gap: '#3e4fae', tuft: '#dbe6ff', dots: ['#ffd86b', '#ffffff', '#7dffc4'], edge: '#e6eeff', fog: '#27407e', sky: '#b9c8ff', groundLight: '#5a72b8', sun: '#ffe6c4', power: 2.1, amb: 1.8, back: 'aurora', set: 'ice', snow: true },
-};
-// Eine Welt: drei Landschaften, zwei Figuren und auf Wunsch eine Lawine. Neue Welten kommen einfach hier dazu.
-export const WORLDS = {
-  stars: { title: 'Sternenlauf', lands: ['meadow', 'cave', 'snow'], cast: ['fox', 'dragon'], avalanche: false },
-  ice: { title: 'Eiszeit-Flucht', lands: ['glacier', 'icecave', 'polar'], cast: ['mammoth', 'sabre'], avalanche: true },
-};
-const CHASE = [[196, 262], [426, 492], [628, 694]]; // Streckenteile, in denen die Lawine kommt
+const CHASE = [[196, 262], [426, 492], [628, 694]]; // Streckenteile, in denen der Verfolger kommt
+
+const SKY_DOWN = { volcano: 44, lab: 26, space: 28, jungle: 8 }; // So weit rutscht das Himmelsbild nach unten, damit sein Horizont zur Strecke passt
 
 let geo, landGeo = {}; // Bauteile werden einmal erzeugt und von beiden Bildschirmhälften genutzt
 function parts() {
@@ -53,7 +42,6 @@ function parts() {
   };
   const coin = fuse([part(G.star, '#ffcf1a', [0, 0, 0], [0, 0, 0], 0.4)]);
   const turbo = fuse([part(G.star, '#ff3d9a', [0, 0, 0], [0, 0, 0], 0.62), part(G.star, '#ffffff', [0, 0, 0.02], [0, 0, 0], [0.34, 0.34, 0.75])]);
-  const flake = part(G.lowBall, '#ffffff', [0, 0, 0], [0, 0, 0], 0.06);
   geo = {
     ground,
     props: {
@@ -67,11 +55,18 @@ function parts() {
     block: { meadow: block('#ff7a3d', '#ffd23d', '#a83212'), cave: block('#e14fd0', '#46e6ff', '#5c1470'), snow: block('#58b8f5', '#ffffff', '#1d4f8f'), ice: block('#6fd3f7', '#ffffff', '#1d4f8f') },
     gate: { meadow: gate('#ff8ac0', '#ffd23d'), cave: gate('#5b3fd0', '#46e6ff'), snow: gate('#ffffff', '#7cc8f5'), ice: gate('#fff3dc', '#7cc8f5') },
     finish: fuse([part(G.cyl, '#ff3d6e', [-6, 4.3, 0], [0, 0, 0], [0.4, 8.6, 0.4]), part(G.cyl, '#ff3d6e', [6, 4.3, 0], [0, 0, 0], [0.4, 8.6, 0.4]), ...check, part(G.star, '#ffd21f', [0, 9.6, 0], [0, 0, 0], 1.1)]),
-    coin, turbo, flake,
+    coin, turbo,
   };
   const keep = (g) => { if (g.isBufferGeometry) g.userData.keep = true; else if (typeof g === 'object') Object.values(g).forEach(keep); };
   keep(geo);
   return geo;
+}
+// Bauteile einer Umgebung, erst gebaut, wenn eine Welt sie braucht
+function kitOf(set) {
+  const g = parts(); if (g.props[set]) return;
+  const k = SETS[set]();
+  for (const n of ['props', 'log', 'arch', 'block', 'gate']) { g[n][set] = k[n]; [k[n]].flat().forEach((q) => { q.userData.keep = true; }); }
+  (g.style ||= {})[set] = k;
 }
 function groundOf(name) { const g = (landGeo[name] ||= parts().ground(name)); g.userData.keep = true; return g; }
 
@@ -108,26 +103,30 @@ export function course(seed, easy, avalanche = false) {
   return list.sort((a, b) => a.z - b.z);
 }
 
-// Schneewalze, die den Kindern nachrollt. In der Zeit schaut die Kamera nach hinten.
-class Avalanche {
-  constructor(scene) {
-    this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.balls = [];
-    const r = rng(12), geo = [['#ffffff', '#dff1ff'], ['#eaf6ff', '#bfe2fb'], ['#ffffff', '#cfe8fb']].map(([a, b]) => fuse([part(new THREE.IcosahedronGeometry(1, 2), a, [0, 0, 0]), ...Array.from({ length: 7 }, (_, k) => part(G.lowBall, k % 2 ? b : a, [Math.cos(k * 2.4) * 0.75, 0.9 - k * 0.3, Math.sin(k * 2.4) * 0.75], [0, 0, 0], 0.42))]));
-    for (let i = 0; i < 46; i++) { const row = i % 4, x = (r() - 0.5) * 30, s = 1.1 + r() * 1.5, m = new THREE.Mesh(geo[i % 3], clay); m.position.set(x, row * 1.9 + s * 0.6 - Math.abs(x) * 0.06, row * 1.7 + r()); m.scale.setScalar(s); m.castShadow = row < 2; m.userData = { y: m.position.y, v: 2 + r() * 3, p: r() * 6 }; this.g.add(m); this.balls.push(m); }
+// Was den Kindern nachrollt: Lawine, Lava, Schaum, Asteroiden oder Rollsteine. In der Zeit schaut die Kamera nach hinten.
+class Chaser {
+  constructor(scene, info) {
+    const look = CHASERS[info.look], geo = look.geo(), r = rng(12), rows = look.rows || 4, [lo, hi] = look.size;
+    this.info = info; this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.balls = [];
+    for (let i = 0; i < look.n; i++) {
+      const row = i % rows, big = rows < 4, x = big ? ((i / look.n) * 2 - 1) * 15 + (r() - 0.5) : (r() - 0.5) * 30, s = lo + r() * (hi - lo), m = new THREE.Mesh(geo[i % 3], look.shiny ? shiny : clay);
+      m.position.set(x, big ? s * 0.95 + row * 2.6 : row * 1.9 + s * 0.6 - Math.abs(x) * 0.06 + (look.air || 0) * r(), row * 1.7 + r()); m.scale.setScalar(s); m.castShadow = row < 2;
+      m.userData = { y: m.position.y, v: big ? 3.2 : 2 + r() * 3, p: r() * 6, hop: big ? 0.18 : 0.35 }; this.g.add(m); this.balls.push(m);
+    }
     this.gap = 0; this.on = false; this.next = 0; this.view = 0;
   }
 }
 
 class Track {
   constructor(app, i, list, seed, world) {
-    const g = parts();
+    world.lands.forEach((n) => kitOf(LAND[n].set)); const g = parts();
     const lands = (this.lands = world.lands.map((n) => LAND[n])); this.world = world;
     this.app = app; this.i = i; this.motion = app.tracker.players[i];
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.lands[0].fog);
     this.scene.fog = new THREE.Fog(this.lands[0].fog, 45, AHEAD);
     this.light = sun(this.scene);
-    this.skies = lands.map((l) => l.back).map((n, i) => { const m = backdrop(this.scene, `assets/sky-${n}.jpg`, { radius: 200, height: 172, y: 58, arc: Math.PI * 1.25 }); m.material.transparent = true; m.material.opacity = i ? 0 : 1; return m; });
+    this.skies = lands.map((l, i) => { const m = backdrop(this.scene, `assets/sky-${l.back}.jpg`, { radius: 200, height: 186, y: 65 - (SKY_DOWN[l.back] || 0), arc: Math.PI * 1.25 }); m.material.transparent = true; m.material.opacity = i ? 0 : 1; if (l.tint) m.material.color.set(l.tint); m.userData.y = m.position.y; return m; });
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 420);
     this.hero = new Hero(i, world.cast[i]); this.hero.root.rotation.y = Math.PI; this.scene.add(this.hero.root);
     this.fx = new Confetti(this.scene);
@@ -145,17 +144,18 @@ class Track {
     for (let z = -10; z < LENGTH + 150; z += 4.2) for (const s of [-1, 1]) {
       const b = clamp(Math.floor(z / BIOME), 0, 2), far = r();
       const k = far > 0.75 ? 5 : Math.floor(r() * 5);
-      const kind = lands[b].set, m = new THREE.Mesh(g.props[kind][k], (kind === 'cave' && k < 3) || (kind === 'ice' && (k === 1 || k === 4)) ? shiny : clay);
+      const kind = lands[b].set, m = new THREE.Mesh(g.props[kind][k], (kind === 'cave' && k < 3) || (kind === 'ice' && (k === 1 || k === 4)) || g.style?.[kind]?.shiny.includes(k) ? shiny : clay), style = g.style?.[kind];
+      if (style?.turn?.includes(k)) m.userData.turn = (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5); if (style?.float.includes(k)) m.userData.float = r() * 6;
       m.position.set(s * (k === 5 ? 17 + r() * 16 : 6 + r() * r() * 17), k === 5 ? -0.8 : 0, -z - r() * 4);
-      m.rotation.y = k === 2 || k === 3 ? (r() - 0.5) * 0.7 : r() * 6; m.scale.setScalar(0.75 + r() * 0.6); m.castShadow = k !== 5 && Math.abs(m.position.x) < 12;
+      m.rotation.y = k === 2 || k === 3 || (style && k === 4) ? (r() - 0.5) * 0.7 : r() * 6; if (style && k === 5) m.rotation.y = 0; m.scale.setScalar(0.75 + r() * 0.6); if (m.userData.turn) m.position.y = 1.1; m.userData.y = m.position.y; m.castShadow = k !== 5 && Math.abs(m.position.x) < 12;
       this.scene.add(m); this.props.push(m);
     }
     [1, 2].forEach((b) => { const m = new THREE.Mesh(g.gate[lands[b].set], clay); m.position.z = -b * BIOME; m.castShadow = true; this.scene.add(m); this.props.push(m); });
     const f = new THREE.Mesh(g.finish, clay); f.position.z = -LENGTH; f.castShadow = true; this.scene.add(f); this.props.push(f);
-    this.snow = new THREE.InstancedMesh(g.flake, glow, 160); this.snow.frustumCulled = false; this.snow.visible = false; this.scene.add(this.snow);
+    this.snow = new THREE.InstancedMesh(part(G.lowBall, world.air.color, [0, 0, 0], [0, 0, 0], world.air.size), glow, 160); this.snow.frustumCulled = false; this.snow.visible = false; this.scene.add(this.snow);
     this.flakes = Array.from({ length: 160 }, () => [Math.random() * 30 - 15, Math.random() * 12, Math.random() * 34, 1 + Math.random() * 1.5]);
 
-    if (world.avalanche) this.avalanche = new Avalanche(this.scene);
+    if (world.chase) this.chaser = new Chaser(this.scene, world.chase);
     this.dist = 0; this.speed = 0; this.x = 0; this.y = 0; this.air = -1; this.stun = 0; this.turbo = 0; this.coins = 0; this.hits = 0; this.steps = 0;
     this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
   }
@@ -223,7 +223,7 @@ class Track {
       else if (!next.free.includes(m.lane)) cue = next.free.length === 2 ? 'both' : next.free[0] < 0 ? 'left' : 'right';
       if (cue && !next.said) { next.said = true; if (!(this.app.count === 2 && this.i === 1 && other && Math.abs(other.dist - this.dist) < 25)) S.say({ jump: 'Hüpf!', duck: 'Ducken!', left: 'Nach links!', right: 'Nach rechts!', both: 'Zur Seite!' }[cue]); }
     } else if (playing && !this.finished && m.present && m.effort < 0.12 && this.dist > 3) cue = 'run';
-    if (this.avalanche?.on) cue = 'fast';
+    if (this.chaser?.on) cue = 'fast';
     if (playing && !m.present) cue = 'lost';
     a.ui.cue(this.i, cue);
 
@@ -232,23 +232,23 @@ class Track {
   }
 
   chase(dt, t, playing, easy) {
-    const v = this.avalanche; if (!v) return;
+    const v = this.chaser; if (!v) return; const I = v.info;
     const S = this.app.sound, zone = CHASE[v.next];
-    if (!v.on && zone && this.dist > zone[0] && playing && !this.finished) { v.on = true; v.gap = 15; v.g.visible = true; S.play('rumble'); S.play('growl'); S.say('Lawine! Lauf schneller!'); this.app.ui.pop(this.i, 'Lawine!', '#ffffff'); v.boom = t; }
+    if (!v.on && zone && this.dist > zone[0] && playing && !this.finished) { v.on = true; v.gap = 15; v.g.visible = true; S.play('rumble'); S.play('growl'); S.say(I.say); this.app.ui.pop(this.i, I.name, '#ffffff'); v.boom = t; }
     if (v.on) {
-      // Die Lawine rollt gleichmäßig. Nur schnelle Beine halten Abstand.
+      // Der Verfolger rollt gleichmäßig. Nur schnelle Beine halten Abstand.
       v.gap = Math.min(20, v.gap + (this.speed - (easy ? 7.6 : 9.6)) * dt); this.shake = Math.max(this.shake, 0.12);
       if (t - v.boom > 1.4) { v.boom = t; S.play('rumble'); }
-      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, 'Eingeschneit!', '#ffffff'); this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, ['#ffffff', '#dff1ff', '#bfe2fb'], 9, 2.2); }
+      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
       if (v.hit || this.dist > zone[1]) { if (!v.hit) { this.points += 200; S.play('win'); this.app.ui.pop(this.i, 'Entkommen! +200', '#7dffb0'); } v.on = v.hit = false; v.next++; v.leave = 0.9; }
     }
     if (!v.on && v.g.visible) { v.leave -= dt; v.gap += 9 * dt; if (v.leave < 0) v.g.visible = false; }
-    if (v.g.visible) { v.g.position.z = -this.dist + v.gap; for (const m of v.balls) { m.rotation.x -= dt * m.userData.v; m.position.y = m.userData.y + Math.sin(t * m.userData.v * 1.6 + m.userData.p) * 0.35; } if (Math.random() < 0.7) this.fx.burst((Math.random() - 0.5) * 16, 0.6, -this.dist + v.gap - 1.5, 3, ['#ffffff', '#dff1ff'], 4, 1.8); }
+    if (v.g.visible) { v.g.position.z = -this.dist + v.gap; for (const m of v.balls) { m.rotation.x -= dt * m.userData.v; m.position.y = m.userData.y + Math.sin(t * m.userData.v * 1.6 + m.userData.p) * m.userData.hop; } if (Math.random() < 0.7) this.fx.burst((Math.random() - 0.5) * 16, 0.6, -this.dist + v.gap - 1.5, 3, I.dust, 4, 1.8); }
     v.view = damp(v.view, v.on ? 1 : 0, 4.5, dt);
   }
 
   animate(dt, t, duck) {
-    const h = this.hero, z = -this.dist, back = this.avalanche?.view || 0;
+    const h = this.hero, z = -this.dist, back = this.chaser?.view || 0;
     h.root.position.set(this.x, this.y, z);
     h.root.rotation.z = damp(h.root.rotation.z, clamp((this.x - this.motion.lane * LANE) * 0.12, -0.3, 0.3), 10, dt);
     h.root.rotation.y = damp(h.root.rotation.y, this.finished && this.speed < 2.5 ? 0.25 : Math.PI, 5, dt);
@@ -258,18 +258,21 @@ class Track {
     if (this.turbo > 0 && Math.random() < 0.6) this.fx.burst(this.x, 0.5, z + 0.8, 2, ['#ff3d9a', '#ffd21f', '#46e6ff'], 3, 1);
 
     for (const o of this.items) if (o.m.visible) { if (o.type === 'coin' || o.type === 'turbo') o.m.rotation.y = t * 3 + o.z * 0.3; else if (o.type === 'side') o.m.children.forEach((k, i) => { k.scale.y = 1 + Math.sin(t * 5 + i) * 0.05; }); }
-    for (const p of this.props) p.visible = p.position.z < z + (back > 0.02 ? 75 : 14) && p.position.z > z - AHEAD - 20;
+    for (const p of this.props) {
+      p.visible = p.position.z < z + (back > 0.02 ? 75 : 14) && p.position.z > z - AHEAD - 20; if (!p.visible) continue;
+      if (p.userData.turn) p.rotation.z = t * p.userData.turn; else if (p.userData.float !== undefined) p.position.y = p.userData.y + Math.sin(t * 1.2 + p.userData.float) * 0.35;
+    }
     for (const c of this.chunks) c.visible = c.position.z > z - AHEAD - 5 && c.position.z - CHUNK < z + (back > 0.02 ? 90 : 16);
 
     const f = clamp(this.dist / BIOME, 0, 2), b = Math.min(2, Math.floor(f + 0.06)), B = this.lands[b], k = 1 - Math.exp(-2.4 * dt), C = this.tc ||= new THREE.Color();
     this.scene.fog.color.lerp(C.set(B.fog), k); this.scene.background.copy(this.scene.fog.color);
     this.light.hemi.color.lerp(C.set(B.sky), k); this.light.hemi.groundColor.lerp(C.set(B.groundLight), k); this.light.hemi.intensity = mix(this.light.hemi.intensity, B.amb, k);
     this.light.d.color.lerp(C.set(B.sun), k); this.light.d.intensity = mix(this.light.d.intensity, B.power, k);
-    this.skies.forEach((m, i) => { m.material.opacity = damp(m.material.opacity, i === b ? 1 : 0, 2.4, dt); m.position.z = z; m.rotation.y = back * Math.PI; });
+    this.skies.forEach((m, i) => { m.material.opacity = damp(m.material.opacity, i === b ? 1 : 0, 2.4, dt); m.position.z = z; m.rotation.y = back * Math.PI; m.position.y = m.userData.y + back * 24; });
     this.light.follow(this.x * 0.4, z - 5);
 
-    this.snow.visible = B.snow;
-    if (B.snow) { const M = this.tm ||= new THREE.Matrix4(); this.flakes.forEach((q, i) => { const y = (((q[1] - t * q[3]) % 12) + 12) % 12, zz = ((q[2] - this.dist) % 34 + 34) % 34; M.makeTranslation(q[0] + Math.sin(t + i), y, z + 5 - (34 - zz)); this.snow.setMatrixAt(i, M); }); this.snow.instanceMatrix.needsUpdate = true; }
+    this.snow.visible = !!B.air;
+    if (B.air) { const M = this.tm ||= new THREE.Matrix4(); this.flakes.forEach((q, i) => { const y = (((q[1] - t * q[3] * this.world.air.v) % 12) + 12) % 12, zz = ((q[2] - this.dist) % 34 + 34) % 34; const fz = z + 5 - (34 - zz), near = Math.abs(fz - this.cam.position.z) < 4 ? 0 : 1; M.makeScale(near, near, near).setPosition(q[0] + Math.sin(t + i), y, fz); this.snow.setMatrixAt(i, M); }); this.snow.instanceMatrix.needsUpdate = true; }
 
     this.shake = Math.max(0, this.shake - dt);
     const s = this.shake * 0.5, wide = this.cam.aspect > 1.2, fast = clamp(this.speed / 16, 0, 1);
@@ -294,11 +297,11 @@ class Track {
 
 export default class RunGame {
   static id = 'run'; static title = 'Abenteuerlauf'; static song = 'run';
-  static how = [['run', 'Lauf auf der Stelle'], ['jump', 'Hüpf über Stämme'], ['duck', 'Duck dich unter Tore'], ['side', 'Schritt zur Seite']];
-  static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title }));
+  static how = [['run', 'Lauf auf der Stelle'], ['jump', 'Hüpf drüber'], ['duck', 'Duck dich drunter'], ['side', 'Schritt zur Seite']];
+  static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title, img: w.img || id }));
   constructor(app, variant = 'stars') {
     const world = WORLDS[variant];
-    this.app = app; const seed = Math.floor(Math.random() * 1e6), list = course(seed, app.easy, world.avalanche);
+    this.song = world.song; this.app = app; const seed = Math.floor(Math.random() * 1e6), list = course(seed, app.easy, !!world.chase);
     this.tracks = Array.from({ length: app.count }, (_, i) => new Track(app, i, list, seed, world));
     this.views = this.tracks; this.t = 0; this.time = 0; this.over = false;
   }

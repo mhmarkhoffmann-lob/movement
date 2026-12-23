@@ -4,7 +4,8 @@ import { Tracker } from './tracker.js';
 import { framing } from './motion.js';
 import { Sound } from './audio.js';
 import { UI, ICON } from './ui.js';
-import RunGame, { WORLDS } from './games/run.js';
+import RunGame from './games/run.js';
+import { WORLDS } from './games/worlds.js';
 import BowlingGame from './games/bowling.js';
 import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
@@ -52,7 +53,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.set = { easy: 1, wireless: 1, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.set = { easy: 1, wireless: 1, autofire: 0, music: true, voice: true, names: ['', ''], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true);
@@ -99,7 +100,7 @@ class App {
       if (e.code === 'KeyF') this.fullscreen();
       if (e.code === 'KeyM') { this.set.music = !this.set.music; this.apply(); }
       if (e.code === 'Escape' && this.state !== 'start') this.showMenu();
-      if (this.state === 'menu' && /^Digit[1-4]$/.test(e.code)) $('#posters').children[+e.code.at(-1) - 1]?.click();
+      if (this.state === 'menu' && /^Digit[1-9]$/.test(e.code)) $('#posters').children[+e.code.at(-1) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><button class="big" id="againB">Nochmal!</button>';
     $('#menuB').onclick = $('#menuB').pick = () => this.showMenu(); $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
@@ -160,7 +161,7 @@ class App {
     box.replaceChildren(...list.map((p) => {
       const b = document.createElement('button'), best = p.score && store.get('scores.' + p.score, [])[0]; b.className = 'poster';
       b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt=""><h3>${p.title}</h3><small></small>`;
-      b.querySelector('small').textContent = p.note ?? (!p.score ? 'Zwei Welten' : best ? `Rekord: ${best.name}, ${best.value}` : 'Noch kein Rekord');
+      b.querySelector('small').textContent = p.note ?? (!p.score ? 'Sechs Welten' : best ? `Rekord: ${best.name}, ${best.value}` : 'Noch kein Rekord');
       b.onclick = () => p.pick(); b.pick = p.pick; return b;
     }));
   }
@@ -168,7 +169,7 @@ class App {
   async choose(K, variant, n, by) {
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = 'Welche Welt?'; $('#back').hidden = false;
-      this.posters(K.variants.map((v) => ({ img: v.id === 'stars' ? 'run' : v.id, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
+      this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
     }
     if (!n) {
@@ -181,7 +182,7 @@ class App {
     this.round = n; if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
-    this.sound.song(K.song); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
+    this.sound.song(this.game.song || K.song); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
     $('#ready h2').textContent = K.variants?.find((v) => v.id === variant).title || K.title; $('#how').innerHTML = K.how.map(([i, t]) => `<li>${ICON[i]}${t}</li>`).join(''); $('#how').hidden = false; $('#count').textContent = '';
     this.busy = false;
   }
@@ -218,7 +219,7 @@ class App {
     this.tracker.players.forEach((p, i) => ['l', 'r'].forEach((s, h) => {
       const c = this.ui.cur[i * 2 + h], r = p.hand[s].rel, on = i < this.count && p.present && !this.tracker.keyboard && r.y < (c.hidden ? -0.05 : 0.15);
       c.hidden = !on; if (!on) return;
-      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.17, 0.03, 0.97) * this.w, y = clamp(0.6 + r.y * 0.4, 0.06, 0.95) * this.h;
+      const x = clamp((p.camX - 0.5) / 0.62 + 0.5 + r.x * 0.24, 0.03, 0.97) * this.w, y = clamp(0.6 + r.y * 0.4, 0.06, 0.95) * this.h;
       c.x = damp(c.x ?? x, x, 16, dt); c.y = damp(c.y ?? y, y, 16, dt); c.style.transform = `translate(${c.x}px,${c.y}px)`;
       const hit = boxes.find(([, b]) => c.x > b.left && c.x < b.right && c.y > b.top && c.y < b.bottom)?.[0]; c.style.setProperty('--k', 0);
       if (hit) { seen.add(hit); c.on = hit; } else c.on = null;

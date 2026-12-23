@@ -214,12 +214,23 @@ export class Motion {
         const out = (ext - ext0) / dt > 0.5 || (last[2] - v[2]) / dt > 1.2;
         if (h.speed < 1.8 * k) h.punchReady = true;
         // Schnell, aber nicht von der Schulter weg: Das ist ein Schwenk, kein Schlag. Er zählt bis zur nächsten Ruhe nicht.
-        h.swing = h.speed > 3 * k && straight < 0.3 ? (h.swing || 0) + dt : 0;
+        h.swing = h.speed > 3 * k && Math.abs(h.push) < 0.3 * h.speed ? (h.swing || 0) + dt : 0;
         if (h.swing > 0.08) h.punchReady = false;
         if (h.punchReady && out && straight > 0.4 && rel < -0.25 && h.speed > 3.4 * k && t - h.lastPunch > 0.24) {
           h.punchReady = false; h.lastPunch = t;
           this.emit('punch', { hand: s, power: clamp((h.speed - 2) / 6, 0.2, 1) });
         }
+        // Schläge genau auf die Kamera zu sieht sie nur schwach. Darum zählt auch ein kleinerer Ruck, gemessen daran,
+        // wie schnell dieses Kind zuletzt geschlagen hat. Gemeldet wird er am schnellsten Punkt, höchstens einmal je Schlag.
+        h.best = Math.max(h.speed, (h.best || 0) * Math.exp(-dt / 5));
+        const jerk = clamp(h.best * 0.45, 1.2 * k, 2 * k);
+        if (h.speed < jerk * 0.6) h.jerkReady = true;
+        if (h.jerkReady && h.speed > jerk && h.speed < (h.speed0 || 0) * 1.02 && h.push > -0.2 * h.speed && rel < -0.2 && t - h.lastPunch > 0.4) {
+          h.jerkReady = false; h.lastPunch = t;
+          this.emit('punch', { hand: s, power: 0.3, soft: true, straight });
+        }
+        h.speed0 = h.speed;
+        h.reach = (h.reach ?? ext) + (ext - (h.reach ?? ext)) * ease(dt, 0.12); // wie weit der Arm gestreckt ist
       }
     }
   }

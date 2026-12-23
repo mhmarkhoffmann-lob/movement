@@ -1,4 +1,5 @@
 import { THREE, G, part, mesh, clamp, damp } from './kit.js';
+import { BODY, HEAD, LOOKS, TAIL } from './cast.js';
 
 export const HEROES = [
   { name: 'Fuchs', color: '#ff7a1f', light: '#ffeed2', dark: '#7a2c0a', accent: '#ffc21f' },
@@ -10,6 +11,7 @@ export const CAST = {
   dragon: { name: 'Drache', color: '#1fc8a4', light: '#d9fbe4', dark: '#0a5f5a', accent: '#ffd23d' },
   mammoth: { name: 'Mammut', color: '#8a4a30', light: '#c98a63', dark: '#5a2b1a', accent: '#ff7a1f' },
   sabre: { name: 'Säbelzahn', color: '#f6b73c', light: '#fff0cf', dark: '#9a5a1c', accent: '#1fc8a4' },
+  ...LOOKS,
 };
 
 const eyes = (y, z, gap = 0.17, r = 0.085) => [
@@ -22,13 +24,13 @@ const smile = (y, z, r) => [part(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI *
 // Figur schaut nach +z. Ursprung zwischen den Füßen, Höhe etwa 1,9.
 export class Hero {
   constructor(i, kind = i ? 'dragon' : 'fox') {
-    const c = (this.look = CAST[kind]);
+    const c = (this.look = CAST[kind]), more = BODY[kind];
     this.root = new THREE.Group();
     this.hips = new THREE.Group(); this.hips.position.y = 0.5; this.root.add(this.hips);
     const fox = kind === 'fox', ice = kind === 'mammoth' || kind === 'sabre', mam = kind === 'mammoth';
     const scarf = [part(G.torus, c.accent, [0, 0.62, 0], [Math.PI / 2, 0, 0], [0.27, 0.27, 0.36]), part(G.box, c.accent, [0.2, 0.42, -0.31], [0.25, 0, 0.12], [0.15, 0.42, 0.07]), part(G.box, '#ffffff', [0.22, 0.27, -0.35], [0.25, 0, 0.12], [0.16, 0.06, 0.08])];
 
-    this.body = mesh([
+    this.body = mesh(more ? [...(['golem', 'blinki', 'rotor', 'bear'].includes(kind) ? [] : [part(G.ball, c.color, [0, 0.3, 0], [0, 0, 0], [0.36, 0.42, 0.32]), part(G.ball, c.light, [0, 0.26, 0.09], [0, 0, 0], [0.26, 0.33, 0.27])]), ...more(c)] : [
       part(G.ball, c.color, [0, 0.3, 0], [0, 0, 0], [0.36, 0.42, 0.32]),
       part(G.ball, c.light, [0, 0.26, 0.09], [0, 0, 0], [0.26, 0.33, 0.27]),
       ...(ice ? [...scarf, ...(mam ? Array.from({ length: 16 }, (_, k) => part(G.cone, k % 2 ? c.color : c.dark, [Math.sin(k * 0.3927) * 0.33, 0.1, Math.cos(k * 0.3927) * 0.3], [Math.PI - Math.cos(k * 0.3927) * 0.25, 0, Math.sin(k * 0.3927) * 0.25], [0.09, 0.3, 0.07])) : [0, 1, 2].map((k) => part(G.torus, c.dark, [0, 0.12 + k * 0.17, -0.04], [Math.PI / 2, 0, 0], [0.31 - Math.abs(k - 1) * 0.02, 0.29, 0.1])))] : fox ? [part(G.torus, '#2f6bff', [0, 0.62, 0], [Math.PI / 2, 0, 0], [0.24, 0.24, 0.3])] : [0, 1, 2].map((k) => part(G.cone, c.accent, [0, 0.55 - k * 0.2, -0.33 + (k === 1 ? -0.02 : 0.02)], [-1.3, 0, 0], [0.09, 0.2, 0.05]))),
@@ -36,7 +38,7 @@ export class Hero {
     this.hips.add(this.body);
 
     this.head = new THREE.Group(); this.head.position.y = 0.72; this.hips.add(this.head);
-    this.head.add(mesh(mam ? [
+    this.head.add(mesh(more ? HEAD[kind](c) : mam ? [
       part(G.ball, c.color, [0, 0.38, 0], [0, 0, 0], [0.45, 0.44, 0.4]),
       part(G.ball, c.color, [-0.5, 0.36, -0.02], [0, 0.35, 0.2], [0.24, 0.3, 0.07]), part(G.ball, c.color, [0.5, 0.36, -0.02], [0, -0.35, -0.2], [0.24, 0.3, 0.07]),
       part(G.ball, c.light, [-0.5, 0.35, 0.04], [0, 0.35, 0.2], [0.16, 0.21, 0.05]), part(G.ball, c.light, [0.5, 0.35, 0.04], [0, -0.35, -0.2], [0.16, 0.21, 0.05]),
@@ -69,7 +71,7 @@ export class Hero {
     ]));
 
     this.tail = new THREE.Group(); this.tail.position.set(0, 0.1, -0.26); this.hips.add(this.tail);
-    this.tail.add(mesh(ice ? [
+    this.tail.add(mesh(more ? TAIL[kind](c) : ice ? [
       part(G.cap(0.05, 0.3), c.color, [0.05, 0.02, -0.16], [-1.1, 0.2, 0]), part(G.ball, c.dark, [0.09, 0.14, -0.36], [0, 0, 0], [0.1, 0.13, 0.1]),
     ] : fox ? [
       part(G.ball, c.color, [0.1, 0.02, -0.2], [0.3, -0.5, 0], [0.13, 0.13, 0.26]), part(G.ball, c.color, [0.34, 0.2, -0.36], [0, 0, -0.55], [0.23, 0.37, 0.22]), part(G.ball, '#fff6e6', [0.5, 0.53, -0.37], [0, 0, -0.35], [0.185, 0.25, 0.18]),
@@ -83,6 +85,8 @@ export class Hero {
         this.hips.add(w); return w;
       });
     }
+
+    if (kind === 'rotor') { this.blade = new THREE.Group(); this.blade.position.y = 1.0; this.blade.add(mesh([part(G.ball, c.accent, [-0.24, 0, 0], [0.25, 0, 0], [0.26, 0.025, 0.08]), part(G.ball, c.accent, [0.24, 0, 0], [-0.25, 0, 0], [0.26, 0.025, 0.08]), part(G.lowBall, '#ffd23d', [0, 0.02, 0], [0, 0, 0], 0.06)])); this.head.add(this.blade); }
 
     const limb = (x, y, up, low, r, end) => {
       const a = new THREE.Group(); a.position.set(x, y, 0);
@@ -160,6 +164,7 @@ export class Hero {
 
   extras(dt, p, k) {
     this.tail.rotation.set(0.15 * k, Math.sin(p) * 0.35 * k, 0);
+    if (this.blade) this.blade.rotation.y += dt * (3 + 14 * k);
     this.wings?.forEach((w, i) => { w.rotation.set(0, (i ? 1 : -1) * (0.35 + Math.sin(p * 2.5) * 0.4 * k), 0); });
   }
 

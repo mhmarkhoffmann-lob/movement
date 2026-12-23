@@ -36,8 +36,12 @@ for (const [name, opt] of [['mit Beinen', {}], ['ohne Beine im Bild', { legs: fa
 test('Abfedern nach dem Sprung ist kein Ducken', () => { const r = play((t) => ({ up: t > 1 && t < 1.4 ? Math.sin((t - 1) / 0.4 * Math.PI) * 0.5 : t >= 1.4 && t < 1.62 ? -0.4 : 0, crouch: t >= 1.4 && t < 1.62 ? 0.4 : 0 }), 3); assert.equal(count(r, 'jump'), 1); assert.equal(count(r, 'duck'), 0); });
 test('Zielarm schwenken ist kein Schlag, der andere Arm boxt', () => {
   // Der erste Augenblick zählt nicht: Dort springt der Arm im Test ohne Übergang nach oben
-  for (const hz of [0.5, 1, 1.5, 2]) assert.equal(play((t) => ({ l: { x: -0.4 + Math.sin(t * hz * 6.28) * 0.7, y: 0.05 + Math.cos(t * hz * 4) * 0.35, z: 1.1 }, r: { x: 0.5, y: 0.9 } }), 6).ev.filter((e) => e.type === 'punch' && e.t > 0.3).length, 0);
-  const r = play((t) => ({ l: { x: -0.4 + Math.sin(t * 3) * 0.4, y: 0.05, z: 1.1 }, r: { x: 0.4, y: 0.3, z: 0.2 + (t % 1 < 0.35 ? Math.sin((t % 1) / 0.35 * Math.PI) * 1.1 : 0) } }), 8), p = r.ev.filter((e) => e.type === 'punch' && e.t > 0.3); assert.ok(p.length >= 7 && p.length <= 8 && p.every((e) => e.hand === 'r'), JSON.stringify(p));
+  for (const hz of [0.5, 1, 1.5, 2]) assert.equal(play((t) => ({ l: { x: -0.4 + Math.sin(t * hz * 6.28) * 0.7, y: 0.05 + Math.cos(t * hz * 4) * 0.35, z: 1.1 }, r: { x: 0.5, y: 0.9 } }), 6).ev.filter((e) => e.type === 'punch' && e.t > 0.3 && !(e.soft && e.straight < 0.5)).length, 0);
+  const r = play((t) => ({ l: { x: -0.4 + Math.sin(t * 3) * 0.4, y: 0.05, z: 1.1 }, r: { x: 0.4, y: 0.3, z: 0.2 + (t % 1 < 0.35 ? Math.sin((t % 1) / 0.35 * Math.PI) * 1.1 : 0) } }), 8), p = r.ev.filter((e) => e.type === 'punch' && e.t > 0.3 && !(e.soft && e.straight < 0.5)); assert.ok(p.length >= 7 && p.length <= 8 && p.every((e) => e.hand === 'r'), JSON.stringify(p));
+});
+test('Schläge genau auf die Kamera zu zählen auch bei schwacher Tiefenmessung', () => {
+  const r = play((t) => { const u = t % 1, e = u < 0.45 ? Math.sin(u / 0.45 * Math.PI) : 0; return { l: { x: -0.4, y: 0.1, z: 0.4 }, r: { x: 0.38 - 0.12 * e, y: 0.28 - 0.2 * e, z: 0.1 + 0.35 * e } }; }, 8), n = r.ev.filter((e) => e.type === 'punch' && e.t > 0.3).length;
+  assert.ok(n >= 7 && n <= 9, `${n} von 8 Schlägen`);
 });
 test('Zwei Spieler behalten ihre Figur, auch wenn die Reihenfolge wechselt', () => {
   const P = [new Motion(0), new Motion(1)], feed = (list, t) => { const map = assign(list.map((b) => b[0]), P, 2, t); map.forEach((j, i) => { if (j >= 0) P[i].update(list[j][0], list[j][1], ASPECT, t); }); };

@@ -21,12 +21,12 @@ Zum Beenden das Terminalfenster schließen.
 
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
-| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, der Lawine entkommen 200, dazu Zeitbonus |
+| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
 | Pinguin-Bowling | Schritt zur Seite zielt, Arm von unten hochschwingen | je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
 | Möwenjagd | ein ausgestreckter Arm zielt, der andere boxt und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 
-Der Abenteuerlauf hat zwei Welten: Sternenlauf mit Fuchs und Drache, Eiszeit-Flucht mit Mammut, Säbelzahn und Lawine. Neue Welten kommen in `src/games/run.js` in die Liste `WORLDS`.
+Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
 Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Spiel dem Kind, das gewählt hat, auch wenn jemand durchs Bild läuft.
 
@@ -50,4 +50,4 @@ In den Einstellungen des Spiels lässt sich die Kamera wählen. Während der Mac
 
 ## Technik
 
-Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf diesem Mac aus. Körpererkennung: MediaPipe Pose Landmarker Lite. Grafik: three.js. Physik: Rapier. Test der Bewegungserkennung: `node --test tests/motion.test.mjs`.
+Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf diesem Mac aus. Körpererkennung: MediaPipe Pose Landmarker (genaues Modell, auf langsamen Rechnern automatisch das schnelle). Grafik: three.js. Physik: Rapier. Test der Bewegungserkennung: `node --test tests/motion.test.mjs`.

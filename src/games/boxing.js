@@ -111,7 +111,7 @@ export default class BoxingGame {
   }
   update(dt, playing) {
     const t = (this.t += dt), B = this.boss, S = this.app.sound, ui = this.app.ui, lag = this.app.lag; this.st += dt;
-    for (const p of this.pl) for (const e of p.m.take()) if (playing && e.type === 'punch') this.hit(p, e);
+    for (const p of this.pl) for (const e of p.m.take()) if (playing && e.type === 'punch' && (!e.soft || e.straight > 0.5)) this.hit(p, e);
     this.dizzy -= dt;
     // Ablauf
     if (this.state === 'enter') {
