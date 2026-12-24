@@ -14,6 +14,10 @@ const SONGS = {
   gulls: { bpm: 120, bass: [43, 0, 0, 50, 0, 50, 47, 0, 48, 0, 0, 55, 0, 50, 0, 0], lead: [67, 0, 71, 74, 0, 71, 0, 0, 72, 0, 76, 79, 0, 76, 74, 0], drums: 'x.hhs.h.x.xhs.hh' },
   boxing: { bpm: 132, bass: [40, 40, 0, 40, 43, 0, 40, 0, 45, 45, 0, 45, 47, 0, 43, 0], lead: [0, 0, 64, 0, 67, 0, 71, 0, 0, 0, 69, 67, 64, 0, 0, 0], drums: 'x.hxs.h.x.hxs.hs' },
 };
+// Jede der zehn Strecken von Blitzgleiter hat ihr eigenes Stück: Vorlage, Tonhöhe, Tempo
+[['glide', 0, 160], ['gulls', 5, 158], ['ice', 3, 162], ['space', -2, 160], ['volcano', 0, 170], ['run', 2, 168], ['lab', -3, 172], ['ice', -4, 178], ['jungle', 1, 176], ['glide', 3, 188]].forEach(([from, up, bpm], k) => {
+  const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`glide${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums };
+});
 
 export class Sound {
   constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }

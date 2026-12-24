@@ -62,7 +62,22 @@ Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet 
 - **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
 - **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt König Wummbo, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
-- **Blitzgleiter:** Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
+- **Blitzgleiter:** Zehn Level, jedes mit eigener Welt und eigener Besonderheit, zum Freispielen. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Sind alle Herzen weg, kostet das 100 Punkte und es geht weiter. In den Einstellungen lassen sich alle Level öffnen.
+
+  | Level | Welt | Besonderheit | Ziel |
+  |---|---|---|---|
+  | 1 | Leuchtschlucht | vier Richtungen | 800 |
+  | 2 | Wolkenstadt | Slalom | 1200 |
+  | 3 | Kristalltunnel | Doppeltore | 1350 |
+  | 4 | Korallenmeer | Sterne zeigen den Weg | 1600 |
+  | 5 | Lavaschmiede | Tore blinken nur kurz auf | 1700 |
+  | 6 | Zuckerland | Tore drehen sich | 1800 |
+  | 7 | Neonstadt | Tore springen um, erst gelb, dann grün | 1900 |
+  | 8 | Eissturm | Schneesturm, kurze Sicht | 2000 |
+  | 9 | Felsenring | Dreierserien | 2200 |
+  | 10 | Sonnenpalast | alles auf einmal | 2400 |
+
+  Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
 
 Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Computer.
 
@@ -82,7 +97,7 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 |---|---|---|---|
 | Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
 | Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
-| Blitzgleiter | 500 / 1250 / 2250 | Tore öffnen später und folgen dichter, ab Level 2 Slalom, ab Level 3 schweben die Leuchtkugeln | nichts extra, die Runde dauert immer 60 Sekunden |
+| Blitzgleiter | eigene Ziele je Level, siehe oben | Tore öffnen später und folgen dichter, dazu je Level eine Besonderheit, ab Level 3 schweben die Leuchtkugeln | nichts extra, die Runde dauert immer 60 Sekunden |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
 | Beat-Party | 400 / 1150 / 2250 | mehr Symbole, Schläge zwischen den Zählzeiten, zwei zugleich, neue Posen (Ducken, auf einem Bein) | nichts extra, ein Lied dauert gut eine Minute |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |

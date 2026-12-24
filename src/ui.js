@@ -50,13 +50,14 @@ export class UI {
     this.dots[1].hidden = this.app.count !== 2;
     this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); this.badge(i); this.combo(i, 0); p.h.querySelectorAll('.pop, .splat').forEach((x) => x.remove()); });
   }
-  level(i, n, k) { const e = this.p[i].h.querySelector('.level'); if (e.n !== n) { e.n = n; e.lastChild.textContent = `Level ${n}`; } e.style.setProperty('--k', k.toFixed(3)); }
+  level(i, n, k, stars = 0) { const e = this.p[i].h.querySelector('.level'), text = `Level ${n}${stars ? ` ${'★'.repeat(stars)}` : ''}`; if (e.lastChild.textContent !== text) e.lastChild.textContent = text; e.style.setProperty('--k', k.toFixed(3)); }
   hearts(i, n, max) {
     const e = this.p[i].h.querySelector('.hearts'), key = `${n}/${max}`; if (e.key === key) return;
     const less = e.n > n; e.key = key; e.n = n; e.innerHTML = Array.from({ length: max }, (_, k) => `<svg viewBox="0 0 24 22" class="${k < n ? '' : 'gone'} ${less && k === n ? 'pop1' : ''}"><path d="M12 20.500 3 11.600C-.4 7.900 2 2 6.700 2 9.100 2 11 3.300 12 5.200 13 3.300 14.900 2 17.300 2 22 2 24.400 7.900 21 11.600Z"/></svg>`).join('');
   }
   retry(i, n, k) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'Nochmal!', '#46e6ff'); const e = this.p[i].h.querySelector('.pop:last-child'), m = document.createElement('small'); e.classList.add('peng', 'up', 'again'); m.textContent = `Level ${n}, Versuch ${k}`; e.append(m); }
   levelUp(i, n) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, `LEVEL ${n}!`, '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up', 'rays'); this.edge(i, '#ffd21f'); this.app.jolt(0.8); }
+  star(i, n) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, n === 1 ? 'GESCHAFFT!' : n === 2 ? 'ZWEI STERNE!' : 'DREI STERNE!', '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up', 'rays'); this.edge(i, '#ffd21f'); this.app.jolt(0.8); }
   // Farbkleckse auf dem Bild, laufen herunter und verschwinden. Die Anzeige oben bleibt lesbar.
   splat(i) {
     const h = this.p[i].h; h.querySelector('.splat')?.remove(); const e = document.createElement('div'); e.className = 'splat'; e.onanimationend = (q) => { if (q.target === e) e.remove(); };

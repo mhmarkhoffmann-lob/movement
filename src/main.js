@@ -67,7 +67,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.store = store; this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, open: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true); this.stage = new Stage(this.r);
@@ -120,11 +120,11 @@ class App {
       if (e.code === 'KeyM') { this.set.music = !this.set.music; this.apply(); }
       if (e.code === 'Escape' && this.state !== 'start') this.showMenu();
       if (this.state === 'result' && /^Digit[1-3]$/.test(e.code)) document.querySelectorAll('#again .big:not([hidden])')[+e.code.at(-1) - 1]?.click();
-      else if (this.state === 'menu' && /^Digit[1-9]$/.test(e.code)) $('#posters').children[+e.code.at(-1) - 1]?.click();
+      else if (this.state === 'menu' && /^Digit\d$/.test(e.code)) $('#posters').children[(+e.code.at(-1) || 10) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
-    $('#menuB').onclick = $('#menuB').pick = () => this.showMenu(); $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
-    $('#levelB').onclick = $('#levelB').pick = () => this.choose(this.kind, this.variant, this.round, undefined, this.next);
+    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
+    $('#levelB').onclick = $('#levelB').pick = () => (this.step ? this.choose(this.kind, this.step.id, this.round) : this.choose(this.kind, this.variant, this.round, undefined, this.next));
     $('#quit').onclick = () => this.quit();
     // Verlässt der Browser mit Esc den Vollbildmodus, bekommt die Seite die Taste nicht. Dann gilt das Verlassen als Esc.
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('#quit').hidden) this.quit(); });
@@ -180,9 +180,10 @@ class App {
   posters(list) {
     const box = $('#posters'); box.dataset.n = list.length; this.dwell.clear(); this.st = 0;
     box.replaceChildren(...list.map((p) => {
-      const b = document.createElement('button'), best = p.score && store.get('scores.' + p.score, [])[0]; b.className = 'poster';
-      b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt=""><h3>${p.title}</h3><small></small>`;
+      const b = document.createElement('button'), best = p.score && store.get('scores.' + p.score, [])[0]; b.className = `poster${p.locked ? ' locked' : ''}`;
+      b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt="">${p.n ? `<i>${p.n}</i>` : ''}<h3>${p.title}</h3><small></small>`;
       b.querySelector('small').textContent = p.note ?? (!p.score ? 'Sechs Welten' : best ? `Rekord: ${best.name}, ${best.value}` : 'Noch kein Rekord');
+      if (p.stars != null) b.querySelector('small').innerHTML = [1, 2, 3].map((k) => `<b class="${p.stars >= k ? 'got' : ''}">★</b>`).join('');
       b.onclick = () => p.pick(); b.pick = p.pick; return b;
     }));
   }
@@ -190,6 +191,7 @@ class App {
   async choose(K, variant, n, by, start) {
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false;
+      if (K.tiles) { this.posters(K.tiles(this).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) }))); return; }
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
     }
@@ -204,7 +206,7 @@ class App {
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
     this.sound.song(this.game.song || K.song); this.sound.play('rise'); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
-    $('#ready h2').textContent = K.variants?.find((v) => v.id === variant).title || K.title; $('#how').innerHTML = K.how.map(([i, t]) => `<li>${ICON[i]}${t}</li>`).join(''); $('#how').hidden = false; $('#count').textContent = '';
+    $('#ready h2').textContent = K.variants?.find((v) => v.id === variant).title || K.title; $('#how').innerHTML = (K.hints?.(variant) || K.how).map(([i, t]) => `<li>${ICON[i]}${t}</li>`).join(''); $('#how').hidden = false; $('#count').textContent = '';
     this.busy = false;
   }
 
@@ -229,16 +231,18 @@ class App {
     store.set('scores.' + id, list);
     $('#result h2').textContent = r.title;
     const esc = (s) => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
-    // Drei Sterne: gespielt, Level 2 erreicht, Level 3 erreicht
-    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}"><span>${esc(this.names[x.i])}</span><div class="stars">${[1, 2, 3].map((k) => `<svg viewBox="0 0 24 24" class="${x.level.n >= k ? 'got' : ''}"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>`).join('')}</div><div class="score" data-to="${x.value}">0</div><b class="lv">Level ${x.level.n}</b><p>${x.extra}</p></div>`).join('');
+    // Drei Sterne: gespielt, Level 2 erreicht, Level 3 erreicht. Strecken mit eigenem Ziel zählen selbst.
+    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}"><span>${esc(this.names[x.i])}</span><div class="stars">${[1, 2, 3].map((k) => `<svg viewBox="0 0 24 24" class="${(x.stars ?? x.level.n) >= k ? 'got' : ''}"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>`).join('')}</div><div class="score" data-to="${x.value}">0</div><b class="lv">Level ${x.level.n}</b><p>${x.extra}</p></div>`).join('');
     this.tally = 0; this.shown = 0;
     $('#scores').innerHTML = '<li>Bestenliste</li>' + list.slice(0, 3).map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}${s.tries > 1 ? `, ${s.tries} Versuche` : ''}</small>` : ''}<b>${s.value}</b></li>`).join('');
     // Neuer Versuch im erreichten Level oder ganz von vorn
     this.next = []; r.rows.forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
     const ns = r.rows.map((x) => x.level.n), fresh = Math.max(...ns) === 1;
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
+    this.step = r.next; $('#menuB').textContent = this.kind.stages ? 'Alle Level' : 'Anderes Spiel';
+    if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
     const cast = (this.kind.variants && WORLDS[this.variant]?.cast) || ['fox', 'dragon']; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
-    this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
+    this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }
 
   // Punkte zählen hoch, die Sterne springen nacheinander heraus
@@ -275,7 +279,7 @@ class App {
     if (this.state === 'start') { this.menu.update(dt, this.t); this.draw(this.menu, dt); return; }
     const P = this.tracker.players.slice(0, this.count);
     if (this.state === 'menu') {
-      this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster, #back:not([hidden])')]);
+      this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster:not(.locked), #back:not([hidden])')]);
       const h = this.tracker.keyboard ? 'Mit den Zifferntasten wählen' : this.tracker.stats.light < 0.16 ? 'Es ist zu dunkel. Macht bitte mehr Licht an.' : !P.some((p) => p.present) ? 'Stellt euch vor die Kamera' : P.some((p) => p.present && p.S > 0.42) ? 'Geht einen Schritt zurück' : this.ask || 'Hand heben und auf ein Spiel halten';
       if ($('#hint').textContent !== h) $('#hint').textContent = h;
     } else {

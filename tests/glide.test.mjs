@@ -1,7 +1,7 @@
 // Prüft Blitzgleiter: node --test tests/glide.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Answer, Course, Orb, Steer, gap, lead, measure, offer, points } from '../src/games/glide-rules.js';
+import { Answer, BLINK, Course, FLIP, Orb, STAGES, Steer, gap, lead, measure, offer, opened, points, stars } from '../src/games/glide-rules.js';
 import { jog, play } from './sim.mjs';
 
 const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -46,4 +46,31 @@ test('Tor-Antwort: früh reagieren reicht, die letzte klare Bewegung zählt', ()
 test('Extras: erst Turbo, dann zwei verschiedene zur Wahl, immer mit Angriff', () => {
   for (const two of [false, true]) { assert.deepEqual(offer(0, two), ['turbo']); const seen = new Set(); for (let n = 1; n < 12; n++) { const l = offer(n, two); assert.equal(new Set(l).size, 2); assert.ok(['zap', 'splat'].includes(l[0])); l.forEach((k) => seen.add(k)); } assert.equal(seen.has('splat'), two); assert.equal(seen.size, two ? 5 : 4); }
   assert.ok(!offer(1, true, true).includes('shield'), 'kein zweites Schild');
+});
+
+test('Zehn Strecken: Ziele steigen, jede hat eine Besonderheit, Sterne nach Punkten', () => {
+  assert.equal(STAGES.length, 10);
+  for (let n = 2; n <= 10; n++) assert.ok(STAGES[n - 1].goal > STAGES[n - 2].goal && STAGES[n - 1].new[1]);
+  const g = STAGES[4].goal; assert.deepEqual([0, g - 1, g, g * 1.5, g * 2, g * 9].map((p) => stars(5, p)), [0, 0, 1, 2, 3, 3]);
+});
+test('Freispielen: offen ist nur Level 1 und was auf ein geschafftes folgt', () => {
+  assert.deepEqual([1, 2, 3].map((n) => opened(n, {})), [true, false, false]); assert.deepEqual([1, 2, 3, 4].map((n) => opened(n, { 1: 3, 2: 1 })), [true, true, true, false]);
+});
+test('Jede Strecke bleibt zu schaffen: Abstand, Zeit zum Merken und höchstens drei gleiche Tore', () => {
+  STAGES.forEach((S, k) => {
+    const seen = new Set();
+    for (const easy of [true, false]) for (let q = 1; q < 12; q++) {
+      const c = new Course(rand(q * 91 + k), S), l = [];
+      for (let i = 0; i < 120; i++) {
+        const d = c.next(), now = c.now, s = c.space(k + 1, easy); l.push(d); assert.ok(s >= 0.6 && s < 6, `Abstand ${s}`);
+        // Dicht folgen nur gleiche Tore oder die Dreierserie
+        if (s < 0.8) assert.equal(c.queue[0].d, d);
+        if (now.flip) { assert.notEqual(now.flip, d); assert.ok(i > 1 && !now.blink); }
+        for (const x of ['close', 'spin', 'blink', 'flip']) if (now[x]) seen.add(x === 'close' ? now.close : x);
+        assert.ok(i < 3 || new Set(l.slice(-4)).size > 1);
+      }
+    }
+    for (const x of ['pair', 'triple', 'spin', 'blink', 'flip']) assert.equal(seen.has(x), !!S[x], `Level ${k + 1}: ${x}`);
+  });
+  assert.ok(BLINK >= 0.7 && FLIP >= 0.4);
 });

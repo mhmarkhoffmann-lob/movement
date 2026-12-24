@@ -3,6 +3,26 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const ROUND = 60, FINAL = 15; // Sekunden je Runde, davon der Endspurt mit doppelten Punkten
 export const CRASH = 20; // Minuspunkte beim Zusammenstoß
 export const DIRS = ['left', 'right', 'up', 'down'];
+// Zehn Strecken. goal: Punkte zum Freischalten der nächsten (ein Stern), zwei und drei Sterne kosten das 1,5- und 2-fache.
+// Die übrigen Werte sind Wahrscheinlichkeiten für die Besonderheiten:
+// slalom: links und rechts im Wechsel, pair: zwei Tore dicht hintereinander in dieselbe Richtung, triple: drei schnelle Tore,
+// trail: Sterne führen in die Öffnung, blink: die Öffnung verschwindet wieder, spin: das Tor dreht sich, flip: es springt um (erst gelb, dann grün)
+export const STAGES = [
+  { goal: 800, new: ['side', 'Vier Richtungen kennenlernen'] },
+  { goal: 1200, slalom: 0.35, new: ['side', 'Neu: Slalom, links und rechts im Wechsel'] },
+  { goal: 1350, pair: 0.4, new: ['side', 'Neu: Doppeltore, bleib in der Haltung'] },
+  { goal: 1600, trail: 1, slalom: 0.2, new: ['steer', 'Neu: Sterne zeigen dir den Weg'] },
+  { goal: 1700, blink: 0.6, new: ['up', 'Neu: Tore blinken nur kurz auf. Merk dir die Seite!'] },
+  { goal: 1800, spin: 0.7, pair: 0.25, new: ['side', 'Neu: Die Tore drehen sich'] },
+  { goal: 1900, flip: 0.45, slalom: 0.1, new: ['side', 'Neu: Gelb ist geschummelt, warte auf Grün!'] },
+  { goal: 2000, slalom: 0.2, pair: 0.2, new: ['side', 'Neu: Im Schneesturm siehst du die Tore spät'] },
+  { goal: 2200, triple: 0.35, trail: 1, new: ['up', 'Neu: Dreierserien, Schlag auf Schlag'] },
+  { goal: 2400, slalom: 0.12, pair: 0.13, triple: 0.15, blink: 0.25, spin: 0.35, flip: 0.25, new: ['smash', 'Alles auf einmal!'] },
+];
+export const stars = (n, points) => [1, 1.5, 2].filter((k) => points >= STAGES[n - 1].goal * k).length;
+// Offen ist die erste Strecke und jede, deren Vorgängerin mindestens einen Stern hat
+export const opened = (n, got) => n === 1 || (got[n - 1] || 0) > 0;
+export const FLIP = 0.55, BLINK = 0.8; // Sekunden: so lange zeigt ein Tor die falsche Seite, so lange leuchtet ein Blinktor
 const tall = (d) => d === 'up' || d === 'down';
 
 // So lange vor dem Durchflug zeigt ein Tor seine Öffnung. Die Verzögerung von Kamera und Bild kommt obendrauf.
@@ -10,16 +30,30 @@ export function lead(level, easy, delay = 0) { return Math.max(easy ? 1 : 0.82, 
 // Abstand zum nächsten Tor. Nach Hüpfen und Ducken braucht der Körper etwas länger.
 export function gap(level, easy, a, b) { return Math.max(tall(a) || tall(b) ? (easy ? 1.35 : 1.15) : (easy ? 1.05 : 0.85), (easy ? 2.1 : 1.75) * 0.93 ** (level - 1)); }
 
-// Endlose Folge von Toren. Dieselbe Richtung kommt höchstens zweimal nacheinander, ab Level 2 gibt es Slaloms.
+// Endlose Folge von Toren mit den Besonderheiten der Strecke. Dieselbe Richtung kommt höchstens zweimal nacheinander.
+// Nach next() steht in this.now, was das Tor besonders macht, und space() liefert den Abstand zum folgenden.
 export class Course {
-  constructor(rand) { this.r = rand; this.last = []; this.queue = ['left', 'right', 'up', 'down']; this.n = 0; }
-  next(level) {
-    if (!this.queue.length) {
-      if (level >= 2 && this.r() < Math.min(0.3, 0.1 + level * 0.03)) { const a = this.last.at(-1) === 'left' ? 'right' : this.last.at(-1) === 'right' || this.r() < 0.5 ? 'left' : 'right', b = a === 'left' ? 'right' : 'left'; this.queue.push(...[a, b, a, b].slice(0, level >= 4 ? 4 : 3)); }
-      else { let d; do d = DIRS[Math.floor(this.r() * 4)]; while (this.last.length > 1 && this.last.every((q) => q === d)); this.queue.push(d); }
-    }
-    const d = this.queue.shift(); this.last = [...this.last.slice(-1), d]; this.n++;
-    return d;
+  constructor(rand, stage = {}) { this.r = rand; this.stage = stage; this.last = []; this.queue = DIRS.map((d) => ({ d })); this.n = 0; this.now = {}; }
+  fill() {
+    const S = this.stage, was = this.last.at(-1), side = () => (was === 'left' ? 'right' : was === 'right' ? 'left' : this.r() < 0.5 ? 'left' : 'right'), turn = (d) => (d === 'left' ? 'right' : 'left');
+    let q = this.r();
+    if ((q -= S.slalom || 0) < 0) { const a = side(), b = turn(a); this.queue.push(...[a, b, a, b].map((d) => ({ d }))); }
+    else if ((q -= S.pair || 0) < 0) { let d; do d = DIRS[Math.floor(this.r() * 4)]; while (d === was); this.queue.push({ d, close: 'pair' }, { d }); }
+    else if ((q -= S.triple || 0) < 0) { const a = side(); this.queue.push({ d: a, close: 'triple' }, { d: this.r() < 0.5 ? 'up' : 'down', close: 'triple' }, { d: turn(a) }); }
+    else { let d; do d = DIRS[Math.floor(this.r() * 4)]; while (this.last.length > 1 && this.last.every((x) => x === d)); this.queue.push({ d }); }
+  }
+  next() {
+    if (!this.queue.length) this.fill();
+    const S = this.stage, before = this.now.close, now = (this.now = this.queue.shift()), free = this.n >= 2 && !before;
+    this.last = [...this.last.slice(-1), now.d]; this.n++;
+    now.spin = this.r() < (S.spin || 0); now.blink = free && this.r() < (S.blink || 0);
+    now.flip = free && !now.blink && this.r() < (S.flip || 0) ? DIRS.filter((d) => d !== now.d)[Math.floor(this.r() * 3)] : '';
+    if (!this.queue.length) this.fill();
+    return now.d;
+  }
+  space(level, easy) {
+    const g = gap(level, easy, this.now.d, this.queue[0].d);
+    return this.now.close === 'pair' ? 0.6 : this.now.close === 'triple' ? Math.max(easy ? 1 : 0.8, g * 0.75) : g;
   }
 }
 

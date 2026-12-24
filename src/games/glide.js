@@ -3,52 +3,17 @@
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Level } from '../levels.js';
-import { Answer, CRASH, Course, FINAL, GUARD, HIT, Orb, ROUND, STEAL, Steer, TWICE, gap, lead, measure, offer, points } from './glide-rules.js';
+import { Answer, BLINK, CRASH, Course, FINAL, FLIP, GUARD, HIT, Orb, ROUND, STAGES, STEAL, Steer, TWICE, lead, measure, offer, opened, points, stars } from './glide-rules.js';
+import { CHUNK, LANDS, terrain } from './glide-lands.js';
 
 const X = 4.4, Y = 3.1, HW = 7.4, HH = 5.2; // Ausschlag des Gleiters und halbe Größe der Tore
-const CHUNK = 120, VIEW = 5, ZONE = 960, TURBO = 5;
+const VIEW = 5, ZONE = 960, TURBO = 5, FAIL = 100; // Punkte weg, wenn alle Herzen verloren sind
 const COME = 0.8, STAY = 1.7, THINK = 0.5; // Sekunden: Leuchtkugel fliegt heran und wartet auf den Schlag (plus Verzögerung), bei zweien etwas länger
 // Name, Farbe und Ring der Extras
 const EXTRAS = { turbo: ['Turbo', '#ff4ab8'], zap: ['Blitz', '#ffe01a'], splat: ['Klecks', '#7dff5a'], shield: ['Schild', '#46c8ff'], twice: ['Doppelt', '#ffb02e'] };
 const CUES = { left: 'left', right: 'right', up: 'up', down: 'down' };
-const box = new THREE.BoxGeometry(1, 1, 1), rock = new THREE.CylinderGeometry(0.72, 1, 1, 6), ball = new THREE.IcosahedronGeometry(1, 2);
+const box = new THREE.BoxGeometry(1, 1, 1);
 const keep = (g) => { g.userData.keep = true; return g; };
-
-// Drei Landschaften, je zwei Bauabschnitte. matt: Felsen und Häuser, hell: alles, was leuchtet
-const ZONES = [
-  { name: 'Leuchtschlucht', fog: '#3b1c78', sky: '#b9a2ff', ground: '#6a3ad0', sun: '#ffb0f0', back: 0, build(r, v) {
-    const m = [part(new THREE.PlaneGeometry(130, CHUNK), '#2a1260', [0, -10, -CHUNK / 2], [-Math.PI / 2, 0, 0])], h = [part(new THREE.PlaneGeometry(5, CHUNK), '#0f6fc0', [0, -9.9, -CHUNK / 2], [-Math.PI / 2, 0, 0])];
-    for (const s of [-1, 1]) for (let i = 0; i < 13; i++) {
-      const z = -i * 9.2 - r() * 4, w = 5 + r() * 4, t = 9 + r() * r() * 34, x = s * (18 + r() * 7);
-      m.push(part(rock, ['#5a30a8', '#6f3cc4', '#47248c'][i % 3], [x, t / 2 - 11, z], [0, r() * 3, s * -0.08], [w, t, w]), part(rock, '#8a55dc', [x - s * 3, -7, z + 3], [0, r() * 3, 0], [3.4, 6 + r() * 6, 3.4]));
-      if (i % 2) for (let k = 0; k < 3; k++) h.push(part(G.tip, (i + k) % 3 ? '#35e0ff' : '#ff5ad0', [x - s * (4.5 + r() * 2), -8 + k * (3 + r() * 3), z + r() * 5], [r() - 0.5, 0, s * (0.6 + r() * 0.5)], [0.6, 3 + r() * 2.4, 0.6]));
-    }
-    if (v) m.push(part(new THREE.TorusGeometry(20, 3.4, 7, 14, Math.PI), '#5a30a8', [0, -2, -70], [0, 0.2, 0], [1, 1, 1.4]));
-    for (let i = 0; i < 20; i++) for (const s of [-1, 1]) h.push(part(box, '#ff5ad0', [s * 9, -9.6, -i * 6 - 2], [0, 0, 0], [0.35, 0.2, 2.6]));
-    return [m, h];
-  } },
-  { name: 'Kristalltunnel', fog: '#0b3157', sky: '#9fe8ff', ground: '#1c5a8a', sun: '#c8fff0', back: -1, build(r, v) {
-    const m = [], h = [];
-    for (let i = 0; i < 10; i++) for (let k = 0; k < 14; k++) { const a = (k + (i % 2) / 2) * Math.PI / 7, q = 14.4 + r() * 1.3; m.push(part(box, ['#1d6a92', '#17527c', '#2a86a8', '#124468'][Math.floor(r() * 4)], [Math.sin(a) * q, Math.cos(a) * q * 0.86, -i * 12 - 6], [0, 0, -a], [6.4, 1.2, 11.6])); }
-    for (let i = 0; i < 5; i++) h.push(part(new THREE.TorusGeometry(13.1, 0.16, 4, 28), (i + v) % 2 ? '#35ffd0' : '#4a9aff', [0, 0, -i * 24 - 1], [0, 0, 0], [1, 0.86, 1]));
-    for (let i = 0; i < 22; i++) { const a = r() * 6.28, z = -r() * CHUNK; for (let k = 0; k < 2; k++) h.push(part(G.tip, i % 3 ? '#46f0ff' : '#c98aff', [Math.sin(a + k * 0.12) * 12.4, Math.cos(a + k * 0.12) * 10.6, z + k], [0, 0, Math.PI - a], [0.5, 2.6 + r() * 1.6, 0.5])); }
-    return [m, h];
-  } },
-  { name: 'Wolkenstadt', fog: '#d98aa6', sky: '#ffe6e0', ground: '#c86a90', sun: '#ffc890', back: 1, build(r, v) {
-    const m = [], h = [];
-    for (let i = 0; i < 58; i++) { const x = (r() - 0.5) * 120, s = 4 + r() * 6; m.push(part(ball, ['#f3cfd6', '#e8b0c2', '#dc98b4'][i % 3], [x, -14 - r() * 3 + Math.abs(x) * 0.04, -r() * CHUNK], [0, 0, 0], [s * 1.5, s * 0.75, s])); }
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-      const x = s * (19 + r() * 22), z = -i * 20 - r() * 8, w = 2.6 + r() * 2, t = 14 + r() * 20, y = -13;
-      m.push(part(G.cyl, '#fff8ee', [x, y + t / 2, z], [0, 0, 0], [w, t, w]), part(ball, ['#2fc4c0', '#ff8a5a', '#8a6ae8'][Math.floor(r() * 3)], [x, y + t, z], [0, 0, 0], [w * 1.12, w * 1.2, w * 1.12]), part(G.cone, '#ffd24a', [x, y + t + w * 1.7, z], [0, 0, 0], [0.35, 2.6, 0.35]), part(G.torus, '#ffd9a8', [x, y + t * 0.6, z], [Math.PI / 2, 0, 0], [w * 1.02, w * 1.02, 1.4]));
-      for (let k = 0; k < 4; k++) h.push(part(box, '#ffb52e', [x - s * w * 0.96, y + 5 + k * (t - 7) / 4, z + (k % 2 ? 0.6 : -0.6)], [0, 0, 0], [0.4, 1.5, 0.9]));
-    }
-    for (let i = 0; i < 12; i++) for (const s of [-1, 1]) h.push(part(ball, i % 2 ? '#ffd21f' : '#ff5a9a', [s * 10, -6.5, -i * 10 - 2], [0, 0, 0], 0.42));
-    if (v) m.push(part(G.box, '#fff8ee', [0, 12.5, -60], [0, 0, 0], [46, 1.4, 4]), ...[-12, 12].map((x) => part(new THREE.TorusGeometry(6, 0.7, 6, 14, Math.PI), '#ffd9a8', [x, 12.5, -60], [0, 0, Math.PI])));
-    return [m, h];
-  } },
-];
-let land;
-function lands() { return (land ||= ZONES.map((z, i) => [0, 1].map((v) => z.build(rng(i * 9 + v + 3), v).map((l) => keep(fuse(l)))))); }
 
 // Tore: dunkler Rahmen, rote Sperre, grüne Öffnung mit Pfeilen
 const OPEN = { left: [-(HW + 1.7) / 2, 0, HW - 1.7, HH * 2], right: [(HW + 1.7) / 2, 0, HW - 1.7, HH * 2], up: [0, (HH + 1.1) / 2, HW * 2, HH - 1.1], down: [0, -(HH + 1.1) / 2, HW * 2, HH - 1.1] };
@@ -57,34 +22,44 @@ const TURN = { up: 0, right: -Math.PI / 2, down: Math.PI, left: Math.PI / 2 };
 let gateGeo;
 function gates() {
   if (gateGeo) return gateGeo;
-  const frame = [], line = [];
-  for (const s of [-1, 1]) { frame.push(part(G.box, '#2c2358', [s * (HW + 0.7), 0, 0], [0, 0, 0], [1.3, HH * 2 + 2.6, 1.3]), part(G.box, '#2c2358', [0, s * (HH + 0.7), 0], [0, 0, 0], [HW * 2 + 2.6, 1.3, 1.3])); line.push(part(box, '#cfe4ff', [s * (HW + 0.02), 0, 0.5], [0, 0, 0], [0.16, HH * 2, 0.3]), part(box, '#cfe4ff', [0, s * (HH + 0.02), 0.5], [0, 0, 0], [HW * 2, 0.16, 0.3])); for (const q of [-1, 1]) frame.push(part(G.ball, '#ffd21f', [s * (HW + 0.7), q * (HH + 0.7), 0.3], [0, 0, 0], 1.05)); }
+  const line = [];
+  for (const s of [-1, 1]) { line.push(part(box, '#cfe4ff', [s * (HW + 0.02), 0, 0.5], [0, 0, 0], [0.16, HH * 2, 0.3]), part(box, '#cfe4ff', [0, s * (HH + 0.02), 0.5], [0, 0, 0], [HW * 2, 0.16, 0.3])); }
   const mark = {}, col = '#22e07a';
   for (const [d, [cx, cy, w, h]] of Object.entries(OPEN)) {
     const l = []; for (const s of [-1, 1]) l.push(part(box, col, [cx + s * (w / 2 - 0.25), cy, 0.4], [0, 0, 0], [0.4, h - 0.3, 0.4]), part(box, col, [cx, cy + s * (h / 2 - 0.25), 0.4], [0, 0, 0], [w - 0.3, 0.4, 0.4]));
     mark[d] = keep(fuse(l));
   }
   const arrow = keep(fuse([0, 1].flatMap((k) => [-1, 1].map((s) => part(box, '#ffe14a', [s * 0.72, k * 1.25 - 0.6, 0.3], [0, 0, s * -0.8], [2.1, 0.55, 0.3])))));
-  return (gateGeo = { frame: keep(fuse(frame)), line: keep(fuse(line)), mark, arrow, plane: keep(new THREE.PlaneGeometry(1, 1)) });
+  return (gateGeo = { line: keep(fuse(line)), mark, arrow, plane: keep(new THREE.PlaneGeometry(1, 1)) });
 }
-const field = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uBend: bend, c: { value: new THREE.Color() }, size: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, hot: { value: 0 } },
+// Der Rahmen trägt die Farben der Welt
+const frame = (L) => fuse([-1, 1].flatMap((s) => [part(G.box, L.frame, [s * (HW + 0.7), 0, 0], [0, 0, 0], [1.3, HH * 2 + 2.6, 1.3]), part(G.box, L.frame, [0, s * (HH + 0.7), 0], [0, 0, 0], [HW * 2 + 2.6, 1.3, 1.3]), ...[-1, 1].map((q) => part(G.ball, L.knob, [s * (HW + 0.7), q * (HH + 0.7), 0.3], [0, 0, 0], 1.05))]));
+const field = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uBend: bend, c: { value: new THREE.Color() }, size: { value: new THREE.Vector2(1, 1) }, t: { value: 0 }, hot: { value: 0 }, dim: { value: 1 } },
   vertexShader: 'uniform vec2 uBend, size; varying vec2 q, e; void main() { e = uv; q = uv * size; vec4 p = modelViewMatrix * vec4(position, 1.0); float zz = p.z * p.z; p.x += uBend.x * zz; p.y -= uBend.y * zz; gl_Position = projectionMatrix * p; }',
-  fragmentShader: `uniform vec3 c; uniform vec2 size; uniform float t, hot; varying vec2 q, e; void main() {
+  fragmentShader: `uniform vec3 c; uniform vec2 size; uniform float t, hot, dim; varying vec2 q, e; void main() {
     vec2 b = min(e, 1.0 - e) * size; float edge = smoothstep(0.7, 0.1, min(b.x, b.y)), s = smoothstep(0.42, 0.5, abs(fract((q.x + q.y) * 0.22 - t * 0.5) - 0.5) * 2.0);
-    float a = mix(0.3 + edge * 0.4, 0.74 + edge * 0.26, hot); vec3 k = mix(c * (0.75 + edge * 0.7), mix(c * 0.4, c * 1.05, s) + c * edge * 0.6, hot); gl_FragColor = vec4(k, a); }` });
+    float a = mix(0.3 + edge * 0.4, 0.74 + edge * 0.26, hot); vec3 k = mix(c * (0.75 + edge * 0.7), mix(c * 0.4, c * 1.05, s) + c * edge * 0.6, hot); gl_FragColor = vec4(k, a * dim); }` });
 
 class Gate {
-  constructor(scene) {
-    const g = gates(); this.g = new THREE.Group(); this.g.add(mesh(g.frame, clay, false), mesh(g.line, glow, false));
+  constructor(scene, rim, far) {
+    const g = gates(); this.far = far; this.g = new THREE.Group(); this.g.add(mesh(rim, clay, false), mesh(g.line, glow, false));
     this.shut = new THREE.Mesh(g.plane, field()); this.shut.renderOrder = 2; this.way = new THREE.Mesh(g.plane, field()); this.way.material.uniforms.c.value.set('#22e07a'); this.way.renderOrder = 2; this.mark = new THREE.Mesh(g.mark.left, glow); this.arrow = new THREE.Mesh(g.arrow, glow); this.g.add(this.shut, this.way, this.mark, this.arrow); this.g.visible = false; scene.add(this.g); this.on = false;
   }
-  set(dir, at, smash = false) { Object.assign(this, { dir, at, smash, on: true, open: false, k: 0, done: false, missed: false, react: undefined, openAt: 0 }); this.mark.geometry = gates().mark[dir]; this.mark.visible = this.arrow.visible = this.way.visible = false; this.answer = new Answer(dir); return this; }
+  set(dir, at, smash = false, { spin = false, blink = false, flip = '' } = {}) {
+    Object.assign(this, { dir, at, smash, spin, blink, flip, tease: false, hidden: false, on: true, open: false, k: 0, done: false, missed: false, react: undefined, openAt: 0 }); this.g.rotation.z = 0;
+    this.mark.geometry = gates().mark[dir]; this.mark.visible = this.arrow.visible = this.way.visible = false; this.answer = new Answer(dir); return this;
+  }
+  // Umspringer: erst eine falsche Seite in Gelb, dann die richtige in Grün
+  show(dir, tease) { this.dir = dir; this.tease = tease; this.k = 0; this.react = undefined; this.mark.geometry = gates().mark[dir]; this.answer = new Answer(dir); this.way.material.uniforms.c.value.set(tease ? '#ffc81f' : '#22e07a'); }
   off() { this.on = this.g.visible = false; }
-  draw(dt, t, z) {
-    this.g.visible = z < 6 && z > -420; this.g.position.z = z; this.k = this.open ? Math.min(1, this.k + dt / 0.14) : 0; const k = 1 - (1 - this.k) ** 3, s = SHUT[this.dir], u = this.shut.material.uniforms;
+  // turn: Sekunden bis zum Öffnen, so lange dreht sich ein Drehtor. seen: so lange leuchtet ein Blinktor
+  draw(dt, t, z, turn = 0, seen = 9) {
+    this.hidden = this.blink && this.open && !this.done && t - this.openAt > seen; if (this.spin) this.g.rotation.z = Math.max(0, turn) * 2.4;
+    this.g.visible = z < 6 && z > -this.far; const dim = clamp((this.far + z) / 40, 0, 1); this.shut.material.uniforms.dim.value = this.way.material.uniforms.dim.value = dim;
+    this.g.position.z = z; this.k = this.open && !this.hidden ? Math.min(1, this.k + dt / 0.14) : Math.max(0, this.k - dt / 0.2); const k = 1 - (1 - this.k) ** 3, s = SHUT[this.dir], u = this.shut.material.uniforms;
     const w = mix(HW * 2, s[2], k), h = mix(HH * 2, s[3], k); this.shut.position.set(s[0] * k, s[1] * k, 0); this.shut.scale.set(w, h, 1); u.size.value.set(w, h); u.t.value = t; u.hot.value = this.smash ? 0.6 : k; u.c.value.set(this.smash ? '#ff9a1f' : k > 0.05 ? '#ff2348' : '#7fa6ff');
-    if (!this.open) return;
-    const o = OPEN[this.dir], push = (t * 2.2) % 1; this.mark.visible = this.arrow.visible = this.way.visible = true; this.way.position.set(o[0], o[1], 0); this.way.scale.set(o[2], o[3], 1); this.way.material.uniforms.size.value.set(o[2], o[3]); this.arrow.rotation.z = TURN[this.dir]; const a = this.arrow.rotation.z + Math.PI / 2, q = (push - 0.5) * 1.1;
+    if (!this.open || this.k <= 0) { this.mark.visible = this.arrow.visible = this.way.visible = false; return; }
+    const o = OPEN[this.dir], push = (t * 2.2) % 1; this.mark.visible = !this.tease; this.arrow.visible = this.way.visible = true; this.way.position.set(o[0], o[1], 0); this.way.scale.set(o[2], o[3], 1); this.way.material.uniforms.size.value.set(o[2], o[3]); this.arrow.rotation.z = TURN[this.dir]; const a = this.arrow.rotation.z + Math.PI / 2, q = (push - 0.5) * 1.1;
     this.arrow.position.set(o[0] + Math.cos(a) * q, o[1] + Math.sin(a) * q, 0); this.arrow.scale.setScalar(1 + (1 - k) * 1.5);
   }
 }
@@ -136,28 +111,45 @@ class Arc {
 }
 const glove = (i) => { const g = mesh([part(G.ball, HEROES[i].color, [0, 0, 0], [0, 0, 0], [0.5, 0.52, 0.42]), part(G.ball, HEROES[i].color, [0.4, -0.05, 0.1], [0, 0, 0.5], [0.17, 0.3, 0.18]), part(G.torus, '#ffffff', [0, -0.5, 0], [Math.PI / 2, 0, 0], [0.32, 0.32, 0.5]), part(G.star, '#ffffff', [0, 0.05, 0.42], [0, 0, 0], 0.2)], shiny, false); g.visible = false; return g; };
 
+// Fortschritt auf einer Strecke: Der Balken läuft bis zum nächsten Stern. Einmal erreichte Sterne bleiben.
+class Goal extends Level {
+  constructor(app, i, n) { super(app, i, 'glide'); this.first = this.n = n; this.stars = 0; }
+  get base() { return 0; }
+  update(points) {
+    const { goal } = STAGES[this.n - 1], at = [0, 1, 1.5, 2].map((k) => k * goal), was = this.stars; this.stars = Math.max(was, stars(this.n, points));
+    const k = this.stars > 2 ? 1 : (points - at[this.stars]) / (at[this.stars + 1] - at[this.stars]);
+    this.app.ui.level(this.i, this.n, clamp(k, 0, 1), this.stars); this.app.ui.hearts(this.i, this.hearts, this.max);
+    if (this.stars === was) return false;
+    const S = this.app.sound; this.app.ui.star(this.i, this.stars); S.play('level'); S.play('cheer'); S.play('star', this.stars); if (!was) { this.hearts = this.max; S.say('Geschafft!'); }
+    return true;
+  }
+}
+
 class Flight {
-  constructor(app, i, seed) {
-    this.app = app; this.i = i; this.motion = app.tracker.players[i]; this.level = new Level(app, i, 'glide'); const s = (this.scene = new THREE.Scene());
-    this.fog = new THREE.Color(ZONES[0].fog); s.background = this.fog; s.fog = new THREE.Fog(ZONES[0].fog, 70, 430); s.fog.color = this.fog;
-    this.light = sun(s, { sky: ZONES[0].sky, ground: ZONES[0].ground, color: ZONES[0].sun, power: 2.3, ambient: 1.6 }); this.light.d.castShadow = false;
-    this.skies = ['glide-canyon', 'glide-clouds'].map((n) => { const m = backdrop(s, `assets/sky-${n}.jpg`, { radius: 600, height: 900, y: 30, arc: Math.PI * 1.25 }); m.material.transparent = true; m.material.opacity = n === 'glide-canyon' ? 1 : 0; return m; });
-    this.chunks = Array.from({ length: VIEW }, (_, k) => { const m = [clay, glow].map((q) => { const o = new THREE.Mesh(lands()[0][0][0], q); o.frustumCulled = false; s.add(o); return o; }); m.k = -1; return m; });
+  constructor(app, i, seed, n) {
+    this.app = app; this.i = i; this.motion = app.tracker.players[i]; this.level = new Goal(app, i, n); const land = (this.land = LANDS[n - 1]), made = (this.made = terrain(n)); const s = (this.scene = new THREE.Scene());
+    this.fog = new THREE.Color(land.fog); s.background = this.fog; s.fog = new THREE.Fog(land.fog, land.far ? 20 : 70, land.far || 430); s.fog.color = this.fog;
+    this.light = sun(s, { sky: land.sky, ground: land.ground, color: land.sun, power: 2.3, ambient: 1.6 }); this.light.d.castShadow = false;
+    this.back = land.img && backdrop(s, `assets/sky-${land.img}.jpg`, { radius: 600, height: 900, y: 30, arc: Math.PI * 1.25 });
+    this.flyers = Array.from({ length: 4 }, (_, k) => { const g = new THREE.Group(); made.flyer.forEach((q, j) => { if (q) { const o = new THREE.Mesh(q, [clay, glow][j]); o.frustumCulled = false; g.add(o); } }); s.add(g); return g; });
+    this.chunks = Array.from({ length: VIEW }, (_, k) => { const m = [clay, glow].map((q) => { const o = new THREE.Mesh(made.chunks[0][0], q); o.frustumCulled = false; s.add(o); return o; }); m.k = -1; return m; });
     this.portal = mesh([part(new THREE.TorusGeometry(12, 0.5, 8, 40), '#ffe14a'), part(new THREE.TorusGeometry(13.2, 0.22, 6, 40), '#ff5ad0')], glow, false); this.portal.scale.y = 0.86; s.add(this.portal);
     this.craft = craft(i); s.add(this.craft); this.rival = craft(1 - i); s.add(this.rival); // allein fliegt er als Rivale neben der Strecke mit
     this.pods = [pod(), pod()]; this.arc = new Arc(s); this.bubble = new THREE.Mesh(new THREE.SphereGeometry(2.7, 20, 14), new THREE.MeshBasicMaterial({ color: '#46c8ff', transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending })); this.bubble.visible = false; s.add(this.bubble); this.hands = [glove(i), glove(i)]; this.hands[0].scale.x = -1; s.add(...this.pods, ...this.hands);
-    this.fx = new Confetti(s, 200); this.pool = Array.from({ length: 9 }, () => new Gate(s));
+    this.fx = new Confetti(s, 200); const rim = frame(land); this.pool = Array.from({ length: 9 }, () => new Gate(s, rim, land.far ? land.far * 0.8 : 420));
     const star = keep(fuse([part(G.star, '#ffcf1a', [0, 0, 0], [0, 0, 0], 0.62)])); this.stars = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(star, shiny); m.visible = false; s.add(m); return m; });
     // Fahrtstreifen rundum zeigen das Tempo
     this.seed = Array.from({ length: 70 }, () => [Math.random() * 6.283, 6 + Math.random() * 8, Math.random() * 120]); const lg = new THREE.BufferGeometry(); this.lp = new THREE.BufferAttribute(new Float32Array(420), 3); lg.setAttribute('position', this.lp);
     this.lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); this.lines.frustumCulled = false; s.add(this.lines);
     this.cam = new THREE.PerspectiveCamera(66, 1, 0.1, 1400);
-    this.course = new Course(rng(seed)); this.steer = new Steer(); this.base = app.set.delay ?? app.lag; this.times = [];
+    this.course = new Course(rng(seed), STAGES[n - 1]); this.steer = new Steer(); this.base = app.set.delay ?? app.lag; this.times = [];
     this.f = 0; this.rate = 1; this.v = 40; this.m = 0; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.spin = 0; this.shake = 0; this.nextAt = 0; this.lastDir = '';
     this.points = this.level.base; this.charge = 0; this.turbo = 0; this.combo = 0; this.passed = 0; this.crashes = 0; this.best = null; this.turbos = 0; this.extras = 0; this.offers = 0; this.guard = 0; this.twice = 0; this.down = 0; this.gone = 24; this.side = seed % 2 ? 1 : -1; this.out = 0; this.top = 0; this.zone = 0; this.safe = 0;
   }
   get delay() { return measure(this.times.slice(-8), this.base); }
-  add(dir, at, smash) { const g = this.pool.find((q) => !q.on); return g?.set(dir, at, smash); }
+  add(dir, at, smash, extra) { const g = this.pool.find((q) => !q.on); return g?.set(dir, at, smash, extra); }
+  // Vier Sterne liegen in der Öffnung des nächsten Tores. Wer früh reagiert, sammelt alle ein.
+  trail(dir, at) { const free = this.stars.filter((m) => !m.visible); for (let k = 0; k < 4 && free[k]; k++) { free[k].userData = { at: at - 0.7 + k * 0.16, x: dir === 'left' ? -X : dir === 'right' ? X : 0, y: dir === 'up' ? Y : dir === 'down' ? -Y : 0 }; free[k].visible = true; } }
   clear() { this.orb = null; this.pool.forEach((g) => g.off()); this.stars.forEach((m) => { m.visible = false; }); }
 
   update(dt, t, playing, other, final, ended) {
@@ -169,12 +161,12 @@ class Flight {
     // Tempo: steigt mit Level, Endspurt und Turbo
     const want = !playing ? 44 : (62 + 6 * Math.min(8, L - 1) + (final ? 12 : 0)) * (this.turbo > 0 ? 1.7 : 1);
     this.v = damp(this.v, want, 2.4, dt); this.rate = damp(this.rate, this.out > 0 ? 0.5 : 1, 2.2, dt); const go = this.v * this.rate; this.top = Math.max(this.top, playing ? go : 0); this.m += go * dt; this.f += dt * this.rate;
-    const ox = this.x, oy = this.y; const act = fly && this.turbo <= 0 && this.pool.filter((g) => g.on && g.open && !g.missed && g.answer.ok).sort((p, q) => p.at - q.at)[0], way = act ? act.dir : ''; // bleibt in der Öffnung, bis das Tor vorbei ist
+    const ox = this.x, oy = this.y; const act = fly && this.turbo <= 0 && this.pool.filter((g) => g.on && g.open && !g.tease && !g.missed && g.answer.ok).sort((p, q) => p.at - q.at)[0], way = act ? act.dir : ''; // bleibt in der Öffnung, bis das Tor vorbei ist
     this.x = damp(this.x, way === 'left' ? -X : way === 'right' ? X : way ? 0 : st.x * X, 13, dt); this.y = damp(this.y, way === 'up' ? Y : way === 'down' ? -Y : way ? 0 : st.y * Y, 12, dt); this.vx = damp(this.vx, (this.x - ox) / dt, 14, dt); this.vy = damp(this.vy, (this.y - oy) / dt, 14, dt);
 
     if (fly) this.run(dt, t, easy, L, final);
     else if (ended && !this.cleared) { this.cleared = true; this.clear(); this.turbo = 0; }
-    let cue = ''; const soon = this.pool.filter((g) => g.on && g.open && !g.done && !g.smash).sort((p, q) => p.at - q.at)[0]; if (soon && fly && this.turbo <= 0) cue = CUES[soon.dir]; if (this.orb?.ready) cue = this.orb.list.length > 1 ? 'smash2' : this.orb.list[0].side < 0 ? 'smashL' : 'smashR';
+    let cue = ''; const soon = this.pool.filter((g) => g.on && g.open && !g.done && !g.smash).sort((p, q) => p.at - q.at)[0]; if (soon && !soon.tease && !soon.hidden && fly && this.turbo <= 0) cue = CUES[soon.dir]; if (this.orb?.ready) cue = this.orb.list.length > 1 ? 'smash2' : this.orb.list[0].side < 0 ? 'smashL' : 'smashR';
     ui.cue(this.i, playing && !this.motion.present && !ended ? 'lost' : cue);
     if (fly) { this.twice = Math.max(0, this.twice - dt); this.guard = Math.max(0, this.guard - dt); } this.down = Math.max(0, this.down - dt);
     const b = !fly ? null : this.turbo > 0 ? ['Turbo', this.turbo / TURBO, '#ff3d9a'] : this.twice > 0 ? ['Doppelt', this.twice / TWICE, '#ff9a1f'] : this.guard > 0 ? ['Schild', this.guard / GUARD, '#2f8cff'] : null; ui.badge(this.i, ...(b || [''])); ui.speed(this.i, go * 4, this.turbo > 0 ? this.turbo / TURBO : this.charge);
@@ -185,20 +177,22 @@ class Flight {
     const S = this.app.sound, ui = this.app.ui, D = this.delay, ahead = lead(L, easy, D), late = 0.1 + D * 0.6, st = this.steer, many = (final ? 2 : 1) * (this.twice > 0 ? 2 : 1);
     if (!this.nextAt) this.nextAt = this.f + ahead + 1.9;
     if (this.orb) this.strike(dt, t, D);
-    while (this.turbo <= 0 && !this.orb && this.nextAt < this.f + 4.2) { const d = this.course.next(L); if (!this.add(d, this.nextAt)) break; this.peek = this.course.queue[0]; this.nextAt += gap(L, easy, d, this.peek || 'up'); }
+    while (this.turbo <= 0 && !this.orb && this.nextAt < this.f + 4.2) { if (!this.pool.some((g) => !g.on)) break; const d = this.course.next(); this.add(d, this.nextAt, false, this.course.now); if (this.course.stage.trail) this.trail(d, this.nextAt); this.nextAt += this.course.space(L, easy); }
     if (this.turbo > 0) { this.turbo -= dt; if (this.turbo <= 0) { this.pool.forEach((g) => { if (g.on && g.at > this.f) g.off(); }); this.nextAt = this.f + ahead + 0.6; S.play('go'); } }
     for (const g of this.pool) {
       if (!g.on) continue; const left = g.at - this.f;
       if (g.smash) { if (left <= 0) { g.off(); this.points += 25 * many; ui.pop(this.i, `Durchbruch! +${25 * many}`, '#ffb02e'); S.play('boom'); S.play('punch', 0.5); this.burst(['#ff9a1f', '#ffd21f', '#ffffff'], 46); this.shake = 0.5; } continue; }
+      if (!g.open && g.flip && left <= ahead + FLIP && left > ahead) { const real = g.dir; g.show(g.flip, true); g.real = real; g.open = true; S.play('squeak', 0); }
+      if (g.tease && left <= ahead) { g.show(g.real, false); g.open = false; }
       if (!g.open && left <= ahead) { g.open = true; g.openAt = t; g.free = st.ok(g.dir); S.play('gate', ['down', 'left', 'right', 'up'].indexOf(g.dir)); }
       // Die Reaktion zählt ab dem Öffnen. Auch eine zu späte wird gemessen, daraus lernt das Spiel die Verzögerung.
-      if (g.open && !g.done) g.answer.read(st, dt);
-      if (g.open && g.react === undefined && st.ok(g.dir)) { g.react = g.free ? null : t - g.openAt; if (g.react !== null) this.times.push(g.react); }
+      if (g.open && !g.tease && !g.done) g.answer.read(st, dt);
+      if (g.open && !g.tease && g.react === undefined && st.ok(g.dir)) { g.react = g.free ? null : t - g.openAt; if (g.react !== null) this.times.push(g.react); }
       if (g.missed) { if (left < -1.1) g.off(); continue; }
       if (g.done) { if (left < -0.12) g.off(); continue; }
       if (left <= 0 && g.answer.ok) this.pass(g, ahead, D, many); else if (left < -late) this.crash(g);
     }
-    for (const m of this.stars) if (m.visible) { const z = -(m.userData.at - this.f) * this.v; if (z > -2 && z < 3 && Math.abs(m.userData.x - this.x) < 2.3) { m.visible = false; this.points += 10 * many; S.play('coin', this.run5 = ((this.run5 || 0) + 1) % 6); this.fx.sparks.burst(m.userData.x, this.y, 0, 7, ['#ffd21f', '#fff3a0'], 4, 1.2); } }
+    for (const m of this.stars) if (m.visible) { const z = -(m.userData.at - this.f) * this.v; if (z > -2 && z < 3 && Math.abs(m.userData.x - this.x) < 2.3 && Math.abs((m.userData.y || 0) - this.y) < 2.6) { m.visible = false; this.points += 10 * many; S.play('coin', this.run5 = ((this.run5 || 0) + 1) % 6); this.fx.sparks.burst(m.userData.x, m.userData.y || this.y, 0, 7, ['#ffd21f', '#fff3a0'], 4, 1.2); } }
   }
   burst(colors, n) { this.fx.burst(this.x, this.y, -2, n, colors, 13, 2); this.fx.flash(this.x, this.y, -2.5, colors[0], 3.4, 0.3); }
   pass(g, ahead, D, many) {
@@ -258,13 +252,13 @@ class Flight {
     if (this.guard > 0) { g.done = g.missed = true; g.g.visible = false; this.parry(); return; }
     const S = this.app.sound, ui = this.app.ui, was = this.points; g.done = g.missed = true; g.g.visible = false; this.crashes++; this.combo = 0; ui.combo(this.i, 0); this.points = Math.max(this.level.base, this.points - CRASH); this.charge = Math.max(0, this.charge - 0.25);
     this.rate = 0.3; this.spin = 1; this.shake = 1; S.play('peng'); this.app.jolt(1); ui.peng(this.i, was - this.points || CRASH); this.burst(['#ff2348', '#ff7a9a', '#ffffff'], 60); if (this.app.count === 1) this.app.stop(0.05);
-    if (this.level.lose()) { this.out = 2.6; this.points = this.level.base; this.charge = 0; this.clear(); }
+    if (this.level.lose()) { this.out = 2.6; this.points = Math.max(0, this.points - FAIL); this.charge = 0; this.clear(); }
   }
 
   draw(dt, t, other, ended) {
     const c = this.craft, u = c.userData, boost = this.turbo > 0;
-    for (const g of this.pool) if (g.on && !g.missed) { const left = g.at - this.f, held = left < 0 && !g.done; g.draw(dt, t, held ? -2.6 : -left * this.v); }
-    for (const m of this.stars) if (m.visible) { const z = -(m.userData.at - this.f) * this.v; if (z > 8) m.visible = false; m.position.set(m.userData.x, 0, z); m.rotation.y = t * 4 + z * 0.02; }
+    for (const g of this.pool) if (g.on && !g.missed) { const left = g.at - this.f, held = left < 0 && !g.done; g.draw(dt, t, held ? -2.6 : -left * this.v, left - lead(this.level.n, this.app.easy, this.delay), BLINK + this.delay); }
+    for (const m of this.stars) if (m.visible) { const z = -(m.userData.at - this.f) * this.v; if (z > 8) m.visible = false; m.position.set(m.userData.x, m.userData.y || 0, z); m.rotation.y = t * 4 + z * 0.02; }
     const o = this.orb, near = o && this.f >= o.from; this.pods.forEach((p, n) => { p.visible = !!near && n < o.list.length; }); this.hands.forEach((h) => { h.visible = !!near && this.motion.present; });
     if (near) {
       const k = clamp((this.f - o.from) / COME, 0, 1), e = 1 - (1 - k) ** 3;
@@ -284,11 +278,13 @@ class Flight {
     if (other) this.race(dt, t, other); else this.lone(dt, t);
     // Landschaft: Jeder Abschnitt weiß, wie weit er schon vorbeigezogen ist
     const n0 = Math.floor((this.m - 20) / CHUNK);
-    for (let k = 0; k < VIEW; k++) { const n = n0 + k, o = this.chunks[((n % VIEW) + VIEW) % VIEW]; if (o.k !== n) { o.k = n; const z = Math.floor(Math.max(0, n * CHUNK) / ZONE) % 3; o.forEach((q, j) => { q.geometry = lands()[z][((n % 2) + 2) % 2][j]; }); } o.forEach((q) => { q.position.z = this.m - n * CHUNK; }); }
-    const z = Math.floor(this.m / ZONE), Z = ZONES[z % 3], edge = (z + 1) * ZONE - this.m; this.portal.visible = edge < 420; this.portal.position.z = -edge; this.portal.rotation.z = t * 0.6;
-    if (z !== this.zone) { this.zone = z; this.app.sound.play('sparkle'); this.app.sound.play('rise'); this.app.jolt(0.7); this.fx.ring(0, 0, -4, '#ffe14a', 9, false, 0.7); if (!this.pool.some((g) => g.on && g.open && !g.done)) this.app.ui.pop(this.i, Z.name, '#ffffff'); }
-    const w = 1 - Math.exp(-2.2 * dt); this.fog.lerp((this.tmp ||= new THREE.Color()).set(Z.fog), w); this.light.hemi.color.lerp(this.tmp.set(Z.sky), w); this.light.hemi.groundColor.lerp(this.tmp.set(Z.ground), w); this.light.d.color.lerp(this.tmp.set(Z.sun), w);
-    this.skies.forEach((m, i) => { m.material.opacity = damp(m.material.opacity, i === Z.back ? 1 : 0, 2.2, dt); });
+    for (let k = 0; k < VIEW; k++) { const n = n0 + k, o = this.chunks[((n % VIEW) + VIEW) % VIEW]; if (o.k !== n) { o.k = n; o.forEach((q, j) => { const g = this.made.chunks[((n % 3) + 3) % 3][j]; q.visible = !!g; if (g) q.geometry = g; }); } o.forEach((q) => { q.position.z = this.m - n * CHUNK; }); }
+    // Alle 960 Meter führt ein Ring in die nächste Etappe, dort wechselt das Licht
+    const L = this.land, z = Math.floor(this.m / ZONE), odd = z % 2, edge = (z + 1) * ZONE - this.m; this.portal.visible = edge < (L.far || 420); this.portal.position.z = -edge; this.portal.rotation.z = t * 0.6;
+    if (z !== this.zone) { this.zone = z; this.app.sound.play('sparkle'); this.app.sound.play('rise'); this.app.jolt(0.7); this.fx.ring(0, 0, -4, '#ffe14a', 9, false, 0.7); }
+    const w = 1 - Math.exp(-2.2 * dt), tmp = (this.tmp ||= new THREE.Color()); this.fog.lerp(tmp.set(odd ? L.fog2 : L.fog), w); this.light.hemi.color.lerp(tmp.set(odd ? L.sky2 : L.sky), w); this.back?.material.color.lerp(tmp.set(odd ? L.sky2 : '#ffffff'), w);
+    this.flyers.forEach((g, k) => { const s = k % 2 ? 1 : -1, d = ((k * 57 - this.m * 0.22 - t * 3) % 230 + 230) % 230; g.position.set(s * (13 + (k % 3) * 2 + Math.sin(t * 0.9 + k) * 1.5), Math.sin(t * 1.1 + k * 2) * 2 + 1 + k * 1.4, -d + 12); g.rotation.set(Math.sin(t * 1.7 + k) * 0.12, 0, Math.sin(t * 2.6 + k * 1.3) * 0.3); g.scale.setScalar(1.25); });
+    const [colors, up, size, many] = L.air; for (let n = many * dt * 1.6 + Math.random(); n >= 1; n--) this.fx.sparks.one((Math.random() - 0.5) * 34, (Math.random() - 0.5) * 22 - up, -46 - Math.random() * 20, (Math.random() - 0.5) * 3, up, 46, colors[Math.floor(Math.random() * colors.length)], size, 1.3, 0);
     const lp = this.lp.array, len = this.v * 0.05; this.seed.forEach(([a, r, o], i) => { const q = 10 - ((((o - this.m * 1.25) % 120) + 120) % 120); lp.set([Math.cos(a) * r, Math.sin(a) * r * 0.8, q, Math.cos(a) * r, Math.sin(a) * r * 0.8, q - len], i * 6); }); this.lp.needsUpdate = true; this.lines.material.opacity = damp(this.lines.material.opacity, boost ? 0.75 : 0.26, 5, dt);
     this.fx.update(dt);
     const two = this.app.count === 2, k = this.shake * 0.5; this.cam.fov = damp(this.cam.fov, (two ? 74 : 62) + clamp((this.v - 60) * 0.2, 0, 15), 4, dt);
@@ -309,9 +305,17 @@ class Flight {
 
 export default class GlideGame {
   static id = 'glide'; static title = 'Blitzgleiter'; static song = 'glide';
+  static stages = true; static ask = 'Welche Strecke?'; static variants = LANDS.map((l, k) => ({ id: `s${k + 1}`, title: `Level ${k + 1}: ${l.name}` }));
+  static get note() { return 'Zehn Level'; }
+  // Kacheln der Levelauswahl: offene mit Sternen, die übrigen mit Schloss
+  static tiles(app) {
+    const got = app.store.get('glide.stars', {});
+    return LANDS.map((l, k) => { const n = k + 1, open = !!app.set.open || opened(n, got); return { id: `s${n}`, img: `glide-${n}`, n, title: l.name, locked: !open, stars: open ? got[n] || 0 : null, note: open ? '' : `Erst Level ${k} schaffen` }; });
+  }
+  static hints(id) { const n = +id.slice(1); return n === 1 ? this.how : [STAGES[n - 1].new, this.how[3]]; }
   static how = [['side', 'Lehn dich nach links oder rechts'], ['up', 'Hüpf oder Arme hoch'], ['duck', 'Duck dich'], ['smash', 'Hau auf die Kugeln: Extras!']];
-  constructor(app) {
-    this.app = app; const seed = 1 + Math.floor(Math.random() * 1e6); this.flights = Array.from({ length: app.count }, (_, i) => new Flight(app, i, seed)); this.flights.forEach((f, i, l) => { f.foe = l[1 - i]; }); this.views = this.flights; this.t = 0; this.left = ROUND; this.end = 0; this.over = false;
+  constructor(app, id = 's1') {
+    this.app = app; this.n = +id.slice(1); this.song = `glide${this.n}`; app.sound.heat = (this.n - 1) / 14; const seed = 1 + Math.floor(Math.random() * 1e6); this.flights = Array.from({ length: app.count }, (_, i) => new Flight(app, i, seed, this.n)); this.flights.forEach((f, i, l) => { f.foe = l[1 - i]; }); this.views = this.flights; this.t = 0; this.left = ROUND; this.end = 0; this.over = false;
   }
   update(dt, playing) {
     this.t += dt; const F = this.flights, ui = this.app.ui, S = this.app.sound; if (playing) this.left = Math.max(0, this.left - dt);
@@ -326,8 +330,11 @@ export default class GlideGame {
     const l = this.flights.filter((f) => f.times.length >= 4).map((f) => f.delay); if (l.length) { this.app.set.delay = Math.round(l.reduce((a, b) => a + b) / l.length * 100) / 100; this.app.apply(); }
   }
   result() {
-    const F = this.flights, one = F.length === 1, tie = !one && F[0].points === F[1].points, w = !one && F[1].points > F[0].points ? 1 : 0;
-    return { title: one ? 'Geschafft!' : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, unit: 'Punkte', extra: `${f.passed} Tore, ${f.extras} Extras, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
+    const F = this.flights, one = F.length === 1, tie = !one && F[0].points === F[1].points, w = !one && F[1].points > F[0].points ? 1 : 0, n = this.n, best = Math.max(...F.map((f) => f.level.stars)), { goal } = STAGES[n - 1];
+    // Zu zweit genügt es, wenn einer das Ziel erreicht
+    const got = this.app.store.get('glide.stars', {}), fresh = best > 0 && !got[n]; if (best > (got[n] || 0)) { got[n] = best; this.app.store.set('glide.stars', got); }
+    const next = n < STAGES.length && (best > 0 || got[n] || this.app.set.open) ? { id: `s${n + 1}`, text: fresh ? `Neu: Level ${n + 1}` : `Weiter: Level ${n + 1}` } : null;
+    return { title: one ? (!best ? 'Fast geschafft!' : n === STAGES.length ? 'Alle zehn geschafft!' : `Level ${n} geschafft!`) : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: one ? (best ? 'Geschafft!' : 'Zeit um!') : null, next, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, stars: f.level.stars, unit: 'Punkte', extra: `${f.level.stars ? '' : `Noch ${goal - f.points} Punkte bis zum Ziel. `}${f.passed} Tore, ${f.extras} Extras, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
   }
   dispose() { this.flights.forEach((f) => dispose(f.scene)); }
 }
