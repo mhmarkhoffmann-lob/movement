@@ -42,7 +42,7 @@ function reef(r, v) {
   for (const s of SIDES) for (let i = 0; i < 9; i++) {
     const x = s * (13.5 + r() * 12), z = -i * 13.2 - r() * 6, c = pick(r, ['#ff6f7d', '#ff9a4a', '#c56bff', '#ffcf4a', '#ff5ab0']), t = 7 + r() * 13;
     m.push(part(G.cyl, c, [x, t / 2 - 11, z], [0, 0, s * 0.12], [1.3, t, 1.3]));
-    for (let k = 0; k < 4; k++) { const a = r() * 6.28, y = t * (0.45 + k * 0.17) - 11; m.push(part(G.cap(0.7, 3), c, [x + Math.cos(a) * 1.7, y + 1.2, z + Math.sin(a) * 1.7], [Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7]), part(ball, c, [x + Math.cos(a) * 3, y + 2.9, z + Math.sin(a) * 3], [0, 0, 0], 1.4)); }
+    for (let k = 0; k < 3; k++) { const a = r() * 6.28, y = t * (0.45 + k * 0.24) - 11; m.push(part(G.cap(0.7, 3), c, [x + Math.cos(a) * 1.7, y + 1.2, z + Math.sin(a) * 1.7], [Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7]), part(G.lowBall, c, [x + Math.cos(a) * 3, y + 2.9, z + Math.sin(a) * 3], [0, 0, 0], 1.4)); }
     m.push(part(ball, ['#1b7d92', '#15708c'][i % 2], [x + s * 5, -11, z - 5], [0, 0, 0], [7, 3 + r() * 5, 6]));
     if (i % 2) for (let k = 0; k < 3; k++) h.push(part(G.tip, k % 2 ? '#7dffe0' : '#ff8af0', [x - s * (4 + k), -9.4, z + k], [0, 0, (k - 1) * 0.3], [0.45, 3.4, 0.45]));
     for (let k = 0; k < 2; k++) m.push(part(box, k ? '#2fae6a' : '#1f8f5c', [s * (12 + r() * 4), -4 + r() * 2, z - 3 - k * 3], [0, r() * 3, (r() - 0.5) * 0.3], [0.9, 14, 0.14]));
