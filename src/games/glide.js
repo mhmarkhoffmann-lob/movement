@@ -3,11 +3,13 @@
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Level } from '../levels.js';
-import { Answer, CRASH, Course, FINAL, Orb, ROUND, Steer, gap, lead, measure, points } from './glide-rules.js';
+import { Answer, CRASH, Course, FINAL, GUARD, HIT, Orb, ROUND, STEAL, Steer, TWICE, gap, lead, measure, offer, points } from './glide-rules.js';
 
 const X = 4.4, Y = 3.1, HW = 7.4, HH = 5.2; // Ausschlag des Gleiters und halbe Größe der Tore
 const CHUNK = 120, VIEW = 5, ZONE = 960, TURBO = 5;
-const COME = 0.8, STAY = 1.7; // Sekunden: Blitzkugel fliegt heran und wartet auf den Schlag (plus Verzögerung)
+const COME = 0.8, STAY = 1.7, THINK = 0.5; // Sekunden: Leuchtkugel fliegt heran und wartet auf den Schlag (plus Verzögerung), bei zweien etwas länger
+// Name, Farbe und Ring der Extras
+const EXTRAS = { turbo: ['Turbo', '#ff4ab8'], zap: ['Blitz', '#ffe01a'], splat: ['Klecks', '#7dff5a'], shield: ['Schild', '#46c8ff'], twice: ['Doppelt', '#ffb02e'] };
 const CUES = { left: 'left', right: 'right', up: 'up', down: 'down' };
 const box = new THREE.BoxGeometry(1, 1, 1), rock = new THREE.CylinderGeometry(0.72, 1, 1, 6), ball = new THREE.IcosahedronGeometry(1, 2);
 const keep = (g) => { g.userData.keep = true; return g; };
@@ -100,11 +102,37 @@ function craft(i) {
   return g;
 }
 
-// Blitzkugel und die beiden Hände des Kindes. Hände und Kugel liegen im selben Maßstab, damit Zielen klappt.
+// Leuchtkugeln und die beiden Hände des Kindes. Hände und Kugeln liegen im selben Maßstab, damit Zielen klappt.
 const spot = (x, y) => [x * 3.5, 0.75 - y * 3.1];
-function bolt() {
-  const g = new THREE.Group(), z = [[0.15, 0.95], [-0.5, -0.1], [-0.05, -0.1], [-0.2, -0.95], [0.5, 0.2], [0.05, 0.2], [0.42, 0.95]], s = new THREE.Shape(z.map(([x, y]) => new THREE.Vector2(x, y))), b = new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.06, bevelSegments: 1 }); b.translate(0, 0, -0.12);
-  g.add(mesh([part(b, '#ffe01a')], glow, false)); g.userData.rings = [0, 1].map((k) => { const m = mesh([part(new THREE.TorusGeometry(1.45 + k * 0.28, 0.09, 8, 36), k ? '#ff4ab8' : '#ffe98a')], glow, false); g.add(m); return m; }); g.visible = false; return g;
+const plate = (points, depth = 0.24) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.06, bevelSegments: 1 }); g.translate(0, 0, -depth / 2); return g; };
+const SIGNS = {
+  turbo: () => [mesh([part(G.ball, '#ffffff', [0, 0.1, 0], [0, 0, 0], [0.42, 0.85, 0.42]), part(G.cone, '#ff3d6e', [0, 0.92, 0], [0, 0, 0], [0.3, 0.6, 0.3]), part(G.ball, '#46c8ff', [0, 0.3, 0.34], [0, 0, 0], 0.17), ...[-1, 1].map((q) => part(G.cone, '#ff3d6e', [q * 0.42, -0.45, 0], [0, 0, q * 0.5], [0.24, 0.6, 0.12]))], shiny, false), mesh([part(G.cone, '#ffb02e', [0, -0.98, 0], [Math.PI, 0, 0], [0.28, 0.7, 0.28])], glow, false)],
+  zap: () => [mesh([part(plate([[0.15, 0.95], [-0.5, -0.1], [-0.05, -0.1], [-0.2, -0.95], [0.5, 0.2], [0.05, 0.2], [0.42, 0.95]]), '#ffe01a')], glow, false)],
+  splat: () => [mesh([part(G.ball, '#4fd12e', [0, 0, 0], [0, 0, 0], [0.62, 0.58, 0.4]), ...Array.from({ length: 7 }, (_, k) => { const a = k * 0.898, d = k % 2 ? 0.92 : 0.74; return part(G.ball, k % 2 ? '#7dff5a' : '#4fd12e', [Math.sin(a) * d, Math.cos(a) * d, 0], [0, 0, 0], k % 2 ? 0.18 : 0.29); })], shiny, false)],
+  shield: () => [mesh([part(plate([[-0.7, 0.8], [0, 0.95], [0.7, 0.8], [0.66, 0], [0.4, -0.55], [0, -0.95], [-0.4, -0.55], [-0.66, 0]]), '#2f8cff'), part(G.star, '#ffffff', [0, 0.08, 0.25], [0, 0, 0], 0.4)], shiny, false)],
+  twice: () => [mesh([part(G.star, '#ffcf1a', [-0.42, 0.25, 0], [0, 0, 0.2], 0.62), part(G.star, '#ff9a1f', [0.45, -0.28, 0.2], [0, 0, -0.2], 0.62)], shiny, false)],
+};
+const labels = {};
+function label(kind) {
+  if (labels[kind]) return labels[kind];
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 320; c.height = 96; x.font = '64px Bagel, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = '#1d1633'; x.fillStyle = '#ffffff'; x.strokeText(EXTRAS[kind][0], 160, 50); x.fillText(EXTRAS[kind][0], 160, 50);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (labels[kind] = t);
+}
+function pod() {
+  const g = new THREE.Group(), signs = {}, sign = new THREE.Group(); g.add(sign);
+  for (const [k, make] of Object.entries(SIGNS)) { signs[k] = new THREE.Group(); signs[k].add(...make()); sign.add(signs[k]); }
+  const rings = {}; for (const [k, [, c]] of Object.entries(EXTRAS)) { rings[k] = [0, 1].map((n) => { const m = mesh([part(new THREE.TorusGeometry(1.5 + n * 0.25, n ? 0.035 : 0.075, 8, 36), n ? '#ffffff' : c)], glow, false); g.add(m); return m; }); }
+  const name = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, depthTest: false, transparent: true, color: '#e8e8e8' })); name.scale.set(3.3, 1, 1); name.position.y = -2.25; name.renderOrder = 8; g.add(name);
+  g.userData = { sign, signs, rings, name, show(kind) { if (this.kind === kind) return; this.kind = kind; for (const k in signs) { signs[k].visible = k === kind; rings[k].forEach((m) => { m.visible = k === kind; }); } name.material.map = label(kind); name.material.needsUpdate = true; } }; g.visible = false; return g;
+}
+// Gezackter Blitz zwischen zwei Punkten, zuckt kurz und verschwindet
+class Arc {
+  constructor(scene) { this.t = 0; this.l = Array.from({ length: 18 }, () => { const m = mesh([part(box, '#fff3a0', [0, 0, 0.5])], glow, false); m.visible = false; m.frustumCulled = false; scene.add(m); return m; }); this.p = new THREE.Vector3(); this.q = new THREE.Vector3(); }
+  fire(a, b) { this.a = a; this.b = b; this.t = 0.4; this.next = 0; }
+  update(dt) {
+    if (this.t <= 0) return; this.t -= dt; this.next -= dt; const on = this.t > 0; this.l.forEach((m) => { m.visible = on; }); if (!on || this.next > 0) return; this.next = 0.07;
+    for (let n = 0; n < 2; n++) { this.p.set(...this.a); for (let k = 0; k < 9; k++) { const f = (k + 1) / 9, w = k < 8 ? 1.5 : 0, m = this.l[n * 9 + k]; this.q.set(...this.a.map((v, j) => mix(v, this.b[j], f) + (Math.random() - 0.5) * 2 * w)); m.position.copy(this.p); m.lookAt(this.q); m.scale.set(n ? 0.1 : 0.24, n ? 0.1 : 0.24, this.p.distanceTo(this.q)); this.p.copy(this.q); } }
+  }
 }
 const glove = (i) => { const g = mesh([part(G.ball, HEROES[i].color, [0, 0, 0], [0, 0, 0], [0.5, 0.52, 0.42]), part(G.ball, HEROES[i].color, [0.4, -0.05, 0.1], [0, 0, 0.5], [0.17, 0.3, 0.18]), part(G.torus, '#ffffff', [0, -0.5, 0], [Math.PI / 2, 0, 0], [0.32, 0.32, 0.5]), part(G.star, '#ffffff', [0, 0.05, 0.42], [0, 0, 0], 0.2)], shiny, false); g.visible = false; return g; };
 
@@ -116,8 +144,8 @@ class Flight {
     this.skies = ['glide-canyon', 'glide-clouds'].map((n) => { const m = backdrop(s, `assets/sky-${n}.jpg`, { radius: 600, height: 900, y: 30, arc: Math.PI * 1.25 }); m.material.transparent = true; m.material.opacity = n === 'glide-canyon' ? 1 : 0; return m; });
     this.chunks = Array.from({ length: VIEW }, (_, k) => { const m = [clay, glow].map((q) => { const o = new THREE.Mesh(lands()[0][0][0], q); o.frustumCulled = false; s.add(o); return o; }); m.k = -1; return m; });
     this.portal = mesh([part(new THREE.TorusGeometry(12, 0.5, 8, 40), '#ffe14a'), part(new THREE.TorusGeometry(13.2, 0.22, 6, 40), '#ff5ad0')], glow, false); this.portal.scale.y = 0.86; s.add(this.portal);
-    this.craft = craft(i); s.add(this.craft); if (app.count === 2) { this.rival = craft(1 - i); s.add(this.rival); }
-    this.bolt = bolt(); this.hands = [glove(i), glove(i)]; this.hands[0].scale.x = -1; s.add(this.bolt, ...this.hands);
+    this.craft = craft(i); s.add(this.craft); this.rival = craft(1 - i); s.add(this.rival); // allein fliegt er als Rivale neben der Strecke mit
+    this.pods = [pod(), pod()]; this.arc = new Arc(s); this.bubble = new THREE.Mesh(new THREE.SphereGeometry(2.7, 20, 14), new THREE.MeshBasicMaterial({ color: '#46c8ff', transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending })); this.bubble.visible = false; s.add(this.bubble); this.hands = [glove(i), glove(i)]; this.hands[0].scale.x = -1; s.add(...this.pods, ...this.hands);
     this.fx = new Confetti(s, 200); this.pool = Array.from({ length: 9 }, () => new Gate(s));
     const star = keep(fuse([part(G.star, '#ffcf1a', [0, 0, 0], [0, 0, 0], 0.62)])); this.stars = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(star, shiny); m.visible = false; s.add(m); return m; });
     // Fahrtstreifen rundum zeigen das Tempo
@@ -126,7 +154,7 @@ class Flight {
     this.cam = new THREE.PerspectiveCamera(66, 1, 0.1, 1400);
     this.course = new Course(rng(seed)); this.steer = new Steer(); this.base = app.set.delay ?? app.lag; this.times = [];
     this.f = 0; this.rate = 1; this.v = 40; this.m = 0; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.spin = 0; this.shake = 0; this.nextAt = 0; this.lastDir = '';
-    this.points = this.level.base; this.charge = 0; this.turbo = 0; this.combo = 0; this.passed = 0; this.crashes = 0; this.best = null; this.turbos = 0; this.side = seed % 2 ? 1 : -1; this.out = 0; this.top = 0; this.zone = 0; this.safe = 0;
+    this.points = this.level.base; this.charge = 0; this.turbo = 0; this.combo = 0; this.passed = 0; this.crashes = 0; this.best = null; this.turbos = 0; this.extras = 0; this.offers = 0; this.guard = 0; this.twice = 0; this.down = 0; this.gone = 24; this.side = seed % 2 ? 1 : -1; this.out = 0; this.top = 0; this.zone = 0; this.safe = 0;
   }
   get delay() { return measure(this.times.slice(-8), this.base); }
   add(dir, at, smash) { const g = this.pool.find((q) => !q.on); return g?.set(dir, at, smash); }
@@ -146,14 +174,15 @@ class Flight {
 
     if (fly) this.run(dt, t, easy, L, final);
     else if (ended && !this.cleared) { this.cleared = true; this.clear(); this.turbo = 0; }
-    let cue = ''; const soon = this.pool.filter((g) => g.on && g.open && !g.done && !g.smash).sort((p, q) => p.at - q.at)[0]; if (soon && fly && this.turbo <= 0) cue = CUES[soon.dir]; if (this.orb?.ready) cue = this.orb.side < 0 ? 'smashL' : 'smashR';
+    let cue = ''; const soon = this.pool.filter((g) => g.on && g.open && !g.done && !g.smash).sort((p, q) => p.at - q.at)[0]; if (soon && fly && this.turbo <= 0) cue = CUES[soon.dir]; if (this.orb?.ready) cue = this.orb.list.length > 1 ? 'smash2' : this.orb.list[0].side < 0 ? 'smashL' : 'smashR';
     ui.cue(this.i, playing && !this.motion.present && !ended ? 'lost' : cue);
-    ui.badge(this.i, this.turbo > 0 && fly ? 'Turbo' : '', this.turbo / TURBO, '#ff3d9a'); ui.speed(this.i, go * 4, this.turbo > 0 ? this.turbo / TURBO : this.charge);
+    if (fly) { this.twice = Math.max(0, this.twice - dt); this.guard = Math.max(0, this.guard - dt); } this.down = Math.max(0, this.down - dt);
+    const b = !fly ? null : this.turbo > 0 ? ['Turbo', this.turbo / TURBO, '#ff3d9a'] : this.twice > 0 ? ['Doppelt', this.twice / TWICE, '#ff9a1f'] : this.guard > 0 ? ['Schild', this.guard / GUARD, '#2f8cff'] : null; ui.badge(this.i, ...(b || [''])); ui.speed(this.i, go * 4, this.turbo > 0 ? this.turbo / TURBO : this.charge);
     this.draw(dt, t, other, ended);
   }
 
   run(dt, t, easy, L, final) {
-    const S = this.app.sound, ui = this.app.ui, D = this.delay, ahead = lead(L, easy, D), late = 0.1 + D * 0.6, st = this.steer, many = final ? 2 : 1;
+    const S = this.app.sound, ui = this.app.ui, D = this.delay, ahead = lead(L, easy, D), late = 0.1 + D * 0.6, st = this.steer, many = (final ? 2 : 1) * (this.twice > 0 ? 2 : 1);
     if (!this.nextAt) this.nextAt = this.f + ahead + 1.9;
     if (this.orb) this.strike(dt, t, D);
     while (this.turbo <= 0 && !this.orb && this.nextAt < this.f + 4.2) { const d = this.course.next(L); if (!this.add(d, this.nextAt)) break; this.peek = this.course.queue[0]; this.nextAt += gap(L, easy, d, this.peek || 'up'); }
@@ -178,22 +207,47 @@ class Flight {
     S.play('pass'); S.play('swing'); if (q.pts > 80) { S.play('star', Math.min(3, this.combo % 4)); this.app.jolt(0.3); }
     this.fx.ring(this.x, this.y, -1.5, q.pts > 80 ? '#ffd21f' : '#2dff9a', 3.4, false, 0.4); this.fx.sparks.burst(this.x, this.y, -2, 16, ['#2dff9a', '#ffffff', HEROES[this.i].accent], 7, 1.4);
     if (this.combo % 10 === 0) { this.points += 100; ui.pop(this.i, `Serie ×${this.combo}! +100`, '#ffd21f'); ui.edge(this.i, '#ffd21f'); S.play('sparkle'); }
-    this.charge += 0.1 + q.pts / 1000; if (this.charge >= 1 && !this.orb) this.lure();
+    this.charge += 0.17 + q.pts / 1000; if (this.charge >= 1 && !this.orb) this.lure();
   }
-  // Voller Balken: Die Blitzkugel kommt. In der Zeit gibt es keine Tore, das Kind hat beide Hände frei.
+  // Voller Balken: Die Leuchtkugeln kommen. In der Zeit gibt es keine Tore, das Kind hat beide Hände frei.
   lure() {
     let from = this.f + 0.35; for (const g of this.pool) if (g.on && !g.done) { if (g.open) from = Math.max(from, g.at + 0.45); else g.off(); }
-    this.side *= -1; if (Math.random() < 0.3) this.side *= -1; this.orb = new Orb(this.side, this.level.n, this.app.easy); this.orb.from = from; this.charge = 1;
+    this.side *= -1; if (Math.random() < 0.3) this.side *= -1; this.orb = { from, list: offer(this.offers++, this.app.count === 2, this.guard > 0).map((k, n) => new Orb(n ? -this.side : this.side, this.level.n, this.app.easy, k)) }; this.charge = 1;
   }
   strike(dt, t, D) {
     const o = this.orb, S = this.app.sound, ui = this.app.ui; if (this.f < o.from) return;
     if (!o.seen) { o.seen = true; S.play('shield'); }
-    const k = this.f - o.from; if (k < COME) { o.hit(this.motion, 0); return; }
+    const k = this.f - o.from; if (k < COME) { o.list.forEach((q) => q.hit(this.motion, 0)); return; }
     if (!o.ready) { o.ready = true; o.at = t; S.play('gate', 3); }
-    const hand = o.hit(this.motion, dt) || (this.tap ? 'l' : '');
-    if (hand) { const q = clamp(1 - (t - o.at - D - 0.3) / 1.2, 0, 1), [x, y] = spot(o.x, o.y); this.fx.flash(x, y, 0, '#ffe01a', 4, 0.35); this.fx.ring(x, y, 0, '#ff4ab8', 5, false, 0.5); this.fx.burst(x, y, 0, 50, ['#ffe01a', '#ff4ab8', '#ffffff'], 10, 1.5); S.play('punch', 0.9); if (this.app.count === 1) this.app.stop(0.07); this.orb = null; this.boost(3.5 + q * 1.5, q > 0.6); return; }
-    if (k > COME + STAY + D) { this.orb = null; this.charge = 0.4; ui.pop(this.i, 'Verpasst!', '#ffffff'); S.play('slide'); this.nextAt = this.f + lead(this.level.n, this.app.easy, D) + 0.4; }
+    let got = null; for (const q of o.list) if (q.hit(this.motion, dt)) got ??= q; if (this.tap) got = o.list.find((q) => q.side === Math.sign(Math.round(this.motion.offset * 2))) || o.list[0]; // Tastatur: Pfeil halten wählt die Seite
+    if (got) { const q = clamp(1 - (t - o.at - D - 0.3) / 1.2, 0, 1), [x, y] = spot(got.x, got.y), c = EXTRAS[got.kind][1]; this.fx.flash(x, y, 0, c, 4, 0.35); this.fx.ring(x, y, 0, c, 5, false, 0.5); this.fx.burst(x, y, 0, 50, [c, '#ffffff', '#ffe01a'], 10, 1.5); S.play('punch', 0.9); if (this.app.count === 1) this.app.stop(0.07); this.orb = null; this.take(got.kind, q); return; }
+    if (k > COME + STAY + D + (o.list.length > 1 ? THINK : 0)) { this.orb = null; this.charge = 0.4; ui.pop(this.i, 'Verpasst!', '#ffffff'); S.play('slide'); this.nextAt = this.f + lead(this.level.n, this.app.easy, D) + 0.4; }
   }
+  take(kind, q) {
+    const S = this.app.sound, ui = this.app.ui; this.extras++; if (kind === 'turbo') { this.boost(3.5 + q * 1.5, q > 0.6); return; }
+    this.charge = 0; this.nextAt = this.f + lead(this.level.n, this.app.easy, this.delay) + 0.5; ui.edge(this.i, EXTRAS[kind][1]);
+    if (kind === 'shield') { this.guard = GUARD; ui.pop(this.i, 'SCHILD!', '#7ad8ff'); S.play('shield'); S.say('Schild!'); }
+    if (kind === 'twice') { this.twice = TWICE; ui.pop(this.i, 'DOPPELTE PUNKTE!', '#ffb02e'); S.play('sparkle'); S.say('Doppelte Punkte!'); }
+    if (kind === 'zap' || kind === 'splat') this.shoot(kind);
+  }
+  // Angriff auf den anderen Gleiter. Er kostet nie ein Herz, sonst wäre der Schwächere schnell raus.
+  shoot(kind) {
+    const S = this.app.sound, ui = this.app.ui, r = this.rival, seen = r.visible, to = seen ? r.position.toArray() : [this.x + 7, 9, 6], from = [this.x, this.y + 0.6, -1.6], zap = kind === 'zap';
+    if (zap) { this.arc.fire(from, to); S.play('zap'); } else { S.play('splat'); for (let k = 0; k < 26; k++) this.fx.sparks.one(...from, (to[0] - from[0]) * 2 + (Math.random() - 0.5) * 6, (to[1] - from[1]) * 2 + Math.random() * 4, (to[2] - from[2]) * 2, '#7dff5a', 0.5, 0.6, 3); }
+    S.say(zap ? 'Blitz!' : 'Klecks!'); if (seen) { this.fx.flash(...to, EXTRAS[kind][1], 2.8, 0.35); this.fx.burst(...to, 40, [EXTRAS[kind][1], '#ffffff'], 9, 1.8); }
+    const foe = this.foe; if (foe && !foe.struck(kind)) { ui.pop(this.i, 'Abgewehrt!', '#7ad8ff'); return; }
+    if (!foe) { this.down = 3; for (let k = 0; k < 10; k++) this.fx.sparks.one(...to, (Math.random() - 0.5) * 14, Math.random() * 10, 12, '#ffd21f', 0.5, 0.9, 8); }
+    this.points += HIT; ui.pop(this.i, `Volltreffer! +${HIT}`, EXTRAS[kind][1]);
+  }
+  // Liefert false, wenn das Schild den Angriff abfängt
+  struck(kind) {
+    const S = this.app.sound, ui = this.app.ui; if (this.guard > 0) { this.parry(); return false; }
+    if (this.out > 0) return true;
+    if (kind === 'splat') { ui.splat(this.i); ui.pop(this.i, 'Platsch!', '#7dff5a'); return true; }
+    this.arc.fire([this.x + 2, 16, -9], [this.x, this.y + 0.4, 0]); this.fx.flash(this.x, this.y, -1, '#ffe01a', 2.6, 0.35); this.burst(['#ffe01a', '#ffffff'], 40);
+    this.rate = 0.35; this.spin = 1; this.shake = 0.8; this.points = Math.max(this.level.base, this.points - STEAL); ui.edge(this.i, '#ffe01a'); ui.pop(this.i, 'Erwischt!', '#ffe01a'); return true;
+  }
+  parry() { this.guard = 0; this.shake = 0.4; this.fx.ring(this.x, this.y, 0.5, '#46c8ff', 6, false, 0.6); this.burst(['#46c8ff', '#ffffff'], 40); this.app.sound.play('shield'); this.app.sound.play('punch', 0.4); this.app.ui.edge(this.i, '#46c8ff'); this.app.ui.pop(this.i, 'Schild hält!', '#7ad8ff'); }
   // Getroffen: Turbo. In der Zeit hält nichts den Gleiter auf, dafür gibt es Sterne zum Einsammeln.
   boost(sec, mega) {
     const S = this.app.sound; this.charge = 0; this.turbo = sec; this.turbos++; this.clear(); S.play('turbo'); S.play('fire'); S.say(mega ? 'Mega-Turbo!' : 'Turbo!'); this.app.ui.pop(this.i, mega ? 'MEGA-TURBO!' : 'TURBO!', '#ff8ad0'); this.app.ui.edge(this.i, '#ff3d9a'); this.app.jolt(1.2);
@@ -201,6 +255,7 @@ class Flight {
     this.stars.forEach((m, k) => { m.userData = { at: this.f + 0.5 + k * 0.13, x: Math.sin(p + k * 0.32) * X }; m.visible = 0.5 + k * 0.13 < sec; });
   }
   crash(g) {
+    if (this.guard > 0) { g.done = g.missed = true; g.g.visible = false; this.parry(); return; }
     const S = this.app.sound, ui = this.app.ui, was = this.points; g.done = g.missed = true; g.g.visible = false; this.crashes++; this.combo = 0; ui.combo(this.i, 0); this.points = Math.max(this.level.base, this.points - CRASH); this.charge = Math.max(0, this.charge - 0.25);
     this.rate = 0.3; this.spin = 1; this.shake = 1; S.play('peng'); this.app.jolt(1); ui.peng(this.i, was - this.points || CRASH); this.burst(['#ff2348', '#ff7a9a', '#ffffff'], 60); if (this.app.count === 1) this.app.stop(0.05);
     if (this.level.lose()) { this.out = 2.6; this.points = this.level.base; this.charge = 0; this.clear(); }
@@ -210,10 +265,14 @@ class Flight {
     const c = this.craft, u = c.userData, boost = this.turbo > 0;
     for (const g of this.pool) if (g.on && !g.missed) { const left = g.at - this.f, held = left < 0 && !g.done; g.draw(dt, t, held ? -2.6 : -left * this.v); }
     for (const m of this.stars) if (m.visible) { const z = -(m.userData.at - this.f) * this.v; if (z > 8) m.visible = false; m.position.set(m.userData.x, 0, z); m.rotation.y = t * 4 + z * 0.02; }
-    const o = this.orb, near = o && this.f >= o.from; this.bolt.visible = !!near; this.hands.forEach((h) => { h.visible = !!near && this.motion.present; });
+    const o = this.orb, near = o && this.f >= o.from; this.pods.forEach((p, n) => { p.visible = !!near && n < o.list.length; }); this.hands.forEach((h) => { h.visible = !!near && this.motion.present; });
     if (near) {
-      const k = clamp((this.f - o.from) / COME, 0, 1), e = 1 - (1 - k) ** 3, [x, y] = spot(o.x, o.y), q = o.size * 3.3 / 1.5; this.bolt.position.set(x * (0.4 + 0.6 * e), y, -140 * (1 - e)); this.bolt.scale.setScalar(q * (1 + (o.ready ? Math.sin(t * 12) * 0.08 : 0))); this.bolt.children[0].rotation.y = Math.sin(t * 5) * 0.6; this.bolt.userData.rings.forEach((m, n) => { m.rotation.set(Math.sin(t * 3 + n) * 0.5, Math.cos(t * 2.6 + n * 2) * 0.5, 0); });
-      if (Math.random() < dt * 40) this.fx.sparks.one(this.bolt.position.x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, this.bolt.position.z, 0, 1, 4, '#ffe98a', 0.3, 0.5, 0);
+      const k = clamp((this.f - o.from) / COME, 0, 1), e = 1 - (1 - k) ** 3;
+      o.list.forEach((q, n) => {
+        const p = this.pods[n], u = p.userData, [x, y] = spot(q.x, q.y); u.show(q.kind); p.position.set(x * (0.4 + 0.6 * e), y, -140 * (1 - e)); p.scale.setScalar(q.size * 2.2 * (1 + (o.ready ? Math.sin(t * 12 + n * 3) * 0.08 : 0)));
+        u.sign.rotation.y = Math.sin(t * 5 + n) * 0.5; u.rings[q.kind].forEach((m, j) => { m.rotation.set(Math.sin(t * 3 + j) * 0.5, Math.cos(t * 2.6 + j * 2) * 0.5, 0); });
+        if (Math.random() < dt * 24) this.fx.sparks.one(p.position.x + (Math.random() - 0.5) * 2, y + (Math.random() - 0.5) * 2, p.position.z, 0, 1, 4, EXTRAS[q.kind][1], 0.3, 0.5, 0);
+      });
       ['l', 'r'].forEach((n, j) => { const h = this.motion.hand[n].rel, [hx, hy] = spot(clamp(h.x, -1.7, 1.7), clamp(h.y, -1.4, 0.9)); this.hands[j].position.set(hx, hy, 0.6); });
     }
     this.spin = Math.max(0, this.spin - dt * 1.5); this.shake = Math.max(0, this.shake - dt * 2);
@@ -221,7 +280,8 @@ class Flight {
     c.position.set(this.x, this.y + hum, 0); c.rotation.set(clamp(this.vy * 0.02, -0.5, 0.5), clamp(-this.vx * 0.008, -0.3, 0.3), clamp(-this.vx * 0.028, -0.85, 0.85) - this.x * 0.05 + e * Math.PI * 2);
     ended ? u.h.cheer(dt, t) : u.h.mimic(dt, this.motion, t, true); u.h.hips.position.y = Math.max(0.5, u.h.hips.position.y); u.flame.scale.z = 1; u.flame.scale.set(1, 1, (boost ? 1.5 : 0.95) + Math.sin(t * 50) * 0.12); u.flame.position.z = (1 - u.flame.scale.z) * 1.65;
     for (const s of [-1, 1]) if (Math.random() < dt * (boost ? 50 : 20)) this.fx.sparks.one(this.x + s * 0.62, this.y, 2.6, 0, 0, 24, boost ? '#ff5ab0' : this.i ? '#3affe0' : '#ff8a1f', 0.2, 0.3, 0);
-    if (this.rival) this.race(dt, t, other);
+    this.bubble.visible = this.guard > 0 && !ended && (this.guard > 3 || Math.sin(t * 16) > 0); this.bubble.position.copy(c.position); this.bubble.scale.setScalar(1 + Math.sin(t * 4) * 0.03); this.arc.update(dt);
+    if (other) this.race(dt, t, other); else this.lone(dt, t);
     // Landschaft: Jeder Abschnitt weiß, wie weit er schon vorbeigezogen ist
     const n0 = Math.floor((this.m - 20) / CHUNK);
     for (let k = 0; k < VIEW; k++) { const n = n0 + k, o = this.chunks[((n % VIEW) + VIEW) % VIEW]; if (o.k !== n) { o.k = n; const z = Math.floor(Math.max(0, n * CHUNK) / ZONE) % 3; o.forEach((q, j) => { q.geometry = lands()[z][((n % 2) + 2) % 2][j]; }); } o.forEach((q) => { q.position.z = this.m - n * CHUNK; }); }
@@ -234,6 +294,11 @@ class Flight {
     const two = this.app.count === 2, k = this.shake * 0.5; this.cam.fov = damp(this.cam.fov, (two ? 74 : 62) + clamp((this.v - 60) * 0.2, 0, 15), 4, dt);
     this.cam.position.set(this.x * 0.42 + Math.sin(t * 61) * k, this.y * 0.4 + 1.9 + Math.sin(t * 73) * k, 8.4); this.cam.lookAt(this.x * 0.5, this.y * 0.42 + 0.4, -14); this.cam.rotateZ(-this.x * 0.012 - this.vx * 0.002);
   }
+  // Allein: Der Rivale fliegt neben der Strecke voraus, damit er kein Tor verdeckt. Getroffen fällt er zurück und holt wieder auf.
+  lone(dt, t) {
+    const r = this.rival, hit = this.down > 0; this.gone = damp(this.gone, hit ? -14 : 24 + Math.sin(t * 0.6) * 6, hit ? 1.6 : 1.1, dt); r.visible = this.gone > -7;
+    r.position.set((this.i ? -1 : 1) * 9.4 + Math.sin(t * 1.3) * 0.8, 4.6 + Math.sin(t * 1.9) * 0.7 - (hit ? 2 : 0), -this.gone); r.rotation.set(0, 0, hit ? t * 9 : Math.sin(t * 1.3 + 1.5) * 0.25); r.userData.h.cheer(dt, t); r.userData.h.hips.position.y = 0.5;
+  }
   // Der andere Gleiter ist im eigenen Bild zu sehen, solange er vorne liegt oder dicht dran ist
   race(dt, t, o) {
     const r = this.rival, d = o.m - this.m, near = Math.abs(d) < 7 ? (d >= 0 ? 1 : -1) * 7 : clamp(d * 0.5 + Math.sign(d) * 3.5, -30, 70); this.gapNow = damp(this.gapNow ?? near, near, 4, dt); r.visible = this.gapNow > 3; r.position.set(o.x * 0.8 + (this.i ? -1.6 : 1.6), o.y * 0.8 + 0.4, -this.gapNow);
@@ -244,9 +309,9 @@ class Flight {
 
 export default class GlideGame {
   static id = 'glide'; static title = 'Blitzgleiter'; static song = 'glide';
-  static how = [['side', 'Lehn dich nach links oder rechts'], ['up', 'Hüpf oder Arme hoch'], ['duck', 'Duck dich'], ['smash', 'Hau auf den Blitz: Turbo!']];
+  static how = [['side', 'Lehn dich nach links oder rechts'], ['up', 'Hüpf oder Arme hoch'], ['duck', 'Duck dich'], ['smash', 'Hau auf die Kugeln: Extras!']];
   constructor(app) {
-    this.app = app; const seed = 1 + Math.floor(Math.random() * 1e6); this.flights = Array.from({ length: app.count }, (_, i) => new Flight(app, i, seed)); this.views = this.flights; this.t = 0; this.left = ROUND; this.end = 0; this.over = false;
+    this.app = app; const seed = 1 + Math.floor(Math.random() * 1e6); this.flights = Array.from({ length: app.count }, (_, i) => new Flight(app, i, seed)); this.flights.forEach((f, i, l) => { f.foe = l[1 - i]; }); this.views = this.flights; this.t = 0; this.left = ROUND; this.end = 0; this.over = false;
   }
   update(dt, playing) {
     this.t += dt; const F = this.flights, ui = this.app.ui, S = this.app.sound; if (playing) this.left = Math.max(0, this.left - dt);
@@ -262,7 +327,7 @@ export default class GlideGame {
   }
   result() {
     const F = this.flights, one = F.length === 1, tie = !one && F[0].points === F[1].points, w = !one && F[1].points > F[0].points ? 1 : 0;
-    return { title: one ? 'Geschafft!' : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, unit: 'Punkte', extra: `${f.passed} Tore, ${f.turbos}-mal Turbo, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
+    return { title: one ? 'Geschafft!' : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, unit: 'Punkte', extra: `${f.passed} Tore, ${f.extras} Extras, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
   }
   dispose() { this.flights.forEach((f) => dispose(f.scene)); }
 }

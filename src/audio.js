@@ -99,6 +99,8 @@ export class Sound {
       star: () => { T(N(76 + k * 4), t, 0.4, { type: 'triangle', vol: 0.35 }); T(N(88 + k * 4), t + 0.05, 0.5, { type: 'sine', vol: 0.2 }); T(90, t, 0.12, { type: 'sine', vol: 0.6, to: 45 }); },
       shield: () => { T(500, t, 0.4, { type: 'sine', vol: 0.3, to: 1100 }); T(750, t + 0.04, 0.4, { type: 'sine', vol: 0.2, to: 1650 }); },
       rise: () => { H(t, 1.4, { f: 300, to: 5000, vol: 0.25 }); T(110, t, 1.4, { type: 'sawtooth', vol: 0.08, to: 440 }); },
+      zap: () => { for (let i = 0; i < 5; i++) H(t + i * 0.045, 0.05, { f: 5200 - i * 700, vol: 0.5 }); T(1700, t, 0.4, { type: 'sawtooth', vol: 0.22, to: 70 }); T(95, t + 0.05, 0.5, { type: 'sine', vol: 0.6, to: 34 }); },
+      splat: () => { T(420, t, 0.22, { type: 'sine', vol: 0.5, to: 80 }); H(t + 0.05, 0.3, { f: 1100, to: 250, type: 'lowpass', vol: 0.7 }); },
       fire: () => { H(t, 0.8, { f: 400, to: 1600, vol: 0.5, type: 'lowpass' }); T(140, t, 0.6, { type: 'sawtooth', vol: 0.12, to: 420 }); },
       gate: () => { const b = N([64, 71, 74, 83][k]); T(b, t, 0.12, { type: 'square', vol: 0.16 }); T(b * 1.5, t + 0.06, 0.16, { type: 'triangle', vol: 0.24 }); },
       swing: () => H(t, 0.2, { f: 500, to: 1900, vol: 0.22 }),

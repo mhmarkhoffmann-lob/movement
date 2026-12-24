@@ -61,10 +61,19 @@ export function points(react, open) {
   return { pts: 50 + Math.round(k * 5) * 10, word: k > 0.72 ? 'Blitz!' : k > 0.3 ? 'Super!' : 'Knapp!' };
 }
 
-// Blitzkugel: Sie schwebt links oder rechts neben dem Kind. Nur eine Hand, die von außen hineinfährt, trifft.
+// Extras in den Leuchtkugeln. Zuerst kommt der Turbo allein, danach immer zwei zur Wahl: ein Angriff und etwas für sich selbst.
+// Allein gibt es keinen Farbklecks, denn dem Rivalen ist seine Sicht egal.
+export const GUARD = 15, TWICE = 8, STEAL = 30, HIT = 50; // Sekunden Schild und Doppelt, geklaute Punkte, Punkte für einen Treffer
+export function offer(n, two, guard = false) {
+  if (!n) return ['turbo'];
+  const own = ['shield', 'twice', 'turbo'][(n - 1) % 3];
+  return [two && n % 2 === 0 ? 'splat' : 'zap', own === 'shield' && guard ? 'turbo' : own];
+}
+
+// Leuchtkugel: Sie schwebt links oder rechts neben dem Kind. Nur eine Hand, die von außen hineinfährt, trifft.
 // Maße wie bei motion.js in Rumpflängen, von der Schultermitte aus.
 export class Orb {
-  constructor(side, level, easy) { this.side = side; this.level = level; this.size = (easy ? 0.5 : 0.4) - Math.min(0.1, (level - 1) * 0.015); this.t = 0; this.out = { l: false, r: false }; this.pos(); }
+  constructor(side, level, easy, kind = 'turbo') { this.kind = kind; this.side = side; this.level = level; this.size = (easy ? 0.5 : 0.4) - Math.min(0.1, (level - 1) * 0.015); this.t = 0; this.out = { l: false, r: false }; this.pos(); }
   // Ab Level 3 wandert sie auf und ab
   pos() { this.x = this.side * 1.05; this.y = -0.3 + (this.level > 2 ? Math.sin(this.t * 3.2) * 0.32 : 0); }
   hit(m, dt) {

@@ -23,7 +23,8 @@ export class Stage {
         c += texture2D(t, v + px).rgb + texture2D(t, v - px).rgb + texture2D(t, v + vec2(px.x, -px.y)).rgb + texture2D(t, v + vec2(-px.x, px.y)).rgb;
         gl_FragColor = vec4(c / 16.0 * k, 1.0); }`, { blending: THREE.AdditiveBlending, transparent: true });
     this.final = pass({ t: u(null), b: u(null), views: u(1), punch: u(0), time: u(0) }, `uniform sampler2D t, b; uniform float views, punch, time;
-      float soft(float x) { return x < 0.72 ? x : 0.72 + 0.28 * tanh((x - 0.72) / 0.28); }
+      // Begrenzt, weil tanh bei sehr hellen Stellen sonst auf manchen Grafikkarten überläuft und falsche Farben gibt
+      float soft(float x) { return x < 0.72 ? x : 0.72 + 0.28 * tanh(min((x - 0.72) / 0.28, 9.0)); }
       void main() {
         vec2 q = vec2(fract(v.x * views), v.y) - 0.5; vec3 c = min(texture2D(t, v).rgb, vec3(8.0));
         if (punch > 0.001) { vec2 o = q * punch * 0.03 / vec2(views, 1.0); c.r = min(texture2D(t, v - o).r, 8.0); c.b = min(texture2D(t, v + o).b, 8.0); }

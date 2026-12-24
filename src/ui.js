@@ -26,8 +26,8 @@ ICON.steer = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58
 ICON.ball2 = `<svg viewBox="0 0 120 112"><path d="M34 12l8 17 19 2-14 13 4 19-17-10-17 10 4-19L7 31l19-2z" fill="#ffd21f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="86" cy="80" r="22" fill="#fff" stroke="${INK}" stroke-width="5"/><circle cx="86" cy="47" r="15" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M86 48l-20 5 20 3z" fill="#ff8a1f"/><circle cx="82" cy="43" r="2.500" fill="${INK}"/><circle cx="91" cy="43" r="2.500" fill="${INK}"/></svg>`;
 ICON.up = ICON.jump; ICON.down = ICON.duck;
 ICON.smash = ICON.punch.replace(/<circle cx="93".*?\/>/, `<path d="M100 14L82 46H95L88 76L112 38H98L108 14Z" fill="#ffd21f" stroke="${INK}" stroke-width="5"/>`);
-ICON.smashL = `<span style="display:inline-block;transform:scaleX(-1)">${ICON.smash}</span>`; ICON.smashR = ICON.smash;
-const CUE = { up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', steer: 'Lenk mit dem Arm!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
+ICON.smashL = `<span style="display:inline-block;transform:scaleX(-1)">${ICON.smash}</span>`; ICON.smashR = ICON.smash2 = ICON.smash;
+const CUE = { up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Lenk mit dem Arm!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {
@@ -48,7 +48,7 @@ export class UI {
     document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
     $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = !['gulls', 'boxing', 'glide'].includes(id); $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
-    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); this.badge(i); this.combo(i, 0); p.h.querySelectorAll('.pop').forEach((x) => x.remove()); });
+    this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); this.badge(i); this.combo(i, 0); p.h.querySelectorAll('.pop, .splat').forEach((x) => x.remove()); });
   }
   level(i, n, k) { const e = this.p[i].h.querySelector('.level'); if (e.n !== n) { e.n = n; e.lastChild.textContent = `Level ${n}`; } e.style.setProperty('--k', k.toFixed(3)); }
   hearts(i, n, max) {
@@ -57,6 +57,12 @@ export class UI {
   }
   retry(i, n, k) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'Nochmal!', '#46e6ff'); const e = this.p[i].h.querySelector('.pop:last-child'), m = document.createElement('small'); e.classList.add('peng', 'up', 'again'); m.textContent = `Level ${n}, Versuch ${k}`; e.append(m); }
   levelUp(i, n) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, `LEVEL ${n}!`, '#ffd21f'); this.p[i].h.querySelector('.pop:last-child').classList.add('peng', 'up', 'rays'); this.edge(i, '#ffd21f'); this.app.jolt(0.8); }
+  // Farbkleckse auf dem Bild, laufen herunter und verschwinden. Die Anzeige oben bleibt lesbar.
+  splat(i) {
+    const h = this.p[i].h; h.querySelector('.splat')?.remove(); const e = document.createElement('div'); e.className = 'splat'; e.onanimationend = (q) => { if (q.target === e) e.remove(); };
+    e.innerHTML = [[18, 36], [68, 30], [44, 56], [80, 62], [10, 68]].map(([x, y], k) => `<svg viewBox="0 0 100 130" style="left:${x + Math.random() * 8 - 4}%;top:${y + Math.random() * 8 - 4}%;--r:${Math.round(Math.random() * 40 - 20)}deg;--z:${(0.75 + Math.random() * 0.5).toFixed(2)};animation-delay:${k * 50}ms"><path fill="${k % 2 ? '#7dff5a' : '#4fd12e'}" d="M50 12c9 0 9 13 18 14s16-9 22-1-6 14-4 22 14 8 12 17-15 4-20 11 0 13-4 17v24c0 8-11 8-11 0V97c-4-2-8-1-11 1v9c0 7-9 7-9 0V95c-7-3-15 5-21-1s4-13 1-20-16-7-16-16 14-7 17-14-7-17 1-23 15 5 21 3 1-12 4-12z"/><ellipse cx="38" cy="42" rx="9" ry="5" fill="#fff" opacity=".6"/></svg>`).join('');
+    h.querySelector('.edge').after(e);
+  }
   // Farbiger Lichtrand, einmal auf und wieder ab
   edge(i, c) { const e = this.p[i].h.querySelector('.edge'); e.style.setProperty('--e', c); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   // Laufendes Extra mit Restzeit k von 1 bis 0, ohne Text ausblenden

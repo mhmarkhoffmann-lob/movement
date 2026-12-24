@@ -1,7 +1,7 @@
 // Prüft Blitzgleiter: node --test tests/glide.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Answer, Course, Orb, Steer, gap, lead, measure, points } from '../src/games/glide-rules.js';
+import { Answer, Course, Orb, Steer, gap, lead, measure, offer, points } from '../src/games/glide-rules.js';
 import { jog, play } from './sim.mjs';
 
 const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -42,4 +42,8 @@ test('Blitzkugel: nur ein Schlag auf der richtigen Seite trifft', () => {
 test('Tor-Antwort: früh reagieren reicht, die letzte klare Bewegung zählt', () => {
   const s = new Steer(), a = new Answer('up'), go = (x, y, sec) => { for (let t = 0; t < sec; t += 0.03) { s.x = x; s.y = y; a.read(s, 0.03); } };
   go(0, 0, 0.3); assert.equal(a.ok, false); go(0, -1, 0.2); assert.equal(a.ok, false); go(0, 1, 0.3); go(0, 0, 1); assert.equal(a.ok, true); go(0, -1, 0.2); assert.equal(a.ok, true, 'Abfedern schadet nicht'); go(1, 0, 0.6); assert.equal(a.ok, false);
+});
+test('Extras: erst Turbo, dann zwei verschiedene zur Wahl, immer mit Angriff', () => {
+  for (const two of [false, true]) { assert.deepEqual(offer(0, two), ['turbo']); const seen = new Set(); for (let n = 1; n < 12; n++) { const l = offer(n, two); assert.equal(new Set(l).size, 2); assert.ok(['zap', 'splat'].includes(l[0])); l.forEach((k) => seen.add(k)); } assert.equal(seen.has('splat'), two); assert.equal(seen.size, two ? 5 : 4); }
+  assert.ok(!offer(1, true, true).includes('shield'), 'kein zweites Schild');
 });
