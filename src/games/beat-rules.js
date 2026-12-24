@@ -62,12 +62,23 @@ export class Chart {
 }
 
 // Erkennt Schläge und Tritte. Hände: Ereignisse aus motion.js oder ein schneller Weg von der Schulter weg.
-// Füße: Ein Fuß geht hoch, zur Seite oder das Knie kommt hoch. lift zeigt je Fuß, wie weit er oben ist.
+// Füße: Alles, was wie ein Tritt aussieht, zählt: Knöchel oder Knie geht hoch, der Fuß geht zur Seite, nach vorn oder zuckt schnell.
+// Kinder stehen schief, und der tretende Fuß verwischt im Bild. Darum lernt das Spiel die ruhige Haltung laufend mit, und ein
+// sichtbares Knie reicht. lift zeigt je Fuß, wie weit er oben ist.
+const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
 export class Limbs {
-  constructor() { this.hand = { l: { t: -9, low: 0 }, r: { t: -9, low: 0 } }; this.foot = { l: { up: false, t: -9 }, r: { up: false, t: -9 } }; this.lift = { l: 0, r: 0 }; this.rest = null; this.seen = 0; }
+  constructor() { this.hand = { l: { t: -9, low: 0 }, r: { t: -9, low: 0 } }; this.foot = { l: { up: false, t: -9, way: [] }, r: { up: false, t: -9, way: [] } }; this.lift = { l: 0, r: 0 }; this.rest = {}; this.now = {}; this.seen = 0; }
+  // Sind die Beine gut genug zu sehen, um Tritte zu verlangen?
+  get legs() { return this.seen > 0.4; }
+  // Abweichung von der ruhigen Haltung. Kleine Abweichungen gehören bald zur Haltung, große erst nach längerer Zeit.
+  dev(key, v, dt) {
+    if (v === null) return null; const n = (this.now[key] = this.now[key] === undefined ? v : this.now[key] + (v - this.now[key]) * ease(dt, 0.03)); this.rest[key] ??= n;
+    const d = n - this.rest[key]; this.rest[key] += d * ease(dt, Math.abs(d) < 0.1 ? 0.8 : 5); return d;
+  }
   // Liefert Ereignisse { limb, type: 'hit' | 'land', t }
   read(m, events, t, dt) {
     const out = [], strike = (s) => { const h = this.hand[s]; if (t - h.t < HAND_GAP) return; h.t = t; h.low = 9; out.push({ limb: s + 'h', type: 'hit', t }); };
+    if (events.some((e) => e.type === 'jump')) out.push({ limb: 'lf', type: 'hit', t }); // Hüpfen zählt auch als Tritt
     for (const e of events) if ((e.type === 'punch' || e.type === 'flick') && !(m.p && m.hand[e.hand].rel.y > 0.45)) strike(e.hand); // tiefe Hände pendeln nur mit
     const p = m.p; if (!m.present || !p || m.lastSeen === this.last) return out; this.last = m.lastSeen;
     for (const s of ['l', 'r']) {
@@ -75,15 +86,22 @@ export class Limbs {
       // tiefster Stand der letzten Zeit wandert langsam nach, damit nur ein flotter Weg nach außen zählt
       h.low = Math.min(reach, h.low + dt * 1.2); if (reach - h.low > 0.4 && r.y < 0.55 && !m.hand[s].glitch) { strike(s); h.low = reach; }
     }
-    this.seen = m.legsVisible ? Math.min(1, this.seen + dt * 2) : Math.max(0, this.seen - dt);
-    const S = m.S || 1, w = { l: p.la.x - p.lh.x, r: p.ra.x - p.rh.x }; this.rest ||= { ...w };
+    const q = m.lm || [], S = m.S || 1, A = m.aspect || 16 / 9, W = m.world, ok = (i) => q[i] && (q[i].visibility ?? 1) > 0.2 && q[i].y < 1.04;
+    const ankles = ok(27) && ok(28), knees = ok(25) && ok(26); this.seen = clamp(this.seen + (ankles || knees ? dt * 2 : -dt), 0, 1);
+    const dA = this.dev('a', ankles ? (q[28].y - q[27].y) / S : null, dt), dK = this.dev('k', knees ? (q[26].y - q[25].y) / S : null, dt);
+    const dZ = this.dev('z', ankles && W ? (W[28].z - W[27].z) / Math.max(0.2, Math.hypot(W[11].x - W[23].x, W[11].y - W[23].y)) : null, dt);
+    const oL = this.dev('l', ankles ? ((q[27].x - q[23].x) * A) / S : null, dt), oR = this.dev('r', ankles ? ((q[24].x - q[28].x) * A) / S : null, dt), hx = q[23] ? (q[23].x + q[24].x) / 2 : 0, moved = {};
+    for (const s of ['l', 'r']) { // Weg des Knöchels in der letzten Fünftelsekunde
+      const f = this.foot[s], c = q[s === 'l' ? 27 : 28]; if (!ankles) { f.way.length = 0; moved[s] = 0; continue; }
+      f.way.push({ t, x: ((c.x - hx) * A) / S, y: c.y / S }); while (f.way[0].t < t - 0.2) f.way.shift(); const e = f.way.at(-1); moved[s] = f.way.length < 3 ? 0 : Math.max(...f.way.map((w) => Math.hypot(w.x - e.x, w.y - e.y)));
+    }
+    const need = m.easy ? 0.12 : 0.17;
     for (const s of ['l', 'r']) {
-      const o = s === 'l' ? 'r' : 'l', side = s === 'l' ? -1 : 1, f = this.foot[s], sure = Math.min(p[s + 'a'].v, p[s + 'k'].v) > 0.35;
-      const out1 = (w[s] - this.rest[s]) * side / S; if (Math.abs(out1) < 0.25) this.rest[s] += (w[s] - this.rest[s]) * Math.min(1, dt / 1.5);
-      const up = Math.max((p[o + 'a'].y - p[s + 'a'].y) / S, (p[o + 'k'].y - p[s + 'k'].y) / S * 1.1, out1 * 0.6 - 0.08); this.lift[s] = sure ? up : 0;
-      const need = m.easy ? 0.15 : 0.2;
-      if (sure && !f.up && up > need && !this.foot[o].up) { f.up = true; if (t - f.t > 0.2) { f.t = t; out.push({ limb: s + 'f', type: 'hit', t }); } }
-      else if (f.up && up < need * 0.6) { f.up = false; out.push({ limb: s + 'f', type: 'land', t }); }
+      const o = s === 'l' ? 'r' : 'l', k = s === 'l' ? 1 : -1, f = this.foot[s], out1 = (s === 'l' ? oL : oR) ?? 0;
+      const up = (this.lift[s] = Math.max(0, (dA ?? 0) * k, (dK ?? 0) * k * 1.15, out1 * 0.6 - 0.08, Math.abs(dZ ?? 0) > 0.2 ? (dZ * k - 0.2) * 0.45 : 0));
+      const quick = moved[s] > need * 2 && moved[s] > moved[o] * 1.8;
+      if (!f.up && (up > need || quick) && up >= this.lift[o]) { f.up = true; if (t - f.t > 0.22) { f.t = t; out.push({ limb: s + 'f', type: 'hit', t }); } }
+      else if (f.up && up < need * 0.6 && moved[s] < need * 1.2) { f.up = false; out.push({ limb: s + 'f', type: 'land', t }); }
     }
     return out;
   }
@@ -108,9 +126,10 @@ export class Delay {
   drift(err) { this.v = clamp(this.v + clamp(err, -0.12, 0.12) * 0.12, 0, 0.75); }
 }
 
-export const window = (easy) => (easy ? 0.27 : 0.19);
-export function rate(err, easy) {
-  const e = Math.abs(err) / (easy ? 1 : 0.75);
+export const window = (easy, foot) => (easy ? 0.27 : 0.19) + (foot ? 0.11 : 0); // Tritte dauern länger als Schläge
+const isFoot = (n) => n.limb[1] === 'f';
+export function rate(err, easy, foot) {
+  const e = (Math.abs(err) / (easy ? 1 : 0.75)) * (foot ? 0.7 : 1);
   return e < 0.1 ? { pts: 20, word: 'Perfekt!', k: 2 } : e < 0.18 ? { pts: 15, word: 'Super!', k: 1 } : { pts: 10, word: 'Gut!', k: 0 };
 }
 export const times = (combo) => (combo >= 30 ? 3 : combo >= 12 ? 2 : 1); // Serie vervielfacht die Punkte
@@ -122,18 +141,19 @@ export class Judge {
   add(n) { this.notes.push(n); }
   // Liefert die getroffenen Symbole als { note, err }
   move(e) {
-    const win = window(this.easy), foot = e.limb[1] === 'f', raw = e.t, adj = raw - this.delay.v, open = this.notes.filter((n) => !n.done);
+    const foot = e.limb[1] === 'f', win = window(this.easy, foot), raw = e.t, adj = raw - this.delay.v, open = this.notes.filter((n) => !n.done);
     if (e.type === 'land') { const n = open.find((q) => q.limb === e.limb && q.early !== undefined); return n && adj > n.t - win ? [this.hit(n, Math.abs(adj - n.t) < Math.abs(n.early) ? adj - n.t : n.early)] : []; }
     const w = open.filter((n) => n.warm && n.limb === e.limb && raw - n.t > -EARLY && raw - n.t < LATE).sort((a, b) => Math.abs(adj - a.t) - Math.abs(adj - b.t))[0];
     if (w) { this.delay.warm(raw - w.t); return [this.hit(w, 0.1)]; }
-    const best = (limb) => open.filter((n) => !n.warm && n.limb === limb && n.early === undefined && Math.abs(adj - n.t) < win + (foot ? 0.12 : 0)).sort((a, b) => Math.abs(adj - a.t) - Math.abs(adj - b.t))[0];
-    const n = best(e.limb);
+    const best = (limb) => open.filter((n) => !n.warm && n.limb === limb && n.early === undefined && Math.abs(adj - n.t) < win).sort((a, b) => Math.abs(adj - a.t) - Math.abs(adj - b.t))[0];
+    // Rechtes und linkes Bein verwechselt die Kamera leicht. Bei „Leicht“ zählt darum jeder Fuß.
+    const n = best(e.limb) || (foot && this.easy ? best(flip(e.limb)) : undefined);
     if (!n) { // Leicht: Die andere Hand zählt auch, aber nur als „Gut“
       const o = this.easy && !foot && best(flip(e.limb)); return o && Math.abs(adj - o.t) < win * 0.8 ? [this.hit(o, win * 0.95)] : [];
     }
     const err = adj - n.t;
     // Wer stampft, hebt den Fuß vor dem Schlag. Dann zählt das Aufsetzen, wenn es besser passt.
-    if (foot && err < -0.1) { n.early = err; return []; }
+    if (foot && err < -0.2) { n.early = err; return []; }
     if (!foot || Math.abs(err) < 0.2) this.delay.drift(err);
     return [this.hit(n, err)];
   }
@@ -144,7 +164,7 @@ export class Judge {
     for (const n of this.notes) {
       if (n.done) continue;
       if (n.early !== undefined && adj > n.t + 0.12) hits.push(this.hit(n, 0.12));
-      else if (n.warm ? raw > n.t + LATE : adj > n.t + window(this.easy)) { n.done = true; missed.push(n); }
+      else if (n.warm ? raw > n.t + LATE : adj > n.t + window(this.easy, isFoot(n))) { n.done = true; missed.push(n); }
     }
     this.notes = this.notes.filter((n) => !n.done); return { hits, missed };
   }

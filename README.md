@@ -26,17 +26,17 @@ Zum Beenden das Terminalfenster schließen.
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit, Ausweichen 50, ein Treffer des Monsters kostet 30 und ein Herz |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
-| Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn der Schuh im Ring ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
+| Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn das grüne Schuh-Schild im grünen Rahmen ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
 
 Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
 ### Beat-Party
 
-Drei eigene Lieder: Dschungel-Trommeln (100 Schläge pro Minute), Neon-Disco (116) und Weltraum-Beat (128). Links ist rosa, rechts ist blau, Kreise sind für die Hände, Quadrate für die Füße. Beim Fuß zählt Heben oder Aufstampfen im Takt.
+Drei eigene Lieder: Dschungel-Trommeln (112 Schläge pro Minute), Neon-Disco (126) und Weltraum-Beat (136). Runde Handschuhe sind für die Hände, links rosa, rechts blau. Grüne Schuh-Schilder sind für die Füße. Als Tritt zählt fast alles: Fuß oder Knie heben, nach vorn oder zur Seite treten, aufstampfen, hüpfen. Auf „Leicht“ ist egal, welcher Fuß es war.
 
 Die ersten acht Schläge jedes Lieds sind zum Einspielen. Daraus misst das Spiel, wie verspätet Fernseher und Kamera sind, und gleicht es aus. Sind die Füße nicht im Bild, kommen nur Handschuhe. Auf „Schwer“ muss die richtige Hand treffen und der Takt genauer sitzen. „Arme hoch“ beendet das Spiel während dieser Pose nicht.
 
-Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet `tools/lieder.mjs` die Dateien in `assets/musik`. Ohne Kamera: Pfeil links und rechts boxen, Komma und Punkt treten, Leertaste hält die Pose; rechts `A` `D`, `Y` `C`, Umschalt links.
+Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet `node tools/lieder.mjs` in wenigen Sekunden die Dateien in `assets/musik` (braucht ffmpeg). Ohne Kamera: Pfeil links und rechts boxen, Komma und Punkt treten, Leertaste hält die Pose; rechts `A` `D`, `Y` `C`, Umschalt links.
 
 ### Extras und Endgegner
 

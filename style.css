@@ -173,5 +173,7 @@ body.two:not(.split) .half[data-i='0'] .edge { -webkit-mask: linear-gradient(90d
 #pose.one { left: 21%; top: calc(var(--u) * 13); } #pose[hidden] { display: none; } #pose.in { animation: posein .35s cubic-bezier(.3, 1.6, .5, 1); } @keyframes posein { from { transform: translateX(-50%) scale(.3); } }
 #pose i { display: grid; place-items: center; width: calc(var(--u) * 10.5); height: calc(var(--u) * 10.5); border-radius: 50%; background: #fff; border: calc(var(--u) * .6) solid var(--sun); -webkit-text-stroke: 0; } #pose svg { width: 82%; }
 #pose.live i { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, conic-gradient(#35d46a calc(var(--k) * 360deg), var(--ink) 0) border-box; }
-[data-game=beat] .pop { top: 68%; font-size: calc(var(--u) * 3.6); animation-duration: .8s; } [data-game=beat] .half .pop.peng.up { top: 52%; font-size: calc(var(--u) * 5.4); } [data-game=beat].two .half .pop.peng.up { font-size: calc(var(--u) * 4.2); } [data-game=beat] .up ~ .pop { top: 70%; }
+[data-game=beat] .pop { top: 45%; font-size: calc(var(--u) * 3.6); animation-duration: .8s; } [data-game=beat] .half .pop.peng.up { top: 52%; font-size: calc(var(--u) * 5.4); } [data-game=beat].two .half .pop.peng.up { font-size: calc(var(--u) * 4.2); } [data-game=beat] .up ~ .pop { top: 64%; }
 [data-game=beat] #banner { inset: 34vh 0 20vh; }
+/* Schatten um Schrift müsste der Browser bei jedem Treffer neu rechnen */
+[data-game=beat] .combo.hot { filter: none; } [data-game=beat] .combo b, [data-game=beat] .pop { will-change: transform; } [data-game=beat] .edge { box-shadow: none; border: calc(var(--u) * .9) solid var(--e, #ffd21f); }

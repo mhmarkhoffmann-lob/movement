@@ -89,7 +89,7 @@ export class Motion {
       this.lastSeen = t - 1 / 30;
     }
     const dt = clamp(t - this.lastSeen, 0.008, 0.15);
-    this.lastSeen = t;
+    this.lastSeen = t; this.lm = lm; this.world = world; // ungeglättet, für schnelle Tritte
 
     const p = {}, was = { l: this.hand.r.raw, r: this.hand.l.raw }; // wo die jeweils andere Hand eben war
     for (const n of NAMES) {

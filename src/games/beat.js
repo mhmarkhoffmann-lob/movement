@@ -8,9 +8,9 @@ import { Chart, Delay, HELD, HOLD, Judge, LIMBS, Limbs, flip, holds, rate, times
 import { INTRO, SONGS, bars, beat, loadSong } from './beat-music.js';
 
 const $ = (s) => document.querySelector(s), INK = '#1c1430';
-const LEFT = '#ff3d9a', RIGHT = '#2fc4ff', GOLD = '#ffd21f', color = (limb) => (limb[0] === 'l' ? LEFT : RIGHT);
-const LEAD = 2.7, SPEED = 8.5; // so viele Sekunden vorher erscheint ein Symbol, und so schnell fliegt es
-const HOME = { lh: [-1.55, 2.1], rh: [1.55, 2.1], lf: [-1.25, 0.55], rf: [1.25, 0.55] }, ZT = 0.35, R = 0.54; // Ringe um die Figur
+const LEFT = '#ff3d9a', RIGHT = '#2fc4ff', GOLD = '#ffd21f', FOOT = '#2fc21a', color = (limb) => (limb[1] === 'f' ? FOOT : limb[0] === 'l' ? LEFT : RIGHT); // Hände rosa und blau, Füße immer grün
+const LEAD = 2.7, SPEED = 7; // so viele Sekunden vorher erscheint ein Symbol, und so schnell fliegt es
+const HOME = { lh: [-1.55, 2.1], rh: [1.55, 2.1], lf: [-1.4, 0.62], rf: [1.4, 0.62] }, ZT = 0.35, R = 0.54, RF = 0.62; // Ringe um die Figur
 const LOOK = {
   jungle: { sky: 'assets/sky-jungle.jpg', height: 24, y: 5.6, fog: '#1d4a3a', tiles: ['#1f8f4a', '#d99a1c', '#157a6a', '#c4561c'], beams: ['#ffd27a', '#8affa0', '#ffd27a', '#8affa0'] },
   neon: { sky: 'assets/sky-arena.jpg', height: 40, y: 7.5, fog: '#2a0f46', tiles: ['#d1208a', '#1a8fd0', '#6a2fd0', '#12b0a0'], beams: ['#ff7ad8', '#6ae0ff', '#ffd27a', '#b48aff'] },
@@ -29,7 +29,7 @@ const POSE = {
   legL: { word: 'Auf ein Bein!', icon: man([BODY, LEGS[1], [[60, 78], [36, 78], [38, 100]], [[60, 54], [36, 66]], [[60, 54], [84, 66]]]), at: [[-1.25, 0.7]] },
   legR: { word: 'Auf ein Bein!', icon: man([BODY, LEGS[0], [[60, 78], [84, 78], [82, 100]], [[60, 54], [36, 66]], [[60, 54], [84, 66]]]), at: [[1.25, 0.7]] },
 };
-ICON.beatHand = ICON.punch; ICON.beatFoot = man([BODY, LEGS[1], [[60, 78], [34, 74], [20, 92]], [[60, 54], [40, 66]], [[60, 54], [82, 64]]]).replace('</svg>', `<rect x="5" y="80" width="28" height="28" rx="6" stroke="${INK}" stroke-width="12"/><rect x="5" y="80" width="28" height="28" rx="6" stroke="${RIGHT}" stroke-width="6"/></svg>`); ICON.beatHold = POSE.up.icon;
+ICON.beatHand = ICON.punch; ICON.beatFoot = man([BODY, LEGS[1], [[60, 78], [34, 74], [20, 92]], [[60, 54], [40, 66]], [[60, 54], [82, 64]]]).replace('</svg>', `<rect x="5" y="80" width="28" height="28" rx="6" stroke="${INK}" stroke-width="12"/><rect x="5" y="80" width="28" height="28" rx="6" stroke="${FOOT}" stroke-width="6"/></svg>`); ICON.beatHold = POSE.up.icon;
 
 const square = new THREE.TorusGeometry(1.14, 0.1, 8, 4); square.rotateZ(Math.PI / 4); const round = new THREE.TorusGeometry(1, 0.09, 10, 40);
 const thin = [new THREE.TorusGeometry(1.14, 0.035, 6, 4).rotateZ(Math.PI / 4), new THREE.TorusGeometry(1, 0.035, 6, 40)];
@@ -39,7 +39,15 @@ function sign(limb, c = color(limb)) {
   const s = limb[0] === 'l' ? 1 : -1;
   return limb[1] === 'h'
     ? [part(G.ball, c, [0, 0.07, 0], [0, 0, 0], [0.29, 0.28, 0.25]), part(G.ball, c, [s * 0.24, 0, 0.1], [0, 0, s * -0.5], [0.12, 0.19, 0.13]), part(G.cyl, '#ffffff', [0, -0.27, 0], [0, 0, 0], [0.2, 0.13, 0.17]), part(G.star, '#ffffff', [0, 0.09, 0.25], [0, 0, 0], [0.11, 0.11, 0.08])]
-    : [part(G.ball, c, [s * 0.05, -0.05, 0.02], [0, 0, 0], [0.33, 0.17, 0.2]), part(G.ball, c, [s * 0.19, 0.13, 0], [0, 0, s * -0.15], [0.17, 0.24, 0.17]), part(G.box, '#ffffff', [s * 0.02, -0.21, 0.02], [0, 0, 0], [0.72, 0.12, 0.38]), part(G.ball, '#ffffff', [s * -0.24, -0.07, 0.05], [0, 0, 0], [0.13, 0.13, 0.19]), ...[0, 1].map((k) => part(G.box, '#ffffff', [s * (0.06 - k * 0.12), 0.09 - k * 0.05, 0.19], [0, 0, s * -0.5], [0.05, 0.16, 0.05]))];
+    : [];
+}
+// Fußsymbol: grünes Schild mit großem weißem Turnschuh, die Spitze zeigt nach außen. Flach gemalt, damit man es auch von weit weg erkennt.
+function shoe(limb) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; if (limb[0] === 'l') { g.translate(256, 0); g.scale(-1, 1); }
+  const box = (d, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(d, d, 256 - 2 * d, 256 - 2 * d, 52 - d * 0.7); g.fill(); }; box(4, INK); box(14, '#ffffff'); box(27, '#3fae12');
+  const p = new Path2D('M62 72 L112 72 C116 100 134 112 166 122 C202 132 214 144 214 168 L214 176 L46 176 C42 140 58 112 62 72 Z'), sole = new Path2D('M44 176 L216 176 L216 188 C216 198 208 202 200 202 L60 202 C50 202 44 196 44 188 Z');
+  g.strokeStyle = INK; g.lineWidth = 16; g.stroke(p); g.stroke(sole); g.fillStyle = '#ffffff'; g.fill(p); g.fillStyle = GOLD; g.fill(sole); g.lineWidth = 9; g.beginPath(); for (const k of [0, 1, 2]) { g.moveTo(112 + k * 20, 116 + k * 8); g.lineTo(126 + k * 20, 96 + k * 9); } g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false });
 }
 const light = (c, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
 
@@ -51,17 +59,17 @@ class Player {
     const s = game.scene; this.root = new THREE.Group(); this.root.position.x = this.cx; s.add(this.root);
     this.hero = new Hero(i); this.hero.root.rotation.y = Math.PI; this.hero.root.scale.setScalar(1.12); this.hero.arms.forEach((a) => a.a.scale.setScalar(1.3)); this.root.add(this.hero.root);
     // Handschuhe und Schuhe tragen die Farben der Symbole. Die Figur steht mit dem Rücken zu uns, darum ist Arm 1 links im Bild.
-    [['l', 1], ['r', 0]].forEach(([q, k]) => { const c = q === 'l' ? LEFT : RIGHT; this.hero.arms[k].b.add(mesh([part(G.ball, c, [0, -0.33, 0], [0, 0, 0], 0.18), part(G.cyl, '#ffffff', [0, -0.18, 0], [0, 0, 0], [0.12, 0.07, 0.12])], shiny)); this.hero.legs[k].b.add(mesh([part(G.ball, c, [0, -0.22, 0.07], [0, 0, 0], [0.155, 0.12, 0.24]), part(G.box, '#ffffff', [0, -0.3, 0.07], [0, 0, 0], [0.3, 0.06, 0.48])], shiny)); });
+    [['l', 1], ['r', 0]].forEach(([q, k]) => { const c = q === 'l' ? LEFT : RIGHT; this.hero.arms[k].b.add(mesh([part(G.ball, c, [0, -0.33, 0], [0, 0, 0], 0.18), part(G.cyl, '#ffffff', [0, -0.18, 0], [0, 0, 0], [0.12, 0.07, 0.12])], shiny)); this.hero.legs[k].b.add(mesh([part(G.ball, FOOT, [0, -0.22, 0.07], [0, 0, 0], [0.155, 0.12, 0.24]), part(G.box, '#ffffff', [0, -0.3, 0.07], [0, 0, 0], [0.3, 0.06, 0.48])], shiny)); });
     this.root.add(mesh([part(new THREE.CylinderGeometry(1.05, 1.15, 0.14, 40), HEROES[i].color, [0, 0, 0]), part(new THREE.CylinderGeometry(0.92, 0.92, 0.02, 40), '#ffffff', [0, 0.075, 0])], clay, false, true));
     this.rings = {}; this.near = {}; this.pool = {}; this.bump = {};
     for (const l of LIMBS) {
-      const [x, y] = HOME[l], c = color(l), g = new THREE.Group(); g.position.set(x, y, ZT); g.add(mesh([part(frame(l), c, [0, 0, 0], [0, 0, 0], R)], glow, false)); this.root.add(g); this.rings[l] = g; this.bump[l] = 0;
-      const face = new THREE.Mesh(l[1] === 'f' ? new THREE.PlaneGeometry(0.86, 0.86) : new THREE.CircleGeometry(0.5, 32), new THREE.MeshBasicMaterial({ color: '#0c0620', transparent: true, opacity: 0.45, depthWrite: false })); face.position.z = -0.03; g.add(face);
+      const foot = l[1] === 'f', size = foot ? RF : R, [x, y] = HOME[l], c = color(l), g = new THREE.Group(); g.position.set(x, y, ZT); g.add(mesh([part(frame(l), c, [0, 0, 0], [0, 0, 0], size)], glow, false)); this.root.add(g); this.rings[l] = g; this.bump[l] = 0;
+      const face = new THREE.Mesh(l[1] === 'f' ? new THREE.PlaneGeometry(1, 1) : new THREE.CircleGeometry(0.5, 32), new THREE.MeshBasicMaterial({ color: '#0c0620', transparent: true, opacity: 0.45, depthWrite: false })); face.position.z = -0.03; g.add(face);
       const w = new THREE.Mesh(thin[+(l[1] === 'h')], light('#ffffff', 0)); w.position.copy(g.position); this.root.add(w); this.near[l] = w;
       // Bahn, auf der die Symbole kommen
-      const a = this.path(x, y, 0), b = this.path(x, y, 24), v = b.clone().sub(a), line = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, v.length(), 5), light(c, 0.3)); line.position.copy(a).addScaledVector(v, 0.5); line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); this.root.add(line);
-      const geo = mesh([...sign(l)], shiny, false).geometry, rim = mesh([part(frame(l), c, [0, 0, 0], [0, 0, 0], R)], glow, false).geometry;
-      this.pool[l] = Array.from({ length: 9 }, () => { const q = new THREE.Group(); q.add(new THREE.Mesh(geo, shiny), new THREE.Mesh(rim, glow)); q.visible = false; this.root.add(q); return q; });
+      const a = this.path(x, y, 0), b = this.path(x, y, 24), v = b.clone().sub(a), line = new THREE.Mesh(new THREE.CylinderGeometry(foot ? 0.045 : 0.018, foot ? 0.045 : 0.018, v.length(), 5), light(c, 0.3)); line.position.copy(a).addScaledVector(v, 0.5); line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); this.root.add(line);
+      const geo = foot ? new THREE.PlaneGeometry(1.3, 1.3) : mesh([...sign(l)], shiny, false).geometry, look = foot ? shoe(l) : shiny, rim = foot ? null : mesh([part(round, c, [0, 0, 0], [0, 0, 0], R)], glow, false).geometry;
+      this.pool[l] = Array.from({ length: 9 }, () => { const q = new THREE.Group(); q.add(new THREE.Mesh(geo, look)); if (rim) q.add(new THREE.Mesh(rim, glow)); q.children[0].renderOrder = foot ? 4 : 0; q.visible = false; this.root.add(q); return q; });
     }
     this.beams = [0, 1].map(() => { const q = new THREE.Group(); const o = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }); q.add(new THREE.Mesh(game.tube, o), new THREE.Mesh(game.tube, light('#fff0b0', 0.4))); q.children[1].scale.set(0.5, 0.5, 1); q.children.forEach((c, k) => { c.renderOrder = 2 + k; }); q.visible = false; this.root.add(q); return q; });
   }
@@ -72,7 +80,7 @@ class Player {
   ray(x, y, d) { return new THREE.Vector3(x * (1 + d * this.wide * 1.7), y + d * (y > 1.4 ? 0.24 : 0.15), ZT - d); }
   // Vier neue Takte. Sind die Füße nicht im Bild, übernehmen die Hände.
   take(list, e) {
-    const legs = this.m.legsVisible || this.app.tracker.keyboard, mine = [];
+    const legs = this.limbs.legs || this.app.tracker.keyboard, mine = [];
     for (const q of list) {
       if (q.pose) { const pose = !legs && q.pose.startsWith('leg') ? 'wide' : q.pose; this.holds.push({ pose, t: q.at * e, end: (q.at + q.len) * e, ok: 0, all: 0, acc: 0 }); continue; }
       let limb = q.limb; if (!legs && limb[1] === 'f') { limb = limb[0] + 'h'; if (list.some((o) => o !== q && Math.abs(o.at - q.at) < 2 && o.limb === limb)) limb = flip(limb); if ([...list, ...mine].some((o) => o !== q && Math.abs(o.at - q.at) < 2 && o.limb === limb)) continue; }
@@ -86,7 +94,7 @@ class Player {
     return out;
   }
   hit({ note, err }) {
-    const g = this.game, ui = this.app.ui, r = note.warm ? { pts: 10, word: 'Ja!', k: 1 } : rate(err, this.app.easy), many = times(this.combo + 1) * (g.final ? 2 : 1), pts = r.pts * many;
+    const g = this.game, ui = this.app.ui, r = note.warm ? { pts: 10, word: 'Ja!', k: 1 } : rate(err, this.app.easy, note.limb[1] === 'f'), many = times(this.combo + 1) * (g.final ? 2 : 1), pts = r.pts * many;
     this.combo++; this.best = Math.max(this.best, this.combo); this.hitsN++; if (r.k === 2) this.perfect++; this.points += pts; this.bump[note.limb] = 1;
     ui.combo(this.i, this.combo); ui.pop(this.i, `${r.word} +${pts}`, ['#ffffff', GOLD, '#7dffb0'][r.k]);
     const [x, y] = HOME[note.limb], c = color(note.limb), X = this.cx + x; g.fx.flash(X, y, ZT + 0.1, r.k === 2 ? GOLD : '#ffffff', 0.8 + r.k * 0.3, 0.22); g.fx.ring(X, y, ZT, c, 0.9 + r.k * 0.35, false, 0.4); g.fx.burst(X, y, ZT, 5 + r.k * 6, [c, GOLD, '#ffffff'], 4, 0.75);
@@ -96,7 +104,7 @@ class Player {
     const g = this.game, m = this.m, ui = this.app.ui, s = g.s, S = this.app.sound, typed = this.app.tracker.keyboard;
     let ev = typed ? (m.take(), this.typed(s)) : this.limbs.read(m, m.take(), s, dt);
     if (playing && g.running) {
-      for (const e of ev) { this.judge.move(e).forEach((h) => this.hit(h)); if (e.type === 'hit') this.bump[e.limb] = Math.max(this.bump[e.limb], 0.45); }
+      for (const e of ev) { this.judge.move(e).forEach((h) => this.hit(h)); if (e.type === 'hit') { this.bump[e.limb] = Math.max(this.bump[e.limb], 0.6); if (e.limb[1] === 'f') { const [x, y] = HOME[e.limb]; g.fx.ring(this.cx + x, y, ZT, FOOT, 0.8, false, 0.3); } } }
       const { hits, missed } = this.judge.expire(s); hits.forEach((h) => this.hit(h)); if (missed.some((n) => !n.warm)) { this.combo = 0; ui.combo(this.i, 0); }
       this.hold(dt, s - this.delay.v, typed);
     }
@@ -122,14 +130,15 @@ class Player {
     const used = { lh: 0, rh: 0, lf: 0, rf: 0 }, next = {};
     for (const n of this.judge.notes) {
       const left = n.t - s; if (left > LEAD) continue; if (left > -0.05) next[n.limb] = Math.min(next[n.limb] ?? 9, left);
-      const q = this.pool[n.limb][used[n.limb]]; if (!q) continue; used[n.limb]++; q.visible = true; const [x, y] = HOME[n.limb]; this.path(x, y, Math.max(0, left) * SPEED, q.position); q.position.z += 0.06;
-      q.scale.setScalar(1.12 * (1 + Math.max(0, left) * 0.55) * clamp((LEAD - left) * 3, 0.01, 1) * (left < 0 ? Math.max(0.35, 1 + left * 1.1) : 1)); q.children[0].rotation.y = Math.sin(t * 5 + n.at) * 0.35;
+      const q = this.pool[n.limb][used[n.limb]]; if (!q) continue; used[n.limb]++; q.visible = true; const [x, y] = HOME[n.limb]; // Nach dem Ring gleitet es langsamer weiter, bis der Treffer über die Kamera ankommt. Es bleibt nie ruckartig stehen.
+      this.path(x, y, left > 0 ? left * SPEED : (Math.exp(left * 4) - 1) * 0.9, q.position); q.position.z += 0.06;
+      q.scale.setScalar(1.12 * (1 + Math.max(0, left) * 0.55) * clamp((LEAD - left) * 3, 0.01, 1) * (left < 0 ? Math.max(0.35, 1 + left * 1.1) : 1)); if (n.limb[1] === 'h') q.children[0].rotation.y = Math.sin(t * 5 + n.at) * 0.35;
     }
     for (const l of LIMBS) {
       for (let k = used[l]; k < 9; k++) this.pool[l][k].visible = false;
       this.bump[l] = Math.max(0, this.bump[l] - dt * 4.5); this.rings[l].scale.setScalar(1 + this.bump[l] * 0.35 + g.pulse * 0.06);
       // Ein weißer Ring zieht sich zusammen und trifft genau im Takt
-      const w = this.near[l], left = next[l] ?? 9, on = left < 0.8; w.visible = on; if (on) { const k = clamp(left / 0.8, 0, 1); w.scale.setScalar(R * (1 + k * 1.5)); w.material.opacity = 0.7 * (1 - k); }
+      const w = this.near[l], left = next[l] ?? 9, on = left < 0.8; w.visible = on; if (on) { const k = clamp(left / 0.8, 0, 1); w.scale.setScalar((l[1] === 'f' ? RF : R) * (1 + k * 1.5)); w.material.opacity = 0.7 * (1 - k); }
     }
     const b = this.holds[0], show = b && b.t - s < LEAD && s < b.end; const P = show && POSE[b.pose];
     this.beams.forEach((q, k) => {
@@ -151,6 +160,7 @@ export default class BeatGame {
     const known = app.set.beat; this.startDelay = app.tracker.keyboard ? 0 : known && known.wireless === app.set.wireless ? known.v : (app.set.delay ?? app.lag) + 0.08;
     this.chart = new Chart(rng(1 + Math.floor(Math.random() * 1e6)), bars(s) * 8, INTRO * 8); this.tube = new THREE.CylinderGeometry(0.3, 0.3, 1, 20); this.tube.rotateX(Math.PI / 2); this.tube.translate(0, 0, -0.5);
     this.stage(L); this.pl = Array.from({ length: app.count }, (_, i) => new Player(this, i));
+    if (app.stage.quality === 2) { app.stage.set(1); this.lighter = true; } // schlankeres Leuchten, dafür mehr Bilder je Sekunde
     this.hud(); this.prepare(); this.guard = setInterval(() => { if (this.src && performance.now() - this.seen > 450) this.halt(); }, 150);
   }
   stage(L) {
@@ -176,15 +186,17 @@ export default class BeatGame {
     try { const old = BeatGame.done; this.buffer = old?.id === this.id ? old.buffer : await loadSong(this.id, this.app.sound.c); BeatGame.done = { id: this.id, buffer: this.buffer }; } catch (e) { console.warn('Lied:', e); this.silent = true; }
   }
   play() {
-    const S = this.app.sound, c = S.c; this.halt(); if (!this.buffer || !c || this.gone) return; const src = c.createBufferSource(), g = c.createGain(), at = c.currentTime + 0.06; src.buffer = this.buffer; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.62, at + 0.04); src.connect(g).connect(S.side || S.out);
+    const S = this.app.sound, c = S.c; this.halt(); if (!this.buffer || !c || this.gone) return; const src = c.createBufferSource(), g = c.createGain(), at = c.currentTime + 0.06; src.buffer = this.buffer; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.5, at + 0.04); src.connect(g).connect(S.side || S.out);
     src.start(at + Math.max(0, -this.s), Math.max(0, this.s)); this.src = src; this.gain = g; this.zero = at - this.s;
   }
   halt() { try { this.src?.stop(); } catch { /* schon zu Ende */ } this.src = null; }
-  // Lied-Uhr: folgt dem Ton, läuft dazwischen gleichmäßig weiter
+  // Lied-Uhr: läuft gleichmäßig mit der Bildschirmzeit und zieht nur ganz sanft zum Ton nach. Die Ton-Uhr springt in kleinen Stufen,
+  // würde man ihr direkt folgen, zitterten die Symbole.
   clock(dt) {
     if (this.app.manual || this.silent || !this.app.sound.c) { this.s += dt; return; }
-    if (!this.src && this.s < this.length) this.play(); if (!this.src) { this.s += dt; return; }
-    const c = this.app.sound.c, now = c.currentTime - this.zero - clamp(c.outputLatency || 0, 0, 0.06), err = now - (this.s + dt); this.s += dt + (Math.abs(err) > 0.12 ? err : err * 0.12);
+    const at = this.app.last / 1000, real = this.wall ? clamp(at - this.wall, 0, 0.25) : dt; this.wall = at;
+    if (!this.src && this.s < this.length) this.play(); if (!this.src) { this.s += real; return; }
+    const c = this.app.sound.c, now = c.currentTime - this.zero - clamp(c.outputLatency || 0, 0, 0.06), err = now - (this.s + real); this.s += real + (Math.abs(err) > 0.15 ? err : clamp(err * 0.03, -0.0015, 0.0015));
   }
   // Klang für Treffer. Er rastet auf dem nächsten Sechzehntel ein und passt zum Akkord, so klingt er immer im Takt.
   chime(k, soft) {
@@ -199,7 +211,7 @@ export default class BeatGame {
   update(dt, playing) {
     const ui = this.app.ui, S = this.app.sound; this.t += dt; this.seen = performance.now(); const t = this.t;
     if (playing && !this.running && (this.buffer || this.silent || this.app.manual)) this.running = true;
-    if (this.running && playing) this.clock(dt);
+    if (this.running && playing) this.clock(dt); else this.wall = 0;
     const s = this.s, e = this.e, b = Math.floor(s / e / 2), frac = s / e / 2 - b; this.pulse = this.running && s > 0 && !this.ended ? Math.exp(-frac * 4.5) : 0;
     if (this.running && !this.ended) {
       while (!this.chart.done && this.chart.at * e - s < LEAD + 0.4) {
@@ -211,7 +223,7 @@ export default class BeatGame {
       if (this.finalAt && !this.final && s > this.finalAt - 0.2) { this.final = true; ui.banner('Endspurt! ×2'); this.tell('Endspurt! Doppelte Punkte!'); }
       // Karte oben: Einspielen oder die nächste Pose
       const h = this.pl[0].holds[0], warm = s < (INTRO * 8 + 30) * e;
-      if (warm) { const w = this.pl.length === 2 ? 'Boxt im Takt!' : 'Box im Takt!'; if (!this.asked && s > 1) { this.asked = true; this.tell(w); } this.tip(ICON.punch, w); } else if (h && h.t - s < 1.9) { const P = POSE[h.pose]; if (!h.told && h.t - s < 1.75) { h.told = true; this.tell(P.word); } if (!h.kept && s > h.t + 0.1) { h.kept = true; this.tell('Halten!'); } this.tip(P.icon, s >= h.t ? 'Halten!' : P.word, s >= h.t ? clamp((h.end - s) / (h.end - h.t), 0.001, 1) : 0); } else this.tip('', '');
+      if (warm) { const w = this.pl.length === 2 ? 'Boxt im Takt!' : 'Box im Takt!'; if (!this.asked && s > 1) { this.asked = true; this.tell(w); } this.tip(ICON.punch, w); } else if (h && h.t - s < 1.9) { const P = POSE[h.pose]; if (!h.told && h.t - s < 1.75) { h.told = true; this.tell(P.word); } if (!h.kept && s > h.t + 0.1) { h.kept = true; this.tell('Halten!'); } this.tip(P.icon, s >= h.t ? 'Halten!' : P.word, s >= h.t ? Math.ceil(clamp((h.end - s) / (h.end - h.t), 0.01, 1) * 24) / 24 : 0); } else this.tip('', '');
       if (s > this.length - 4 * e) { this.ended = 0.001; this.tip('', ''); ui.banner('Geschafft!'); S.play('cheer'); this.tell('Geschafft!'); this.app.jolt(1); this.pl.forEach((p) => this.fx.burst(p.cx, 2.4, 0, 110, [LEFT, GOLD, RIGHT, '#7dff9a', '#ffffff'], 6, 1)); }
     }
     this.pl.forEach((p) => { p.update(dt, t, playing); ui.score(p.i, p.points); if (playing && !this.ended && p.level.update(p.points)) this.fx.burst(p.cx, 2.6, 0, 70, [GOLD, '#7b4dff', RIGHT, '#ffffff'], 5, 0.9); ui.cue(p.i, playing && !p.m.present && !this.ended ? 'lost' : ''); });
@@ -221,18 +233,25 @@ export default class BeatGame {
     const c = $('#clock'), left = Math.max(0, Math.ceil(this.length - Math.max(0, s))); if (c.hidden) c.hidden = false; if (this.sec !== left) { this.sec = left; c.textContent = left; }
 
     // Boden, Boxen und Scheinwerfer im Takt
-    const T = this.tint, P = this.pal, base = 0.3 + this.pulse * 0.42; for (let z = 0; z < this.nz; z++) for (let x = 0; x < this.nx; x++) { const w = (x + z * 2 + (b > 0 ? b : 0)) % 4, near = (x * 7 + z * 13 + Math.floor(Math.max(0, b) / 2) * 5) % 9 === 0; this.floor.setColorAt(z * this.nx + x, T.copy(P[w]).multiplyScalar(near ? base * 1.5 : base * 0.75)); } this.floor.instanceColor.needsUpdate = true;
+    // Die Farben wandern nur einmal je Takt weiter, dazwischen atmet der Boden. Viel Flackern macht die kabellose Übertragung zäh.
+    const T = this.tint, P = this.pal, bar = Math.floor(Math.max(0, b) / 4), base = 0.24 + this.pulse * 0.16; for (let z = 0; z < this.nz; z++) for (let x = 0; x < this.nx; x++) { const w = (x + z * 2 + bar) % 4, near = (x * 7 + z * 13 + bar * 5) % 9 === 0; this.floor.setColorAt(z * this.nx + x, T.copy(P[w]).multiplyScalar(near ? base * 1.6 : base * 0.75)); } this.floor.instanceColor.needsUpdate = true;
     this.cones.forEach((m) => { m.position.z = this.pulse * 0.16; m.scale.setScalar(1 + this.pulse * 0.1); }); this.spots.forEach((m) => { m.rotation.z = Math.sin(t * 0.9 + m.userData.i * 1.7) * 0.34; m.rotation.x = 0.12 + Math.sin(t * 0.6 + m.userData.i) * 0.15; m.material.opacity = 0.07 + this.pulse * 0.07; }); if (this.ball) this.ball.rotation.y = t * 0.6;
-    this.fx.update(dt); const two = this.pl.length === 2; this.cam.fov = 46 - this.pulse * 0.5; this.cam.position.set(Math.sin(t * 0.3) * 0.25, two ? 2.75 : 2.55, two ? 7.7 : 6.7); this.cam.lookAt(0, two ? 1.65 : 1.75, -2);
+    this.fx.update(dt); const two = this.pl.length === 2; this.cam.position.set(0, two ? 2.75 : 2.55, two ? 7.7 : 6.7); this.cam.lookAt(0, two ? 1.65 : 1.75, -2);
   }
   done() {
     if (this.over) return; this.over = true; const l = this.pl.filter((p) => p.delay.list.length >= 3).map((p) => p.delay.v); // Verzögerung für das nächste Lied merken
     if (l.length && !this.app.tracker.keyboard) { this.app.set.beat = { v: Math.round(l.reduce((a, b) => a + b) / l.length * 100) / 100, wireless: this.app.set.wireless }; this.app.apply(); }
   }
-  render(r) { bend.value.set(0, 0); r.render(this.scene, this.cam); }
+  render(r) {
+    bend.value.set(0, 0);
+    if (!this.warmed) { // Beim ersten Bild alles einmal zeichnen, sonst stockt es, wenn das erste Symbol oder der erste Strahl kommt
+      this.warmed = true; const off = []; this.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); r.render(this.scene, this.cam); off.forEach((o) => { o.visible = false; });
+    }
+    r.render(this.scene, this.cam);
+  }
   result() {
     const P = this.pl, one = P.length === 1, tie = !one && P[0].points === P[1].points, w = !one && P[1].points > P[0].points ? 1 : 0;
     return { title: one ? 'Geschafft!' : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: tie ? -1 : w, rows: P.map((p) => ({ i: p.i, value: p.points, level: p.level, unit: 'Punkte', extra: `${p.hitsN} Treffer, ${p.perfect}-mal perfekt, längste Serie ${p.best}, ${p.heldN} von ${p.holdsN} Posen gehalten` })) };
   }
-  dispose() { this.gone = true; clearInterval(this.guard); this.halt(); this.card.remove(); dispose(this.scene); }
+  dispose() { if (this.lighter && this.app.stage.quality === 1) this.app.stage.set(2); this.gone = true; clearInterval(this.guard); this.halt(); this.card.remove(); dispose(this.scene); }
 }

@@ -63,3 +63,20 @@ test('Stampfen zählt mit dem Aufsetzen, Heben im Takt zählt auch', () => {
 });
 test('Nichtstun gibt keine Treffer, die Serie vervielfacht', () => { const J = new Judge(new Delay(0.3), true); J.add({ t: 1, limb: 'lh' }); const e = J.expire(2); assert.equal(e.hits.length, 0); assert.equal(e.missed.length, 1); assert.deepEqual([0, 12, 30].map(times), [1, 2, 3]); });
 test('Pendelnde Arme beim Laufen zählen kaum als Schläge', () => { const n = moves(jog(2.5), 8).hits.filter((e) => e.limb[1] === 'h').length; assert.ok(n <= 6, `${n}`); });
+test('Echte Tritte zählen auch bei schiefem Stand, verwischtem Fuß, nur sichtbarem Knie und kleinen Bewegungen', async () => {
+  const { body, ASPECT } = await import('./sim.mjs'); const { Motion } = await import('../src/motion.js');
+  const swing = (t) => { const n = Math.floor(t), f = t - n; return [n % 2, f < 0.4 ? Math.sin(f / 0.4 * Math.PI) : 0]; };
+  const run = (change) => { const m = new Motion(0), L = new Limbs(), out = []; for (let t = 0; t < 13; t += 1 / 30) { const [side, k] = swing(t), on = t > 3 ? k : 0, [p, w] = body({}, {}); change(p, w, side, on); m.update(p, w, ASPECT, t); out.push(...L.read(m, m.take(), t, 1 / 30)); } return { L, feet: out.filter((e) => e.limb[1] === 'f' && e.type === 'hit') }; };
+  const lift = (p, i, y) => { p[i].y -= y * 0.16; }, cases = {
+    still: [0, () => {}], klein: [10, (p, w, s, k) => { lift(p, 27 + s, k * 0.24); lift(p, 25 + s, k * 0.1); }],
+    schief: [10, (p, w, s, k) => { lift(p, 27, 0.25); lift(p, 25, 0.15); lift(p, 27 + s, k * 0.35); }],
+    verwischt: [10, (p, w, s, k) => { lift(p, 25 + s, k * 0.3); if (k) p[27 + s].visibility = 0.05; }],
+    knie: [10, (p, w, s, k) => { p[27].y = p[28].y = 1.2; p[27].visibility = p[28].visibility = 0.1; lift(p, 25 + s, k * 0.3); }],
+    seite: [10, (p, w, s, k) => { p[27 + s].x += (s ? -1 : 1) * k * 0.45 * 0.16 / ASPECT; }],
+  };
+  for (const n in cases) { const { L, feet } = run(cases[n][1]); assert.ok(Math.abs(feet.length - cases[n][0]) <= 1, `${n}: ${feet.length}`); assert.ok(L.legs, n); for (let i = 1; i < feet.length; i++) assert.notEqual(feet[i].limb, feet[i - 1].limb, n); }
+});
+test('Bei „Leicht“ zählt jeder Fuß, ein Tritt vor dem Schlag wird sofort belohnt', () => {
+  const run = (easy, limb, d) => { const J = new Judge(new Delay(0.3), easy); J.add({ t: 5, limb: 'lf' }); return J.move({ limb, type: 'hit', t: 5.3 + d }).length; };
+  assert.equal(run(true, 'rf', 0), 1); assert.equal(run(false, 'rf', 0), 0); assert.equal(run(true, 'lf', -0.18), 1); assert.equal(run(true, 'lf', 0.35), 1);
+});
