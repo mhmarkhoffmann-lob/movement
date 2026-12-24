@@ -1,4 +1,5 @@
-// Alle Töne werden live erzeugt, es gibt keine Audiodateien.
+// Musik und Geräusche werden live erzeugt, nur die Ansagen sind Aufnahmen.
+import { LINES, clips } from './voice.js';
 const N = (n) => 440 * 2 ** ((n - 69) / 12);
 const SONGS = {
   menu: { bpm: 100, bass: [48, 0, 0, 55, 0, 0, 52, 0, 53, 0, 0, 60, 0, 0, 55, 0], lead: [72, 0, 76, 0, 79, 0, 76, 0, 77, 0, 81, 0, 79, 0, 0, 0], drums: 'x...h...x...h...' },
@@ -31,6 +32,7 @@ export class Sound {
     this.next = c.currentTime + 0.1;
     setInterval(() => this.schedule(), 60);
     speechSynthesis?.getVoices();
+    this.takes = {}; for (const k in LINES) fetch(`assets/stimme/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => c.decodeAudioData(b)).then((b) => { this.takes[k] = b; }).catch(() => {}); // fehlt eine Aufnahme, spricht der Mac
   }
   tone(f, t, len, { type = 'triangle', vol = 0.3, to = null, bus = this.bus, attack = 0.006 } = {}) {
     const o = this.c.createOscillator(), g = this.c.createGain();
@@ -114,8 +116,14 @@ export class Sound {
     f[n]?.();
   }
   say(text) {
-    if (!this.voice || !window.speechSynthesis || !this.c) return;
-    speechSynthesis.cancel();
+    if (!this.voice || !this.c) return;
+    this.talk?.forEach((q) => q.stop()); this.talk = null; window.speechSynthesis?.cancel();
+    const l = clips(text)?.map((k) => this.takes[k]);
+    if (l?.every(Boolean)) { // Musik geht unter der Ansage etwas zurück
+      let t = this.c.currentTime + 0.01; this.talk = l.map((b) => { const q = this.c.createBufferSource(), g = this.c.createGain(); q.buffer = b; g.gain.value = 1.15; q.connect(g).connect(this.out); q.start(t); t += b.duration + 0.08; return q; });
+      this.pump(0.45, t - this.c.currentTime + 0.15); return;
+    }
+    if (!window.speechSynthesis) return;
     const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().filter((x) => x.lang.startsWith('de') && x.localService);
     u.voice = v.find((x) => /anna|petra|helena/i.test(x.name)) || v[0] || null;
     if (!u.voice) return; // nur Stimmen, die auf dem Mac selbst laufen

@@ -32,6 +32,8 @@ export class Level {
     this.hearts = 0; this.tries++; this.app.ui.retry(this.i, this.n, this.tries); this.app.sound.play('retry'); this.app.sound.say(`Nochmal Level ${this.n}!`);
     return true;
   }
+  // Ein Herz zurück. Liefert true, wenn eins gefehlt hat.
+  heal() { if (this.hearts >= this.max) return false; this.hearts++; return true; }
   refill() { this.hearts = this.max; }
 }
 // Spielen zwei gegen dieselben Ziele, gilt die Mitte aus beiden Leveln

@@ -1,7 +1,7 @@
 // Pinguin-Bowling: Arm hochschwingen wirft, danach lenkt der Arm die rollende Kugel über die lange Bahn. Beide spielen gleichzeitig.
-import { W, LEN, R, STARS, BLOCKS, EDGE, steering, layout } from './bowling-rules.js';
+import { W, LEN, R, STARS, BLOCKS, EDGE, steering, drift, layout } from './bowling-rules.js';
 import RAPIER from '../../vendor/rapier.mjs';
-import { THREE, G, part, fuse, mesh, clay, shiny, ice, glow, bend, sun, Confetti, backdrop, clamp, damp, dispose, rng } from '../kit.js';
+import { THREE, G, part, fuse, mesh, clay, shiny, ice, glow, bend, sun, Confetti, backdrop, clamp, damp, mix, dispose, rng } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Level } from '../levels.js';
 
@@ -95,16 +95,15 @@ class Lane {
     this.fire = 0; this.ring = this.throws % 3 === 1 ? { x: this.x + (stars[2][0] + stars[3][0]) / 2, z: -(stars[2][1] + stars[3][1]) / 2 } : null; this.flame.visible = !!this.ring; if (this.ring) this.flame.position.set(this.ring.x, 0.55, this.ring.z);
     this.blocks.forEach((o, i) => { const q = blocks[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0, o.z); } });
   }
-  // Die Kugel rollt gleichmäßig und folgt träge dem Arm. Kurz vor den Pinguinen übernimmt die Physik.
+  // Die Kugel rollt gleichmäßig und folgt dem Kind: Wohin es zeigt oder sich lehnt, dahin rollt sie. Kurz vor den Pinguinen übernimmt die Physik.
   guide(dt) {
     const b = this.body.translation(), S = this.app.sound, m = this.motion;
-    this.steer = damp(this.steer, this.rollT > 0.45 && m.present ? steering(m) : 0, 5, dt); this.slow = Math.max(0, (this.slow || 0) - dt);
+    this.steer = damp(this.steer, this.rollT > 0.45 && m.present ? steering(m) : this.steer, 14, dt); this.slow = Math.max(0, (this.slow || 0) - dt);
     if (b.z < -LEN + 3.6) return;
     const pace = this.pace * (this.slow > 0 ? 0.55 : 1), v = this.body.linvel();
-    let vx = this.steer * 2.7;
-    if (b.z < -LEN + 15) { const left = this.pins.filter((p) => !p.down && !p.out), mid = left.reduce((a, p) => a + p.x, 0) / (left.length || 1); vx = vx * 0.75 + clamp((mid - b.x) * 1.5, -1, 1) * (this.app.easy ? 1.3 : 0.6); } // kleine Hilfe zum Schluss
-    const x = b.x - this.x; if ((x > EDGE && vx > 0) || (x < -EDGE && vx < 0)) vx = 0;
-    vx = damp(v.x, vx, 4.5, dt); const vz = damp(v.z, -pace, 3, dt);
+    let goal = this.steer * EDGE;
+    if (b.z < -LEN + 15) { const left = this.pins.filter((p) => !p.down && !p.out), mid = left.reduce((a, p) => a + p.x, 0) / (left.length || 1); goal = mix(goal, clamp(mid - this.x, -EDGE, EDGE), this.app.easy ? 0.4 : 0.15); } // kleine Hilfe zum Schluss
+    const vx = damp(v.x, drift(b.x - this.x, goal), 12, dt); const vz = damp(v.z, -pace, 3, dt);
     this.body.setLinvel({ x: vx, y: Math.min(0, v.y), z: vz }, true); this.body.setAngvel({ x: vz / R, y: 0, z: -vx / R }, true);
     for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48)) { o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, 0.5, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); this.g.fx.ring(o.x, 0.42, o.z, '#ffd21f', 0.8, false, 0.35); this.app.ui.combo(this.i, this.got, 'Sterne'); if (this.got === STARS) { this.total += 5; S.play('sparkle'); this.app.ui.pop(this.i, 'Alle Sterne! +5', '#ffd21f'); } }
     if (this.ring && Math.abs(this.ring.z - b.z) < 0.6 && Math.abs(this.ring.x - b.x) < 0.75) { // Feuerkugel: schneller, schwerer und durch Schneemänner hindurch
@@ -115,7 +114,7 @@ class Lane {
   }
   fx(c, b) { this.g.fx.ring(b.x, 0.45, b.z - 0.3, c, 1.6); this.g.fx.flash(b.x, 0.45, b.z - 0.3, c, 1.3, 0.3); }
   throwBall(e) {
-    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + Math.min(3, (this.level.n - 1) * 0.4)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = 0; this.slow = 0;
+    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + Math.min(3, (this.level.n - 1) * 0.4)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = this.aim / EDGE; this.slow = 0;
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
@@ -137,12 +136,12 @@ class Lane {
     let cue = '';
     if (this.state === 'aim') {
       const lim = W / 2 - R - 0.03;
-      this.aim = damp(this.aim, clamp(m.offset * 0.6, -lim, lim), 7, dt);
+      this.aim = damp(this.aim, clamp(m.offset * 1.5, -lim, lim), 7, dt);
       this.wait -= dt;
       const th = events.find((e) => e.type === 'throw');
       if (playing && this.wait <= 0) { cue = m.present ? 'throw' : 'lost'; if (th) { this.throwBall(th); cue = ''; } }
     } else if (this.state === 'roll') {
-      this.rollT += dt; this.guide(dt); if (playing && this.throws === 1 && this.rollT < 2.4) cue = m.present ? 'steer' : 'lost';
+      this.rollT += dt; this.guide(dt); if (playing && this.throws < 4 && this.rollT < 3) cue = m.present ? 'steer' : 'lost';
       const b = this.body.translation(), v = this.body.linvel(), sp = Math.hypot(v.x, v.z);
       for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT;
         if (p.gold && !this.goldDown) { this.goldDown = true; const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 26, ['#ffd21f', '#fff6c0'], 6, 0.9); }
@@ -168,8 +167,9 @@ class Lane {
       this.ball.visible = true; this.ball.position.set(this.x + this.aim, R + 0.02, -0.1); this.ball.rotation.set(0, t * 0.6, 0);
       this.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); this.body.setNextKinematicTranslation(this.ball.position);
     } else if (this.state === 'roll') { const p = this.body.translation(), q = this.body.rotation(); this.ball.position.set(p.x, p.y, p.z); this.ball.quaternion.set(q.x, q.y, q.z, q.w); }
-    this.arrow.visible = this.state === 'aim' && this.wait <= 0 && playing;
-    this.arrow.position.set(this.x + this.aim, 0.03, -0.4 - Math.abs(Math.sin(t * 4)) * 0.25);
+    // Der Pfeil zeigt vor dem Wurf die Richtung, danach sofort, wohin die Kugel gelenkt wird
+    const led = this.state === 'roll' && this.ball.position.z > -LEN + 6; this.arrow.visible = led || (this.state === 'aim' && this.wait <= 0 && playing);
+    if (led) this.arrow.position.set(this.x + this.steer * EDGE, 0.03, this.ball.position.z - 1.3); else this.arrow.position.set(this.x + this.aim, 0.03, -0.4 - Math.abs(Math.sin(t * 4)) * 0.25);
     for (const p of this.pins) {
       if (p.out) continue;
       const a = p.b.translation(), q = p.b.rotation();
@@ -216,7 +216,7 @@ class Lane {
 
 export default class BowlingGame {
   static id = 'bowling'; static title = 'Pinguin-Bowling'; static song = 'bowling';
-  static how = [['throw', 'Arm hochschwingen wirft'], ['steer', 'Arm nach links oder rechts lenkt die Kugel'], ['ball2', 'Sterne sammeln, Schneemännern ausweichen']];
+  static how = [['throw', 'Arm hochschwingen wirft'], ['steer', 'Arm zeigen oder zur Seite lehnen lenkt die Kugel'], ['ball2', 'Sterne sammeln, Schneemännern ausweichen']];
   static load = loadPhysics;
   constructor(app) {
     this.app = app; this.t = 0; this.over = false; this.acc = 0; this.rounds = ROUNDS;

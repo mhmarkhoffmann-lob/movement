@@ -1,7 +1,8 @@
-// Monster-Boxen: 90 Sekunden gemeinsam gegen ein Monster nach dem anderen. Sie weichen aus, ducken sich und kommen näher. Boxen macht Treffer, Ducken und Ausweichen macht sie schwindelig.
+// Monster-Boxen: 90 Sekunden gemeinsam gegen ein Monster nach dem anderen. Sie weichen aus, ducken sich und kommen näher. Boxen macht Treffer, Ducken und Ausweichen macht sie schwindelig. Wer nur haut, wird getroffen.
 import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, mix } from '../kit.js';
 import { HEROES } from '../characters.js';
 import { Level, shared } from '../levels.js';
+import { PENG, HEAL, pause, warning, dizziness, twice, blocks } from './boxing-rules.js';
 
 const TIME = 90; // Sekunden
 const BOSSES = [
@@ -79,7 +80,7 @@ export default class BoxingGame {
     this.cam = new THREE.PerspectiveCamera(48, 1.78, 0.1, 120);
     this.pl = Array.from({ length: app.count }, (_, i) => {
       const g = [glove(i), glove(i)]; g[0].scale.x = -1; g.forEach((m) => s.add(m)); // Daumen zeigen nach innen
-      return { i, m: app.tracker.players[i], g, punch: [0, 0], hits: 0, points: 0, combo: 0, comboT: 0, exact: 0, aim: [[-0.4, 1.9], [0.4, 1.9]], ring: ring(i), level: new Level(app, i, 'boxing'), cx: app.count === 2 ? (i ? 1.45 : -1.45) : 0, dodged: 0 };
+      return { i, m: app.tracker.players[i], g, punch: [0, 0], hits: 0, points: 0, combo: 0, comboT: 0, exact: 0, aim: [[-0.4, 1.9], [0.4, 1.9]], ring: ring(i), level: new Level(app, i, 'boxing'), cx: app.count === 2 ? (i ? 1.45 : -1.45) : 0, dodged: 0, row: 0 };
     });
     this.pl.forEach((p) => { p.points = p.level.base; p.out = 0; s.add(p.ring); this.moveTarget(p); });
     this.first = this.n = Math.min(3, this.lv - 1); this.spawn(); // ein neuer Versuch beginnt bei einem passenden Monster
@@ -89,14 +90,18 @@ export default class BoxingGame {
   spawn() {
     if (this.boss) this.scene.remove(this.boss.root);
     const king = this.left < KING_AT && !this.kingDone, b = king ? KING : BOSSES[this.n % BOSSES.length]; this.b = b; if (king) this.kingDone = true; this.go = { x: 0, near: 0, duck: 0, wait: 1.5 }; this.near = 0; this.low = 0; this.boss = new Monster(b); this.boss.root.position.set(0, 6, -3.1); this.scene.add(this.boss.root);
-    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.85 : 1.25) * (1 + (this.lv - 1) * 0.06 + Math.floor(this.n / BOSSES.length) * 0.4);
+    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.65 : 0.95) * (1 + (this.lv - 1) * 0.06 + Math.floor(this.n / BOSSES.length) * 0.4);
     if (king) this.max = this.hp = clamp((this.dealt || 0) / Math.max(10, TIME - this.left) * (KING_AT - 9), 14, 170); // so stark, dass die Kinder ihn im gewohnten Tempo gerade schaffen
-    this.vy = 0; this.landed = false; this.state = 'enter'; this.st = 0; this.nextAttack = 4.5; this.dizzy = 0; this.shake = 0;
+    this.vy = 0; this.landed = false; this.state = 'enter'; this.st = 0; this.nextAttack = 1.8; this.dizzy = 0; this.shake = 0;
     this.app.ui.boss(b.name, 1); if (b.king) { this.app.ui.banner('Endgegner!'); this.app.sound.say('Achtung, der Endgegner! König Wummbo!'); this.app.sound.play('rumble'); this.app.sound.heat = 1; }
   }
   hit(p, e) {
     const h = e.hand === 'l' ? 0 : 1; p.punch[h] = 1; const S = this.app.sound;
     if (this.state !== 'fight' && this.state !== 'attack') { S.play('swing'); return; }
+    if (this.state === 'attack' && !this.judged && this.aimed(p) && blocks(this.st, this.app.lag)) { // wer in den Angriff hineinhaut, trifft nur die Deckung
+      p.aim[h] = [this.boss.root.position.x, 1.9]; S.play('swing'); this.fx.ring(this.boss.root.position.x, 1.9, -1.3, '#bfe6ff', 0.9, false, 0.3);
+      if (this.t - (p.blockT ?? -9) > 0.7) { p.blockT = this.t; this.app.ui.pop(p.i, 'Geblockt!', '#bfe6ff'); } return;
+    }
     p.combo = this.t - p.comboT < 1.3 ? p.combo + 1 : 1; p.comboT = this.t;
     // Der Treffpunkt richtet sich nach der echten Faust. Je näher an der Zielscheibe, desto mehr Punkte.
     const r = p.m.hand[e.hand].rel, dizzy = (this.dizzy > 0 ? 2 : 1) * (p.fire > 0 ? 2 : 1), S2 = this.boss.root.scale.x;
@@ -118,6 +123,8 @@ export default class BoxingGame {
     if (this.hp <= 0) this.ko();
     this.app.ui.boss(this.b.name, clamp(this.hp / this.max, 0, 1));
   }
+  // Den Haken bekommen alle ab, die Faust von oben nur einer
+  aimed(p) { return !p.out && (this.kind === 'hook' || p.i === this.victim); }
   moveTarget(p) {
     const spots = [[-0.5, 2.5], [0.5, 2.5], [-0.55, 1.5], [0.55, 1.5]].filter(([x, y]) => !p.target || x !== p.target.x || y !== p.target.y).filter(([x, y]) => !this.pl?.some((o) => o !== p && o.target && o.target.x === x && o.target.y === y));
     const [x, y] = spots[Math.floor(Math.random() * spots.length)];
@@ -141,7 +148,7 @@ export default class BoxingGame {
     if (playing && this.landed) { this.left -= dt; ui.clock(Math.max(0, Math.ceil(this.left))); if (this.left <= 0) { this.over = true; return; } }
     else if (!this.landed) ui.clock(Math.ceil(this.left));
     if (playing) for (const p of this.pl) if (p.out > 0) { p.out -= dt; ui.cue(p.i, ''); if (p.out <= 0) { p.out = 0; p.level.refill(); S.play('go'); } }
-    const lv = this.lv, slow = Math.max(0.55, 0.92 ** (lv - 1)); // je Level greifen die Monster schneller und öfter an
+    const lv = this.lv, easy = this.app.easy; // je Level greifen die Monster schneller und öfter an
     if (playing) for (const p of this.pl) {
       if (p.level.update(p.points)) this.fx.burst(p.cx, 2.2, -0.5, 80, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 8, 1.3);
       if (lv > 1 && this.state === 'fight' && t - p.moved > Math.max(1.8, 4.5 - lv * 0.5)) this.moveTarget(p); // die Zielscheibe wandert
@@ -155,20 +162,20 @@ export default class BoxingGame {
     } else if (this.state === 'fight' && playing) {
       this.nextAttack -= dt;
       if (this.nextAttack <= 0 && this.dizzy <= 0 && this.pl.some((p) => !p.out)) {
-        this.kind = Math.random() < 0.55 ? 'hook' : 'smash'; this.state = 'attack'; this.st = 0; const fit = this.pl.filter((p) => !p.out); this.victim = fit[Math.floor(Math.random() * fit.length)].i; this.arm = this.pl.length === 2 ? this.victim : Math.random() < 0.5 ? 0 : 1; this.judged = false;
-        this.warn = Math.max(1.1, (this.app.easy ? 1.9 : 1.35) * slow) + lag; this.double = !this.double && lv >= 3 && Math.random() < 0.3; // ab Level 3 manchmal zwei Angriffe nacheinander
-         this.pl.forEach((p) => { p.safe = false; }); S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
+        this.kind = Math.random() < 0.55 ? 'hook' : 'smash'; this.state = 'attack'; this.st = 0; const fit = this.pl.filter((p) => !p.out); this.victim = (fit.find((p) => p.i !== this.victim) || fit[0]).i; this.arm = this.pl.length === 2 ? this.victim : Math.random() < 0.5 ? 0 : 1; this.judged = false;
+        this.warn = warning(lv, easy) + lag; this.double = !this.double && Math.random() < twice(lv); // manchmal zwei Angriffe nacheinander
+        this.pl.forEach((p) => { p.safe = false; }); S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
       }
     } else if (this.state === 'attack') {
-      for (const p of this.pl) { const target = !p.out && (this.kind === 'hook' || p.i === this.victim); if (!target) { p.safe = true; continue; } if (this.st > this.warn - 0.35 && (this.kind === 'hook' ? p.m.duck : p.m.lane !== 0 || p.m.duck)) p.safe = true; ui.cue(p.i, this.st < this.warn + lag ? (this.kind === 'hook' ? 'duck' : 'both') : ''); }
+      for (const p of this.pl) { const target = this.aimed(p); if (!target) { p.safe = true; continue; } if (this.st > this.warn - 0.35 && (this.kind === 'hook' ? p.m.duck : p.m.lane !== 0 || p.m.duck)) p.safe = true; ui.cue(p.i, this.st < this.warn + lag ? (this.kind === 'hook' ? 'duck' : 'both') : ''); }
       if (!this.judged && this.st > this.warn + 0.25 + lag) {
-        this.judged = true; const targets = this.pl.filter((p) => !p.out && (this.kind === 'hook' || p.i === this.victim)), bad = targets.filter((p) => !p.safe);
-        targets.forEach((p) => { if (p.safe) { p.dodged++; p.points += 50; ui.pop(p.i, 'Ausgewichen! +50', '#7dffb0'); } else { p.combo = 0; ui.pop(p.i, 'Autsch!', '#ffffff'); if (p.level.lose()) { p.out = 3.2; p.points = p.level.base; } } });
+        this.judged = true; const targets = this.pl.filter((p) => this.aimed(p)), bad = targets.filter((p) => !p.safe);
+        targets.forEach((p) => { if (p.safe) { p.dodged++; p.points += 50; const heart = ++p.row % HEAL === 0 && p.level.heal(); if (heart) S.play('sparkle'); ui.pop(p.i, heart ? 'Ausgewichen! +1 Herz' : 'Ausgewichen! +50', '#7dffb0'); } else { p.combo = p.row = 0; const minus = Math.max(0, Math.min(PENG, p.points - p.level.base)); p.points -= minus; ui.peng(p.i, minus); if (p.level.lose()) { p.out = 3.2; p.points = p.level.base; } } });
         if (this.pl.every((p) => p.out)) { this.hp = this.max; this.double = false; ui.boss(this.b.name, 1); } // alle müssen neu ansetzen, das Monster ist wieder frisch
-        if (bad.length) { S.play('hit'); this.shake = 0.7; this.hp = Math.min(this.max, this.hp + this.max * 0.04); ui.boss(this.b.name, this.hp / this.max); }
-        if (bad.length < targets.length && !this.double) { this.dizzy = Math.max(2.2, 3.4 * slow); S.play('turbo'); }
+        if (bad.length) { S.play('peng'); this.app.jolt(0.8); this.shake = 0.7; this.hp = Math.min(this.max, this.hp + this.max * 0.04); ui.boss(this.b.name, this.hp / this.max); }
+        if (bad.length < targets.length && !this.double) { this.dizzy = dizziness(lv); S.play('turbo'); }
       }
-      if (this.st > this.warn + 0.7 + lag) { this.state = 'fight'; this.nextAttack = this.double ? 0.5 : this.b.every * (this.app.easy ? 1.25 : 0.9) * slow * (0.8 + Math.random() * 0.4); this.pl.forEach((p) => !p.out && ui.cue(p.i, '')); }
+      if (this.st > this.warn + 0.7 + lag) { this.state = 'fight'; this.nextAttack = this.double ? 0.4 : pause(this.b.every, lv, easy, this.pl.length, Math.random()); this.pl.forEach((p) => !p.out && ui.cue(p.i, '')); }
     } else if (this.state === 'ko' && this.st > 2.2) { if (!this.b.king) this.n++; this.spawn(); }
     if (this.state === 'fight') this.pl.forEach((p) => !p.out && ui.cue(p.i, !p.m.present ? 'lost' : playing && t - p.comboT > 2.5 ? 'punch' : ''));
 

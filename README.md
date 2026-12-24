@@ -22,8 +22,8 @@ Zum Beenden das Terminalfenster schließen.
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
 | Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
-| Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenkt der gehobene Arm die rollende Kugel nach links und rechts | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
-| Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit |
+| Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenken: mit einem Arm zeigen oder sich zur Seite lehnen, die Kugel rollt zu dieser Stelle der Bahn, der Pfeil zeigt sie sofort | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
+| Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit, Ausweichen 50, ein Treffer des Monsters kostet 30 und ein Herz |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 
@@ -33,9 +33,11 @@ Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Cha
 
 - **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte.
 - **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
-- **Monster-Boxen:** Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt König Wummbo, der Sieg bringt 500.
+- **Monster-Boxen:** Die Monster greifen etwa alle vier Sekunden an. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt König Wummbo, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
 - **Blitzgleiter:** Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
+
+Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Mac.
 
 Die Kraft beider Endgegner richtet sich danach, wie gut die Kinder vorher getroffen haben.
 

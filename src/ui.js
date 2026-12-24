@@ -27,7 +27,7 @@ ICON.ball2 = `<svg viewBox="0 0 120 112"><path d="M34 12l8 17 19 2-14 13 4 19-17
 ICON.up = ICON.jump; ICON.down = ICON.duck;
 ICON.smash = ICON.punch.replace(/<circle cx="93".*?\/>/, `<path d="M100 14L82 46H95L88 76L112 38H98L108 14Z" fill="#ffd21f" stroke="${INK}" stroke-width="5"/>`);
 ICON.smashL = `<span style="display:inline-block;transform:scaleX(-1)">${ICON.smash}</span>`; ICON.smashR = ICON.smash2 = ICON.smash;
-const CUE = { up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Lenk mit dem Arm!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
+const CUE = { up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Zeig oder lehn dich!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {

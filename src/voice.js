@@ -1,0 +1,26 @@
+// Ansagen als fertige Sprachaufnahmen in assets/stimme/<name>.mp3. Hier steht, welcher Satz zu welcher Datei gehört.
+const NUMBERS = ['', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
+const MONSTERS = ['Plüschi', 'Zottel', 'Rumpel', 'Knurps', 'Donnerbauch', 'Grollo', 'König Wummbo', 'Kapitän Krächz'];
+export const LINES = {
+  frage: 'Allein oder zu zweit?', eins: 'Eins!', zwei: 'Zwei!', drei: 'Drei!', los: 'Los!',
+  geschafft: 'Geschafft!', zeit: 'Zeit um!', ziel: 'Im Ziel!', gleich: 'Unentschieden!', sieg: 'Und das ist der Sieg!', rekord: 'Neuer Rekord!',
+  huepf: 'Hüpf!', ducken: 'Ducken!', links: 'Nach links!', rechts: 'Nach rechts!', seite: 'Zur Seite!',
+  lawine: 'Lawine! Lauf schneller!', lava: 'Die Lava kommt! Lauf schneller!', schaum: 'Der Schaum kommt! Lauf schneller!', asteroiden: 'Asteroiden! Lauf schneller!', steine: 'Die Steine rollen! Lauf schneller!',
+  kraechz: 'Achtung, Kapitän Krächz kommt!', wummbo: 'Achtung, der Endgegner! König Wummbo!', feuerfaeuste: 'Feuerfäuste!',
+  koenig: 'Der König kommt!', feuerkugel: 'Feuerkugel!', strike: 'Strike!', alle: 'Alle umgeworfen!',
+  schild: 'Schild!', doppelt: 'Doppelte Punkte!', blitz: 'Blitz!', klecks: 'Klecks!', turbo: 'Turbo!', mega: 'Mega-Turbo!', endspurt: 'Endspurt! Doppelte Punkte!',
+  ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
+  ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',
+  ...Object.fromEntries(NUMBERS.slice(1).map((n, i) => [`nochmal-${i + 1}`, `Nochmal Level ${n}!`])), 'nochmal-weiter': 'Nochmal dieses Level!',
+};
+const BY_TEXT = Object.fromEntries(Object.entries(LINES).map(([k, t]) => [t, k]));
+
+// Liefert die Aufnahmen für einen Satz oder null. Namen der Kinder sind nicht aufgenommen, dafür gibt es einen Satz ohne Namen.
+export function clips(text) {
+  const plain = BY_TEXT[text] || BY_TEXT[`${text}!`]; if (plain) return [plain];
+  if (text.endsWith(' Neuer Rekord!')) { const first = clips(text.slice(0, -14)); return first && [...first, 'rekord']; }
+  const level = /^(Nochmal )?Level (\d+)!$/.exec(text); if (level) { const id = level[1] ? 'nochmal' : 'level'; return [LINES[`${id}-${level[2]}`] ? `${id}-${level[2]}` : `${id}-weiter`]; }
+  if (text.endsWith(' gewinnt!')) return ['sieg'];
+  if (text.endsWith(' ist im Ziel!')) return ['ziel'];
+  return null;
+}

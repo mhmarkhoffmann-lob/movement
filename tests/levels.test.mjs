@@ -41,3 +41,14 @@ test('Bowling: der gehobene Arm lenkt in seine Richtung, hängende Arme lenken n
   assert.ok(Math.abs(at(down(-0.25), { x: 0.25, y: 0 })) < 0.2, 'Arm geradeaus');
   assert.ok(Math.abs(at({ x: -0.8, y: 0 }, { x: 0.8, y: 0 })) < 0.15, 'beide Arme ausgebreitet');
 });
+test('Bowling: Lehnen oder ein Schritt zur Seite lenkt auch ohne Arm, kleine Bewegungen reichen', async () => {
+  const { steering } = await import('../src/games/bowling-rules.js'), kid = (o) => ({ offset: 0, tilt: 0, hand: { l: { rel: { x: -0.25, y: 0.95 } }, r: { rel: { x: 0.25, y: 0.95 } } }, ...o });
+  assert.equal(steering(kid({})), 0); assert.equal(Math.abs(steering(kid({ offset: 0.05 }))), 0, 'Wackeln lenkt nicht');
+  assert.ok(steering(kid({ offset: 0.25, tilt: 0.25 })) > 0.6); assert.ok(steering(kid({ offset: -0.25, tilt: -0.25 })) < -0.6);
+  assert.ok(steering(kid({ hand: { l: { rel: { x: -0.25, y: 0.95 } }, r: { rel: { x: 0.85, y: 0.8 } } } })) > 0.8, 'Arm nur halb gehoben');
+});
+test('Bowling: die Kugel ist in einer Sekunde von einem Rand am anderen und pendelt nicht', async () => {
+  const { drift, EDGE } = await import('../src/games/bowling-rules.js'); let x = -EDGE, v = 0, top = x;
+  for (let i = 0; i < 60; i++) { v += (drift(x, EDGE) - v) * (1 - Math.exp(-12 / 60)); x += v / 60; top = Math.max(top, x); }
+  assert.ok(x > EDGE * 0.9 && top < EDGE * 1.12, `${x} ${top}`);
+});
