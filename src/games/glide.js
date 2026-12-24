@@ -6,7 +6,7 @@ import { Level } from '../levels.js';
 import { Answer, CRASH, Course, FINAL, Orb, ROUND, Steer, gap, lead, measure, points } from './glide-rules.js';
 
 const X = 4.4, Y = 3.1, HW = 7.4, HH = 5.2; // Ausschlag des Gleiters und halbe Größe der Tore
-const CHUNK = 120, VIEW = 5, ZONE = 1440, TURBO = 5;
+const CHUNK = 120, VIEW = 5, ZONE = 960, TURBO = 5;
 const COME = 0.8, STAY = 1.7; // Sekunden: Blitzkugel fliegt heran und wartet auf den Schlag (plus Verzögerung)
 const CUES = { left: 'left', right: 'right', up: 'up', down: 'down' };
 const box = new THREE.BoxGeometry(1, 1, 1), rock = new THREE.CylinderGeometry(0.72, 1, 1, 6), ball = new THREE.IcosahedronGeometry(1, 2);

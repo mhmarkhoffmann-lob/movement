@@ -1,6 +1,6 @@
 // Regeln für Blitzgleiter ohne Grafik: Reihenfolge der Tore, Zeiten, Steuerung und Punkte.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const ROUND = 90, FINAL = 15; // Sekunden je Runde, davon der Endspurt mit doppelten Punkten
+export const ROUND = 60, FINAL = 15; // Sekunden je Runde, davon der Endspurt mit doppelten Punkten
 export const CRASH = 20; // Minuspunkte beim Zusammenstoß
 export const DIRS = ['left', 'right', 'up', 'down'];
 const tall = (d) => d === 'up' || d === 'down';

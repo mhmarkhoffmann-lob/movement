@@ -53,7 +53,7 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 |---|---|---|---|
 | Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
 | Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
-| Blitzgleiter | 500 / 1250 / 2250 | Tore öffnen später und folgen dichter, ab Level 2 Slalom, ab Level 3 schwebt die Blitzkugel | nichts extra, die Runde dauert immer 90 Sekunden |
+| Blitzgleiter | 500 / 1250 / 2250 | Tore öffnen später und folgen dichter, ab Level 2 Slalom, ab Level 3 schwebt die Blitzkugel | nichts extra, die Runde dauert immer 60 Sekunden |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
 
