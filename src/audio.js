@@ -19,7 +19,10 @@ export class Sound {
   constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
     if (this.c) return this.c.resume();
+    try { navigator.audioSession.type = 'playback'; } catch { /* nur Safari: Ton auch bei stummgeschaltetem iPad */ }
     const c = (this.c = new AudioContext());
+    // Nach App-Wechsel oder neuer Verbindung zum Fernseher hält das iPad den Ton an
+    const wake = () => { if (!document.hidden && c.state !== 'running') c.resume().catch(() => {}); }; addEventListener('pointerdown', wake); document.addEventListener('visibilitychange', wake);
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination);
     this.bus = c.createGain(); this.bus.gain.value = 0.9; this.bus.connect(this.out);
     this.mus = c.createGain(); this.mus.gain.value = 0.32; this.mus.connect(this.out);
@@ -31,7 +34,7 @@ export class Sound {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.next = c.currentTime + 0.1;
     setInterval(() => this.schedule(), 60);
-    speechSynthesis?.getVoices();
+    window.speechSynthesis?.getVoices();
     this.takes = {}; for (const k in LINES) fetch(`assets/stimme/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => c.decodeAudioData(b)).then((b) => { this.takes[k] = b; }).catch(() => {}); // fehlt eine Aufnahme, spricht der Mac
   }
   tone(f, t, len, { type = 'triangle', vol = 0.3, to = null, bus = this.bus, attack = 0.006 } = {}) {

@@ -1,5 +1,5 @@
 // Beat-Party: Symbole fliegen im Takt auf Hände und Füße zu. Boxen und treten, wenn sie im Ring ankommen, beim Strahl die Pose halten.
-import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, rng } from '../kit.js';
+import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, rng, fit } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Level, shared } from '../levels.js';
 import { ICON } from '../ui.js';
@@ -237,6 +237,7 @@ export default class BeatGame {
     const T = this.tint, P = this.pal, bar = Math.floor(Math.max(0, b) / 4), base = 0.24 + this.pulse * 0.16; for (let z = 0; z < this.nz; z++) for (let x = 0; x < this.nx; x++) { const w = (x + z * 2 + bar) % 4, near = (x * 7 + z * 13 + bar * 5) % 9 === 0; this.floor.setColorAt(z * this.nx + x, T.copy(P[w]).multiplyScalar(near ? base * 1.6 : base * 0.75)); } this.floor.instanceColor.needsUpdate = true;
     this.cones.forEach((m) => { m.position.z = this.pulse * 0.16; m.scale.setScalar(1 + this.pulse * 0.1); }); this.spots.forEach((m) => { m.rotation.z = Math.sin(t * 0.9 + m.userData.i * 1.7) * 0.34; m.rotation.x = 0.12 + Math.sin(t * 0.6 + m.userData.i) * 0.15; m.material.opacity = 0.07 + this.pulse * 0.07; }); if (this.ball) this.ball.rotation.y = t * 0.6;
     this.fx.update(dt); const two = this.pl.length === 2; this.cam.position.set(0, two ? 2.75 : 2.55, two ? 7.7 : 6.7); this.cam.lookAt(0, two ? 1.65 : 1.75, -2);
+    const fov = fit(46, this.cam.aspect); if (fov !== this.cam.fov) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
   done() {
     if (this.over) return; this.over = true; const l = this.pl.filter((p) => p.delay.list.length >= 3).map((p) => p.delay.v); // Verzögerung für das nächste Lied merken

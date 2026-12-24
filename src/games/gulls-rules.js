@@ -1,5 +1,5 @@
 /**
- * Spielregeln der Möwenjagd, übernommen aus Marks Doppelkopf-Projekt (Möwenalarm).
+ * Spielregeln der Möwenjagd, übernommen aus Möwenalarm, einem anderen Spiel desselben Autors.
  * Angepasst: längere Runde, die Schwierigkeit folgt dem Level statt der Zeit. Koordinaten liegen in einem festen Feld von W × H.
  */
 export const W = 1600;

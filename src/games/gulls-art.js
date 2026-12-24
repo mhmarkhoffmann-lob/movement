@@ -1,5 +1,5 @@
 /**
- * Übernommen aus Marks Doppelkopf-Projekt (Möwenalarm). Angepasst: Wasserballon statt Dose, Fadenkreuz je Spieler.
+ * Übernommen aus Möwenalarm, einem anderen Spiel desselben Autors. Angepasst: Wasserballon statt Dose, Fadenkreuz je Spieler.
  *
  * Pictures of Möwenalarm, all drawn here as vector paths: no image files, nothing to load, sharp at any size.
  * The look follows the surf theme and the comic decks: sunset colours, dark ink outlines, two-tone shading.

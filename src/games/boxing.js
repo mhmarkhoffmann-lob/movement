@@ -1,5 +1,5 @@
 // Monster-Boxen: 90 Sekunden gemeinsam gegen ein Monster nach dem anderen. Sie weichen aus, ducken sich und kommen näher. Boxen macht Treffer, Ducken und Ausweichen macht sie schwindelig. Wer nur haut, wird getroffen.
-import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, mix } from '../kit.js';
+import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, mix, fit } from '../kit.js';
 import { HEROES } from '../characters.js';
 import { Level, shared } from '../levels.js';
 import { PENG, HEAL, pause, warning, dizziness, series, blocks } from './boxing-rules.js';
@@ -236,7 +236,7 @@ export default class BoxingGame {
     this.beams.forEach((m) => { m.rotation.z = Math.sin(t * (this.b.king ? 1.5 : 0.7) + m.userData.i * 1.7) * 0.32; m.rotation.x = 0.12 + Math.sin(t * 0.5 + m.userData.i) * 0.15; });
     this.shake = Math.max(0, this.shake - dt * 1.4); const q = this.shake * 0.35;
     const duck = this.pl.filter((p) => p.m.duck).length / this.pl.length; this.duckV = damp(this.duckV || 0, duck, 9, dt);
-    this.cam.position.set(Math.sin(t * 61) * q, 2.25 - this.duckV * 0.55 + Math.sin(t * 53) * q, 4.9); this.cam.lookAt(0, 1.95, -3); this.cam.fov = 47; this.cam.updateProjectionMatrix();
+    this.cam.position.set(Math.sin(t * 61) * q, 2.25 - this.duckV * 0.55 + Math.sin(t * 53) * q, 4.9); this.cam.lookAt(0, 1.95, -3); this.cam.fov = fit(47, this.cam.aspect); this.cam.updateProjectionMatrix();
     this.fx.update(dt); this.pl.forEach((p) => ui.score(p.i, p.points));
   }
   render(r) { bend.value.set(0, 0); r.render(this.scene, this.cam); }

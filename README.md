@@ -1,18 +1,36 @@
 # Movement
 
-Bewegungsspiele für ein oder zwei Kinder: Mac vor den Fernseher, Bildschirm spiegeln, losspielen. Die Kamera erkennt die Bewegungen, das Kamerabild verlässt den Mac nicht.
+![Das Menü mit den sechs Spielen](docs/menue.jpg)
 
-## Starten
+Sechs Bewegungsspiele für ein oder zwei Kinder, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-1. `Movement starten.command` doppelklicken. Beim ersten Mal kann macOS nachfragen: Rechtsklick, dann „Öffnen“.
-2. Im Browser „Kamera einschalten“ klicken und den Zugriff erlauben. Am besten läuft es in Google Chrome.
-3. Bildschirm auf den Fernseher spiegeln (Kontrollzentrum, „Bildschirmsynchronisierung“).
+*Six webcam motion games for kids that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
-Zum Beenden das Terminalfenster schließen.
+## Spielen
+
+**Im Browser (Windows, Mac, iPad):** <https://mhmarkhoffmann-lob.github.io/movement/> in Google Chrome oder Microsoft Edge öffnen, auf dem iPad in Safari (ab iPadOS 16.4). Dann „Kamera einschalten“ klicken und den Zugriff erlauben. Beim ersten Mal lädt das Spiel gut 20 MB für die Bewegungserkennung.
+
+**Auf den Fernseher:** am sichersten per HDMI-Kabel. Kabellos geht es am Mac über das Kontrollzentrum („Bildschirmsynchronisierung“), unter Windows mit `Windows` + `K`. Danach in den Einstellungen des Spiels „Kabellos“ oder „Kabel oder ohne Fernseher“ wählen.
+
+**Schritt für Schritt mit Bildern:** Die [Anleitung für Anfänger](https://mhmarkhoffmann-lob.github.io/movement/anleitung.html) zeigt jeden Aufbau: Laptop mit HDMI, MacBook oder Windows kabellos, Chromecast, nur PC, iPad mit und ohne Fernseher, iPhone als Kamera.
+
+**Ohne Internet auf dem Mac:** oben auf „Code“, „Download ZIP“, entpacken und `Movement starten.command` doppelklicken. Beim ersten Mal kann macOS nachfragen: Rechtsklick, dann „Öffnen“. Zum Beenden das Terminalfenster schließen. Auf jedem Rechner mit Python 3 geht auch `python server.py`.
+
+## Sicher spielen
+
+- Schafft rundherum Platz: keine Möbel, Kabel, Glastische oder rutschigen Teppiche. Zwischen zwei Kindern und zum Fernseher braucht es Abstand.
+- Barfuß oder mit festen Schuhen, nicht auf Socken.
+- Ein Erwachsener bleibt in der Nähe. Macht Pausen, und hört auf, wenn jemandem schwindlig wird.
+- Es gibt schnelle Bewegungen und Lichtblitze. Bei fotosensibler Epilepsie bitte nicht spielen.
+- Die Nutzung geschieht auf eigene Gefahr, siehe [LICENSE](LICENSE).
+
+## Datenschutz
+
+Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden weder gespeichert noch verschickt. Namen, Einstellungen und Bestenliste bleiben im Browser. Die Nutzungsstatistik, die MediaPipe sonst an Google schickt, ist abgeschaltet (`src/pose-core.js`). Beim Spielen über den Link sieht GitHub als Betreiber des Servers wie bei jeder Webseite die IP-Adresse.
 
 ## Aufstellen
 
-- Mac aufgeklappt direkt vor den Fernseher, Kamera auf Bauch- bis Brusthöhe der Kinder.
+- Laptop aufgeklappt direkt vor den Fernseher, Kamera auf Bauch- bis Brusthöhe der Kinder.
 - Die Kinder stehen nebeneinander, etwa zwei bis drei Meter entfernt, am besten von Kopf bis Fuß im Bild. Ohne Füße geht es auch, dann zählen Arme und Oberkörper.
 - Licht von vorne, kein helles Fenster im Rücken. Andere Personen bleiben aus dem Bild.
 - Zwischen den Kindern braucht es eine Armlänge Platz.
@@ -46,7 +64,7 @@ Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet 
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
 - **Blitzgleiter:** Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
 
-Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Mac.
+Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Computer.
 
 Die Kraft beider Endgegner richtet sich danach, wie gut die Kinder vorher getroffen haben.
 
@@ -97,4 +115,22 @@ Das Spiel schaltet von selbst Auflösung und Lichteffekte herunter. Bleibt es z�
 
 ## Technik
 
-Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf diesem Mac aus. Körpererkennung: MediaPipe Pose Landmarker (genaues Modell, auf langsamen Rechnern automatisch das schnelle). Grafik: three.js. Physik: Rapier. Test der Bewegungserkennung: `node --test tests/motion.test.mjs`.
+Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf dem eigenen Rechner aus. Körpererkennung: MediaPipe Pose Landmarker (genaues Modell, auf langsamen Rechnern automatisch das schnelle). Grafik: three.js. Physik: Rapier.
+
+## Mitmachen
+
+Fehler und Ideen gern als [Issue](https://github.com/mhmarkhoffmann-lob/movement/issues), Änderungen als Pull Request.
+
+- Starten mit `python3 server.py --kein-browser`, dann <http://localhost:8347> öffnen. Dateien ändern, Seite neu laden, fertig.
+- Tests: `node --test tests/*.test.mjs` (Node 22, keine Pakete nötig).
+- Ohne Kamera testen: „Ohne Kamera mit Tastatur ansehen“. Mit `X` erscheinen Skelett und Messwerte.
+- Nur eigene oder frei lizenzierte Figuren, Bilder und Musik. Bekannte Marken und Filmfiguren nehmen wir nicht auf.
+- Mit einem Beitrag stellst du ihn unter die Lizenz dieses Projekts.
+
+## KI-Hinweis
+
+Der Code entstand mit Claude Code. Die Bilder in `assets/` und die Ansagerstimme in `assets/stimme/` sind mit KI erzeugt (Higgsfield, Stimme über ElevenLabs), es spricht kein echter Mensch. Die Musik ist aus eigenem Code berechnet (`tools/lieder.mjs`).
+
+## Lizenz
+
+Code und Musik: [MIT](LICENSE). Für Bilder, Stimme und fremde Bibliotheken siehe [LIZENZEN.md](LIZENZEN.md).

@@ -4,6 +4,8 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 export { THREE };
 
+// Auf schmaleren Bildschirmen (iPad 4:3) öffnet sich die Kamera so weit, dass links und rechts dasselbe zu sehen ist wie bei 16:9
+export const fit = (fov, aspect) => (aspect >= 1.77 ? fov : (Math.atan((Math.tan((fov * Math.PI) / 360) * 1.7778) / aspect) * 360) / Math.PI);
 export const bend = { value: new THREE.Vector2(0, 0) };
 
 // Lichtsaum: Der Rand jeder Figur fängt etwas Licht der Umgebung, damit sie sich vom Hintergrund abhebt. Böden bekommen keinen.

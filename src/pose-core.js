@@ -3,10 +3,27 @@ import { FilesetResolver, PoseLandmarker } from '../vendor/mediapipe/vision_bund
 
 const base = new URL('../vendor/mediapipe/', import.meta.url).href;
 
+// MediaPipe meldet sonst Nutzungsdaten an Google. Hier darf nur vom eigenen Server geladen werden.
+const load = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (what, opts) => {
+  const to = new URL(what?.url || what, base);
+  return /^https?:$/.test(to.protocol) && to.origin !== new URL(base).origin ? Promise.resolve(new Response(null, { status: 204 })) : load(what, opts);
+};
+
 export async function createPose({ model = 'lite', numPoses = 2, useModule = false }) {
+  // MediaPipe braucht immer WebGL 2, auch zum Rechnen auf der CPU. Safari vor Version 17 hat es im Worker nicht, dann übernimmt die Seite.
+  if (useModule && !new OffscreenCanvas(1, 1).getContext('webgl2')) throw new Error('Kein WebGL 2 im Worker');
   const files = await FilesetResolver.forVisionTasks(base + 'wasm', useModule);
-  const make = (delegate) => PoseLandmarker.createFromOptions(files, {
+  // Im Worker lädt MediaPipe sein Modul nur beim ersten Versuch. Ohne Grafikkarte braucht es einen zweiten, daher reichen wir es selbst herein.
+  const factory = useModule && (await import(files.wasmLoaderPath)).default;
+  if (factory) files.wasmLoaderPath = '';
+  const make = (delegate) => {
+    if (factory) self.ModuleFactory = factory;
+    return create(delegate);
+  };
+  const create = (delegate) => PoseLandmarker.createFromOptions(files, {
     baseOptions: { modelAssetPath: `${base}pose_${model}.task`, delegate },
+    canvas: useModule ? undefined : document.createElement('canvas'),
     runningMode: 'VIDEO',
     numPoses,
     minPoseDetectionConfidence: 0.5,

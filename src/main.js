@@ -136,15 +136,15 @@ class App {
     let slow = setTimeout(() => { msg.textContent = 'Die Kamera antwortet noch nicht. Erlaube den Zugriff oben links im Browser. Beim iPhone: entsperren, wieder sperren und Kabel prüfen.'; }, 7000);
     try { this.sound.start(); } catch (e) { console.warn('Ton:', e); }
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Dieser Browser gibt hier keine Kamera frei. Öffne http://localhost:8347 in Google Chrome.');
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Dieser Browser gibt hier keine Kamera frei. Öffne ' + location.href + ' in Google Chrome oder Microsoft Edge.');
       msg.textContent = 'Bitte erlaube oben im Browser den Zugriff auf die Kamera.';
       await this.tracker.openCamera(this.set.cam);
-      clearTimeout(slow); slow = setTimeout(() => { msg.textContent = 'Die Bewegungserkennung lädt noch. Beim ersten Mal dauert das bis zu einer halben Minute.'; }, 6000);
+      clearTimeout(slow); slow = setTimeout(() => { msg.textContent = 'Die Bewegungserkennung lädt noch. Beim ersten Mal dauert das eine halbe Minute, bei langsamem Internet länger.'; }, 6000);
       msg.textContent = 'Die Bewegungserkennung lädt.';
       await this.tracker.loadModel(); clearTimeout(slow); this.enter();
     } catch (e) {
       clearTimeout(slow); console.error(e); b.disabled = false; b.textContent = 'Nochmal versuchen';
-      msg.textContent = { NotAllowedError: 'Die Kamera ist gesperrt. Klick links in der Adresszeile auf das Symbol und erlaube sie. Prüf auch Systemeinstellungen, Datenschutz, Kamera.', NotFoundError: 'Der Browser findet keine Kamera. Ist der Mac aufgeklappt, oder das iPhone per Kabel verbunden?', NotReadableError: 'Ein anderes Programm nutzt gerade die Kamera. Beende es, zum Beispiel FaceTime, Zoom oder einen anderen Browser-Tab.', AbortError: 'Die Kamera ist abgebrochen. Zieh das iPhone kurz ab und versuch es noch einmal.', OverconstrainedError: 'Diese Kamera ist nicht mehr da. Versuch es noch einmal.' }[e.name] || `Das hat nicht geklappt: ${e.message}`;
+      msg.textContent = { NotAllowedError: 'Die Kamera ist gesperrt. Klick links in der Adresszeile auf das Symbol und erlaube sie. Prüf auch die Einstellungen des Rechners: Datenschutz, Kamera.', NotFoundError: 'Der Browser findet keine Kamera. Ist der Laptop aufgeklappt, die Webcam angesteckt oder das iPhone per Kabel verbunden?', NotReadableError: 'Ein anderes Programm nutzt gerade die Kamera. Beende es, zum Beispiel FaceTime, Teams, Zoom oder einen anderen Browser-Tab.', AbortError: 'Die Kamera ist abgebrochen. Zieh das iPhone kurz ab und versuch es noch einmal.', OverconstrainedError: 'Diese Kamera ist nicht mehr da. Versuch es noch einmal.' }[e.name] || `Das hat nicht geklappt: ${e.message}`;
     }
   }
   fullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => {}); }

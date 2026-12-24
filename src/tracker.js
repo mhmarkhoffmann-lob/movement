@@ -24,7 +24,7 @@ export class Tracker {
   async openCamera(deviceId) {
     this.stream?.getTracks().forEach((t) => t.stop());
     const want = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
-    if (deviceId) want.deviceId = { exact: deviceId };
+    if (deviceId) want.deviceId = { exact: deviceId }; else want.facingMode = 'user'; // am Tablet die Kamera neben dem Bildschirm
     try { this.stream = await navigator.mediaDevices.getUserMedia({ video: want, audio: false }); }
     catch (e) {
       if (!deviceId || e.name === 'NotAllowedError') throw e;
@@ -57,7 +57,9 @@ export class Tracker {
   spawn(opts) {
     return new Promise((ok, no) => {
       const w = new Worker(new URL('./pose-worker.js', import.meta.url), { type: 'module' });
-      const timer = setTimeout(() => { w.terminate(); no(new Error('Worker antwortet nicht')); }, 25000);
+      // Über das Internet müssen erst gut 20 MB laden, vom eigenen Rechner nicht
+      const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+      const timer = setTimeout(() => { w.terminate(); no(new Error('Worker antwortet nicht')); }, local ? 25000 : 180000);
       const fail = (m) => { clearTimeout(timer); w.terminate(); no(new Error(m)); };
       w.onerror = (e) => fail(e.message);
       w.onmessage = ({ data }) => {
@@ -105,7 +107,7 @@ export class Tracker {
       this.busy = true;
       try {
         const h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
-        const bitmap = await createImageBitmap(v, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' });
+        const bitmap = await this.shrink(v, w, h);
         this.worker.postMessage({ type: 'frame', bitmap, ts: now }, [bitmap]);
       } catch (e) { this.busy = false; }
     } else {
@@ -113,6 +115,13 @@ export class Tracker {
       const r = this.local.detect(v, now);
       this.result({ ...r, ts: now, ms: performance.now() - t0 });
     }
+  }
+
+  // Nicht jeder Browser (etwa ein älteres Safari) verkleinert ein Video direkt, dann geht es über eine Zeichenfläche
+  async shrink(v, w, h) {
+    if (!this.pad) try { return await createImageBitmap(v, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }); } catch { this.pad = document.createElement('canvas'); }
+    this.pad.width = w; this.pad.height = h; this.pad.getContext('2d').drawImage(v, 0, 0, w, h);
+    return createImageBitmap(this.pad);
   }
 
   result({ poses, world, ts, ms }) {

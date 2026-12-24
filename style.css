@@ -3,7 +3,8 @@
 :root { --ink: #1c1430; --sun: #ffd21f; --fox: #ff7a1f; --dragon: #1fc8a4; --u: min(1vw, 1.7778vh); }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; overflow: hidden; background: #8ed8e6; color: #fff; font: 700 calc(var(--u) * 1.5) Atkinson, sans-serif; user-select: none; }
+html, body { height: 100%; overflow: hidden; background: #8ed8e6; color: #fff; font: 700 calc(var(--u) * 1.5) Atkinson, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; overscroll-behavior: none; }
+input { -webkit-user-select: text; user-select: text; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; }
 #flat { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 h1, h2, #clock, #banner, .score, .cue, .pop, .big, .poster h3, #count, #boss b { font-family: Bagel, sans-serif; font-weight: 400; line-height: 1; }
@@ -25,6 +26,7 @@ h1 i:nth-child(2) { animation-delay: .1s; } h1 i:nth-child(3) { animation-delay:
 .big:disabled { opacity: .6; }
 .link { background: none; color: #fff; text-decoration: underline; text-underline-offset: .2em; padding: .5em 0; }
 #msg { min-height: 2.8em; margin-top: 1em; line-height: 1.4; }
+#start .note { margin-top: 1em; font-size: .85em; line-height: 1.4; opacity: .85; max-width: 32em; }
 #gear { position: fixed; right: 1.2em; bottom: 1em; background: var(--ink); color: #fff; padding: .55em .9em; border-radius: .6em; font-size: calc(var(--u) * 1.2); }
 dialog { margin: auto; border: 0; border-radius: 1em; padding: 1.6em 1.8em; background: #fff; color: var(--ink); width: min(46em, 94vw); max-height: 94vh; font-size: clamp(14px, calc(var(--u) * 1.25), 22px); }
 dialog::backdrop { background: rgb(28 20 48 / .7); }
@@ -177,3 +179,7 @@ body.two:not(.split) .half[data-i='0'] .edge { -webkit-mask: linear-gradient(90d
 [data-game=beat] #banner { inset: 34vh 0 20vh; }
 /* Schatten um Schrift müsste der Browser bei jedem Treffer neu rechnen */
 [data-game=beat] .combo.hot { filter: none; } [data-game=beat] .combo b, [data-game=beat] .pop { will-change: transform; } [data-game=beat] .edge { box-shadow: none; border: calc(var(--u) * .9) solid var(--e, #ffd21f); }
+
+/* Tablet hochkant: Das Spielfeld braucht die Breite */
+#turn { display: none; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { position: fixed; z-index: 9; inset: 0; display: grid; place-items: center; background: var(--ink); font: 400 8vw Bagel, sans-serif; } }
