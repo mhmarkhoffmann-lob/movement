@@ -104,7 +104,7 @@ class Player {
   }
   hold(dt, adj, typed) {
     const h = this.holds[0], g = this.game, ui = this.app.ui; if (!h) return; const grace = 0.4;
-    if (adj > h.end) { this.holds.shift(); this.holdsN++; if (h.ok > h.all * 0.7) { this.heldN++; const q = HELD * (g.final ? 2 : 1); this.points += q; ui.pop(this.i, `Stark gehalten! +${q}`, GOLD); ui.edge(this.i, GOLD); g.app.sound.play('sparkle'); g.fx.burst(this.cx, 2.3, 0.5, 45, [GOLD, '#fff3b0', HEROES[this.i].color], 6, 1); } this.on = false; return; }
+    if (adj > h.end) { this.holds.shift(); this.holdsN++; if (h.ok > h.all * 0.7) { this.heldN++; const q = HELD * (g.final ? 2 : 1); this.points += q; ui.pop(this.i, `Stark gehalten! +${q}`, GOLD); ui.edge(this.i, GOLD); g.app.sound.play('sparkle'); if (!g.final && g.praised !== h.t) { g.praised = h.t; g.tell('Super gehalten!'); } g.fx.burst(this.cx, 2.3, 0.5, 45, [GOLD, '#fff3b0', HEROES[this.i].color], 6, 1); } this.on = false; return; }
     if (adj < h.t) { this.on = false; return; }
     const K = this.app.tracker.keys; this.on = typed ? K.has(this.i ? 'ShiftLeft' : 'Space') : this.m.present && holds(h.pose, this.m, this.limbs);
     if (adj > h.t + grace) { h.all += dt; if (this.on) h.ok += dt; }
@@ -211,7 +211,7 @@ export default class BeatGame {
       if (this.finalAt && !this.final && s > this.finalAt - 0.2) { this.final = true; ui.banner('Endspurt! ×2'); this.tell('Endspurt! Doppelte Punkte!'); }
       // Karte oben: Einspielen oder die nächste Pose
       const h = this.pl[0].holds[0], warm = s < (INTRO * 8 + 30) * e;
-      if (warm) this.tip(ICON.punch, this.pl.length === 2 ? 'Boxt im Takt!' : 'Box im Takt!'); else if (h && h.t - s < 1.9) { const P = POSE[h.pose]; if (!h.told && h.t - s < 1.5) { h.told = true; this.tell(P.word); } this.tip(P.icon, s >= h.t ? 'Halten!' : P.word, s >= h.t ? clamp((h.end - s) / (h.end - h.t), 0.001, 1) : 0); } else this.tip('', '');
+      if (warm) { const w = this.pl.length === 2 ? 'Boxt im Takt!' : 'Box im Takt!'; if (!this.asked && s > 1) { this.asked = true; this.tell(w); } this.tip(ICON.punch, w); } else if (h && h.t - s < 1.9) { const P = POSE[h.pose]; if (!h.told && h.t - s < 1.75) { h.told = true; this.tell(P.word); } if (!h.kept && s > h.t + 0.1) { h.kept = true; this.tell('Halten!'); } this.tip(P.icon, s >= h.t ? 'Halten!' : P.word, s >= h.t ? clamp((h.end - s) / (h.end - h.t), 0.001, 1) : 0); } else this.tip('', '');
       if (s > this.length - 4 * e) { this.ended = 0.001; this.tip('', ''); ui.banner('Geschafft!'); S.play('cheer'); this.tell('Geschafft!'); this.app.jolt(1); this.pl.forEach((p) => this.fx.burst(p.cx, 2.4, 0, 110, [LEFT, GOLD, RIGHT, '#7dff9a', '#ffffff'], 6, 1)); }
     }
     this.pl.forEach((p) => { p.update(dt, t, playing); ui.score(p.i, p.points); if (playing && !this.ended && p.level.update(p.points)) this.fx.burst(p.cx, 2.6, 0, 70, [GOLD, '#7b4dff', RIGHT, '#ffffff'], 5, 0.9); ui.cue(p.i, playing && !p.m.present && !this.ended ? 'lost' : ''); });
