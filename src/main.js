@@ -136,7 +136,7 @@ class App {
     let slow = setTimeout(() => { msg.textContent = 'Die Kamera antwortet noch nicht. Erlaube den Zugriff oben links im Browser. Beim iPhone: entsperren, wieder sperren und Kabel prüfen.'; }, 7000);
     try { this.sound.start(); } catch (e) { console.warn('Ton:', e); }
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Dieser Browser gibt hier keine Kamera frei. Öffne ' + location.href + ' in Google Chrome oder Microsoft Edge.');
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Dieser Browser gibt hier keine Kamera frei. Öffne ' + location.href + ' in Chrome, Edge, Firefox oder Safari.');
       msg.textContent = 'Bitte erlaube oben im Browser den Zugriff auf die Kamera.';
       await this.tracker.openCamera(this.set.cam);
       clearTimeout(slow); slow = setTimeout(() => { msg.textContent = 'Die Bewegungserkennung lädt noch. Beim ersten Mal dauert das eine halbe Minute, bei langsamem Internet länger.'; }, 6000);

@@ -34,6 +34,12 @@ export async function createPose({ model = 'lite', numPoses = 2, useModule = fal
   let lm;
   try { lm = await make('GPU'); } catch (e) { console.warn('GPU nicht verfügbar, nutze CPU', e); delegate = 'CPU'; lm = await make('CPU'); }
   let last = 0;
+  // Ganz ohne Grafikkarte startet MediaPipe zwar, bricht aber beim ersten Bild ab. Lieber gleich sagen, was zu tun ist.
+  if (delegate === 'CPU') {
+    const probe = useModule ? new OffscreenCanvas(64, 64) : Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    probe.getContext('2d').fillRect(0, 0, 64, 64);
+    try { lm.detectForVideo(probe, (last = 1)); } catch (e) { console.warn('Erkennung ohne Grafikkarte:', e); throw new Error('Der Browser nutzt die Grafikkarte nicht. Schalte in seinen Einstellungen die Hardwarebeschleunigung ein oder nimm einen anderen Browser.'); }
+  }
   return {
     delegate,
     close: () => lm.close(),

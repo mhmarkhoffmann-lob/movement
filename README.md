@@ -8,7 +8,7 @@ Sechs Bewegungsspiele für ein oder zwei Kinder, gesteuert mit dem ganzen Körpe
 
 ## Spielen
 
-**Im Browser (Windows, Mac, iPad):** <https://mhmarkhoffmann-lob.github.io/movement/> in Google Chrome oder Microsoft Edge öffnen, auf dem iPad in Safari (ab iPadOS 16.4). Dann „Kamera einschalten“ klicken und den Zugriff erlauben. Beim ersten Mal lädt das Spiel gut 20 MB für die Bewegungserkennung.
+**Im Browser (Windows, Mac, iPad):** <https://mhmarkhoffmann-lob.github.io/movement/> in Chrome, Edge, Firefox oder Safari öffnen, am iPad ab iPadOS 16.4. Dann „Kamera einschalten“ klicken und den Zugriff erlauben. Beim ersten Mal lädt das Spiel gut 20 MB für die Bewegungserkennung.
 
 **Auf den Fernseher:** am sichersten per HDMI-Kabel. Kabellos geht es am Mac über das Kontrollzentrum („Bildschirmsynchronisierung“), unter Windows mit `Windows` + `K`. Danach in den Einstellungen des Spiels „Kabellos“ oder „Kabel oder ohne Fernseher“ wählen.
 
