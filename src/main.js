@@ -66,7 +66,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true); this.stage = new Stage(this.r);

@@ -2,7 +2,7 @@
 import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, mix } from '../kit.js';
 import { HEROES } from '../characters.js';
 import { Level, shared } from '../levels.js';
-import { PENG, HEAL, pause, warning, dizziness, twice, blocks } from './boxing-rules.js';
+import { PENG, HEAL, pause, warning, dizziness, series, blocks } from './boxing-rules.js';
 
 const TIME = 90; // Sekunden
 const BOSSES = [
@@ -60,7 +60,7 @@ export default class BoxingGame {
   static id = 'boxing'; static title = 'Monster-Boxen'; static song = 'boxing'; static shared = true;
   static how = [['punch', 'Triff die Zielscheibe'], ['duck', 'Duck dich vor dem Haken'], ['side', 'Weich der Faust aus']];
   constructor(app) {
-    this.app = app; this.left = TIME; this.beaten = 0; this.t = 0; this.over = false; this.views = [this];
+    this.app = app; this.wild = !!app.set.wild; this.left = TIME; this.beaten = 0; this.t = 0; this.over = false; this.views = [this];
     const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color('#1c0a2c'); s.fog = new THREE.Fog('#3a1450', 22, 80);
     this.light = sun(s, { sky: '#e6d0ff', ground: '#5a2a78', color: '#fff0d6', power: 2.9, ambient: 1.05, size: 8 }); this.light.d.position.set(-4, 12, 7);
     this.sky = backdrop(s, 'assets/sky-arena.jpg', { radius: 40, height: 40, y: 7.5, arc: Math.PI * 1.2 });
@@ -90,9 +90,9 @@ export default class BoxingGame {
   spawn() {
     if (this.boss) this.scene.remove(this.boss.root);
     const king = this.left < KING_AT && !this.kingDone, b = king ? KING : BOSSES[this.n % BOSSES.length]; this.b = b; if (king) this.kingDone = true; this.go = { x: 0, near: 0, duck: 0, wait: 1.5 }; this.near = 0; this.low = 0; this.boss = new Monster(b); this.boss.root.position.set(0, 6, -3.1); this.scene.add(this.boss.root);
-    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.65 : 0.95) * (1 + (this.lv - 1) * 0.06 + Math.floor(this.n / BOSSES.length) * 0.4);
+    this.max = this.hp = b.hp * (this.pl.length === 2 ? 1.8 : 1) * (this.app.easy ? 0.65 : 0.95) * (this.wild ? 0.8 : 1) * (1 + (this.lv - 1) * 0.06 + Math.floor(this.n / BOSSES.length) * 0.4);
     if (king) this.max = this.hp = clamp((this.dealt || 0) / Math.max(10, TIME - this.left) * (KING_AT - 9), 14, 170); // so stark, dass die Kinder ihn im gewohnten Tempo gerade schaffen
-    this.vy = 0; this.landed = false; this.state = 'enter'; this.st = 0; this.nextAttack = 1.8; this.dizzy = 0; this.shake = 0;
+    this.vy = 0; this.landed = false; this.state = 'enter'; this.st = 0; this.nextAttack = this.wild ? 0.9 : 1.8; this.chain = 0; this.feint = 0; this.hopT = 0; this.laugh = 0; this.dizzy = 0; this.shake = 0;
     this.app.ui.boss(b.name, 1); if (b.king) { this.app.ui.banner('Endgegner!'); this.app.sound.say('Achtung, der Endgegner! König Wummbo!'); this.app.sound.play('rumble'); this.app.sound.heat = 1; }
   }
   hit(p, e) {
@@ -124,7 +124,7 @@ export default class BoxingGame {
     this.app.ui.boss(this.b.name, clamp(this.hp / this.max, 0, 1));
   }
   // Den Haken bekommen alle ab, die Faust von oben nur einer
-  aimed(p) { return !p.out && (this.kind === 'hook' || p.i === this.victim); }
+  aimed(p) { return !p.out && (this.kind === 'hook' || this.both || p.i === this.victim); }
   moveTarget(p) {
     const spots = [[-0.5, 2.5], [0.5, 2.5], [-0.55, 1.5], [0.55, 1.5]].filter(([x, y]) => !p.target || x !== p.target.x || y !== p.target.y).filter(([x, y]) => !this.pl?.some((o) => o !== p && o.target && o.target.x === x && o.target.y === y));
     const [x, y] = spots[Math.floor(Math.random() * spots.length)];
@@ -156,41 +156,50 @@ export default class BoxingGame {
     // Kurz vor Schluss räumt das laufende Monster den Ring für den Endgegner
     if (playing && !this.kingDone && this.left < KING_AT && this.state === 'fight') { this.state = 'ko'; this.st = 1.1; this.hop = true; this.dizzy = 0; this.pl.forEach((p) => ui.cue(p.i, '')); }
     // Ablauf
+    const G = this.go;
     if (this.state === 'enter') {
       this.vy -= 22 * dt; B.root.position.y += this.vy * dt;
       if (B.root.position.y <= 0) { if (!this.landed) { this.landed = true; this.shake = 0.6; B.squash = 1.6; S.play('hit'); S.play('punch', 1); this.fx.ring(B.root.position.x, 0.12, -3, this.b.king ? '#ffd21f' : '#ffffff', 4.5, true, 0.8); this.app.jolt(this.b.king ? 1 : 0.5); S.play('growl'); ui.banner(this.b.name); this.st = 0; } B.root.position.y = 0; this.vy = 0; if (this.st > 1.3 && playing) { this.state = 'fight'; S.play('go'); } }
     } else if (this.state === 'fight' && playing) {
-      this.nextAttack -= dt;
+      if (!this.wild || this.dizzy <= 0) this.nextAttack -= dt;
       if (this.nextAttack <= 0 && this.dizzy <= 0 && this.pl.some((p) => !p.out)) {
-        this.kind = Math.random() < 0.55 ? 'hook' : 'smash'; this.state = 'attack'; this.st = 0; const fit = this.pl.filter((p) => !p.out); this.victim = (fit.find((p) => p.i !== this.victim) || fit[0]).i; this.arm = this.pl.length === 2 ? this.victim : Math.random() < 0.5 ? 0 : 1; this.judged = false;
-        this.warn = warning(lv, easy) + lag; this.double = !this.double && Math.random() < twice(lv); // manchmal zwei Angriffe nacheinander
-        this.pl.forEach((p) => { p.safe = false; }); S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
+        const follow = this.chain > 0; if (follow) this.chain--; else { this.chain = series(lv, this.wild, Math.random()) - 1; this.pl.forEach((p) => { p.bled = false; }); }
+        // In einer Serie wechselt der Schlag meistens, damit Stehenbleiben nicht reicht
+        this.kind = follow && Math.random() < 0.75 ? (this.kind === 'hook' ? 'smash' : 'hook') : Math.random() < 0.55 ? 'hook' : 'smash'; this.both = this.wild && this.kind === 'smash' && this.pl.length === 2 && Math.random() < 0.5; this.feint = 0; this.state = 'attack'; this.st = 0; const fit = this.pl.filter((p) => !p.out); this.victim = (fit.find((p) => p.i !== this.victim) || fit[0]).i; this.arm = this.pl.length === 2 ? this.victim : Math.random() < 0.5 ? 0 : 1; this.judged = false;
+        this.warn = warning(lv, easy, this.wild, follow) + lag;
+        this.pl.forEach((p) => { p.safe = false; }); if (this.wild) { this.hopT = 0.42; G.x = (Math.random() < 0.5 ? -1 : 1) * 0.45; } S.play('warn'); S.say(this.kind === 'hook' ? 'Ducken!' : 'Zur Seite!');
       }
     } else if (this.state === 'attack') {
       for (const p of this.pl) { const target = this.aimed(p); if (!target) { p.safe = true; continue; } if (this.st > this.warn - 0.35 && (this.kind === 'hook' ? p.m.duck : p.m.lane !== 0 || p.m.duck)) p.safe = true; ui.cue(p.i, this.st < this.warn + lag ? (this.kind === 'hook' ? 'duck' : 'both') : ''); }
       if (!this.judged && this.st > this.warn + 0.25 + lag) {
         this.judged = true; const targets = this.pl.filter((p) => this.aimed(p)), bad = targets.filter((p) => !p.safe);
-        targets.forEach((p) => { if (p.safe) { p.dodged++; p.points += 50; const heart = ++p.row % HEAL === 0 && p.level.heal(); if (heart) S.play('sparkle'); ui.pop(p.i, heart ? 'Ausgewichen! +1 Herz' : 'Ausgewichen! +50', '#7dffb0'); } else { p.combo = p.row = 0; const minus = Math.max(0, Math.min(PENG, p.points - p.level.base)); p.points -= minus; ui.peng(p.i, minus); if (p.level.lose()) { p.out = 3.2; p.points = p.level.base; } } });
-        if (this.pl.every((p) => p.out)) { this.hp = this.max; this.double = false; ui.boss(this.b.name, 1); } // alle müssen neu ansetzen, das Monster ist wieder frisch
-        if (bad.length) { S.play('peng'); this.app.jolt(0.8); this.shake = 0.7; this.hp = Math.min(this.max, this.hp + this.max * 0.04); ui.boss(this.b.name, this.hp / this.max); }
-        if (bad.length < targets.length && !this.double) { this.dizzy = dizziness(lv); S.play('turbo'); }
+        targets.forEach((p) => { if (p.safe) { p.dodged++; p.points += 50; const heart = ++p.row % HEAL === 0 && p.level.heal(); if (heart) S.play('sparkle'); ui.pop(p.i, heart ? 'Ausgewichen! +1 Herz' : 'Ausgewichen! +50', '#7dffb0'); } else { p.combo = p.row = 0; const minus = Math.max(0, Math.min(PENG, p.points - p.level.base)); p.points -= minus; ui.peng(p.i, minus); if (!p.bled && p.level.lose()) { p.out = this.wild ? 2.4 : 3.2; p.points = p.level.base; } p.bled = true; } }); // eine Serie kostet höchstens ein Herz
+        if (this.pl.every((p) => p.out)) { this.hp = this.max; this.chain = 0; ui.boss(this.b.name, 1); } // alle müssen neu ansetzen, das Monster ist wieder frisch
+        if (bad.length) { S.play('peng'); this.app.jolt(0.8); this.laugh = 1; this.shake = 0.7; this.hp = Math.min(this.max, this.hp + this.max * 0.04); ui.boss(this.b.name, this.hp / this.max); }
+        if (bad.length < targets.length && !this.chain) { this.dizzy = dizziness(lv, this.wild); S.play('turbo'); }
       }
-      if (this.st > this.warn + 0.7 + lag) { this.state = 'fight'; this.nextAttack = this.double ? 0.4 : pause(this.b.every, lv, easy, this.pl.length, Math.random()); this.pl.forEach((p) => !p.out && ui.cue(p.i, '')); }
+      if (this.st > this.warn + (this.wild ? 0.5 : 0.7) + lag) { this.state = 'fight'; G.wait = Math.min(G.wait, 0.15); this.nextAttack = this.chain ? (this.wild ? 0.1 : 0.4) : pause(this.b.every, lv, easy, this.pl.length, Math.random(), this.wild); this.pl.forEach((p) => !p.out && ui.cue(p.i, '')); }
     } else if (this.state === 'ko' && this.st > 2.2) { if (!this.b.king) this.n++; this.spawn(); }
     if (this.state === 'fight') this.pl.forEach((p) => !p.out && ui.cue(p.i, !p.m.present ? 'lost' : playing && t - p.comboT > 2.5 ? 'punch' : ''));
 
     // Monster bewegen: wandern, wegducken, näher kommen. Vor einem Angriff tritt es heran, benommen bleibt es stehen.
-    const G = this.go;
     if (this.state === 'fight' && playing && this.dizzy <= 0) {
       G.wait -= dt; G.duck -= dt;
-      if (G.wait <= 0) {
+      if (G.wait <= 0 && this.wild) { // springt, taucht ab, stürmt vor oder täuscht einen Schlag an
+        const what = Math.random(), old = G.x; G.near = 0; G.duck = 0;
+        if (what < 0.2) { this.feint = 0.5; G.near = 1.7; S.play('growl'); this.pl.forEach((p) => !p.out && ui.pop(p.i, 'Buh!', '#ffb02e')); }
+        else { if (what < 0.4) G.duck = 0.6; else G.near = Math.random() < 0.4 ? 1 : 0; G.x = -Math.sign(old || Math.random() - 0.5) * (0.5 + Math.random() * 0.6); this.hopT = 0.42; S.play('swing'); }
+        G.wait = Math.max(0.45, 0.85 - lv * 0.05) * (0.7 + Math.random() * 0.6);
+      } else if (G.wait <= 0) {
         const far = Math.min(1, 0.55 + lv * 0.09), what = Math.random();
         if (what < 0.25 && lv > 1) G.duck = 0.9; else if (what < 0.45) G.near = G.near ? 0 : 1;
         else G.x = -Math.sign(G.x || Math.random() - 0.5) * far * (0.6 + Math.random() * 0.4);
         G.wait = Math.max(0.9, 2.3 - lv * 0.18) * (0.7 + Math.random() * 0.6);
       }
-    } else if (this.state === 'attack') { G.x = this.pl.length === 2 && this.kind === 'smash' ? (this.victim ? 0.6 : -0.6) : 0; G.near = 1; G.duck = 0; } else if (this.dizzy > 0) { G.x = 0; G.near = 0.5; G.duck = 0; }
-    this.near = damp(this.near, G.near, 3, dt); this.low = damp(this.low, G.duck > 0 && this.state === 'fight' ? 1 : 0, 9, dt);
+    } else if (this.state === 'attack') { G.x = this.pl.length === 2 && this.kind === 'smash' && !this.both ? (this.victim ? 0.6 : -0.6) : this.wild ? G.x : 0; G.near = 1; G.duck = 0; } else if (this.dizzy > 0) { G.x = 0; G.near = 0.5; G.duck = 0; }
+    this.feint = Math.max(0, this.feint - dt); this.laugh = Math.max(0, this.laugh - dt);
+    this.hopT = Math.max(0, this.hopT - dt); if (this.state === 'fight' || this.state === 'attack') B.root.position.y = Math.max(Math.sin((this.hopT / 0.42) * Math.PI) * 0.55, this.laugh > 0 ? Math.abs(Math.sin(this.laugh * 11)) * 0.28 : 0);
+    this.near = damp(this.near, G.near, this.wild ? 9 : 3, dt); this.low = damp(this.low, G.duck > 0 && this.state === 'fight' ? 1 : 0, 9, dt);
     B.squash = damp(B.squash, 0, 9, dt); B.lean = damp(B.lean, 0, 6, dt);
     const dz = this.dizzy > 0, breathe = Math.sin(t * 3) * 0.02;
     B.body.scale.set(1 + B.squash * 0.14 - breathe, (1 - B.squash * 0.16 + breathe) * (1 - this.low * 0.32), 1 + B.squash * 0.1);
@@ -199,17 +208,19 @@ export default class BoxingGame {
       const w = this.warn, wind = clamp(this.st / (w * 0.7), 0, 1), go = clamp((this.st - w) / 0.22, 0, 1), back = clamp((this.st - w - 0.35) / 0.35, 0, 1), k = this.arm, s = k ? 1 : -1;
       if (this.kind === 'hook') { L[k] = s * mix(mix(0.3, 2.0, wind), 1.3, go); X[k] = mix(0, -1.35, go * (1 - back)); ry = s * (mix(0, 0.75, wind) - go * 1.7 * (1 - back) - back * 0.75); }
       else { X[k] = mix(mix(-0.25, -3.0, wind), -1.1, go) * (1 - back * 0.7); L[k] = s * 0.15; rx = go * 0.32 * (1 - back) - wind * 0.12 * (1 - go); z += go * 0.7 * (1 - back); }
+      if (this.both) { X[1 - k] = X[k]; L[1 - k] = -L[k]; }
       B.arms[k].scale.setScalar(1 + wind * 0.35 * (1 - back) + Math.sin(t * 24) * 0.05 * wind * (1 - go));
     } else B.arms.forEach((a) => a.scale.setScalar(damp(a.scale.x, 1, 8, dt)));
+    if (this.feint > 0 && this.state === 'fight') { X[0] = X[1] = -2.6; rx = 0.2; }
     if (dz) { ry += Math.sin(t * 5) * 0.2; L[0] = 0.8 + Math.sin(t * 6) * 0.3; L[1] = -0.8 + Math.sin(t * 6) * 0.3; }
-    B.arms.forEach((a, i) => { const q = this.state === 'attack' ? 26 : 9; a.rotation.z = damp(a.rotation.z, this.state === 'attack' && i === this.arm ? L[i] : -L[i] * (dz ? 1 : -1) * -1, q, dt); a.rotation.x = damp(a.rotation.x, X[i], q, dt); });
+    B.arms.forEach((a, i) => { const q = this.state === 'attack' ? 26 : 9; a.rotation.z = damp(a.rotation.z, this.state === 'attack' && (i === this.arm || this.both) ? L[i] : -L[i] * (dz ? 1 : -1) * -1, q, dt); a.rotation.x = damp(a.rotation.x, X[i], q, dt); });
     if (this.state === 'ko' && this.hop) B.root.position.y = Math.max(0, this.st - 1.1) ** 2 * 14; else if (this.state === 'ko') { const k = clamp(this.st / 0.7, 0, 1); rx = -k * k * 1.5; z -= k * 1.2; }
     B.body.rotation.set(damp(B.body.rotation.x, rx, 14, dt), damp(B.body.rotation.y, ry, 14, dt), B.lean - clamp(G.x - B.root.position.x, -1, 1) * 0.22 + (dz ? Math.sin(t * 5) * 0.1 : Math.sin(t * 1.7) * 0.03));
-    B.root.position.z = damp(B.root.position.z, z, 12, dt); B.root.position.x = damp(B.root.position.x, G.x + (dz ? 0 : Math.sin(t * 1.3) * 0.12), Math.min(6, 3 + lv * 0.3), dt);
+    B.root.position.z = damp(B.root.position.z, z, 12, dt); B.root.position.x = damp(B.root.position.x, G.x + (dz ? 0 : Math.sin(t * 1.3) * 0.12), this.wild ? 8 : Math.min(6, 3 + lv * 0.3), dt);
     B.stars.visible = dz; B.stars.rotation.y = t * 3.4;
     B.pupils.forEach((p, i) => { p.position.x = (i ? 0.36 : -0.36) + (dz ? Math.cos(t * 9 + i * 3) * 0.1 : Math.sin(t * 0.9) * 0.06); p.scale.y = damp(p.scale.y, B.hurt > 0 ? 0.25 : 1, 22, dt); p.position.y = 2.4 + (dz ? Math.sin(t * 9 + i * 3) * 0.1 : 0); });
     const angry = this.state === 'attack' ? 0.55 : 0.28; B.brows.forEach((m, i) => { m.rotation.z = damp(m.rotation.z, (i ? 1 : -1) * (dz ? -0.4 : angry), 9, dt); m.position.y = 2.82 + (dz ? 0.12 : 0) + B.squash * 0.1; });
-    B.mouth.scale.y = damp(B.mouth.scale.y, this.state === 'attack' ? 1.7 : dz ? 1.4 : 0.8 + B.squash, 10, dt);
+    B.mouth.scale.y = damp(B.mouth.scale.y, this.state === 'attack' || this.feint > 0 || this.laugh > 0 ? 1.7 : dz ? 1.4 : 0.8 + B.squash, 10, dt);
 
     // Handschuhe folgen den echten Händen
     for (const p of this.pl) p.g.forEach((m, h) => {
@@ -220,7 +231,7 @@ export default class BoxingGame {
       if (p.fire > 0 && m.visible) for (let q = 0; q < 2; q++) if (Math.random() < dt * 50) this.fx.sparks.one(m.position.x + (Math.random() - 0.5) * 0.4, m.position.y + 0.1, m.position.z + (Math.random() - 0.5) * 0.4, 0, 1.9, 0, q ? '#ffb02e' : '#ff4a1f', 0.3, 0.45, 0);
       m.rotation.set(1.15 * (1 - k), (h ? 1 : -1) * 0.2 * (1 - k), (h ? 1 : -1) * 0.25 * (1 - k)); m.visible = p.m.present && !p.out;
     });
-    for (const p of this.pl) { const k = this.boss.root.scale.x; p.ring.visible = playing && !p.out && (this.state === 'fight' || this.dizzy > 0) && this.state !== 'ko' && this.state !== 'enter'; p.ring.position.set(B.root.position.x + p.target.x * k, p.target.y * k * (1 - this.low * 0.32) + breathe * 3, B.root.position.z + 1.5 * k); p.ring.scale.setScalar(damp(p.ring.scale.x, 1 + Math.sin(t * 7) * 0.08, 9, dt)); p.ring.rotation.z = t; (p.trail ||= []).push({ t, x: p.ring.position.x, y: p.ring.position.y / k }); while (p.trail[0].t < t - 0.6) p.trail.shift(); }
+    for (const p of this.pl) { const k = this.boss.root.scale.x; p.ring.visible = playing && !p.out && (this.state === 'fight' || this.dizzy > 0) && this.state !== 'ko' && this.state !== 'enter'; p.ring.position.set(B.root.position.x + p.target.x * k, p.target.y * k * (1 - this.low * 0.32) + breathe * 3 + B.root.position.y, B.root.position.z + 1.5 * k); p.ring.scale.setScalar(damp(p.ring.scale.x, 1 + Math.sin(t * 7) * 0.08, 9, dt)); p.ring.rotation.z = t; (p.trail ||= []).push({ t, x: p.ring.position.x, y: p.ring.position.y / k }); while (p.trail[0].t < t - 0.6) p.trail.shift(); }
     const ex = 0.5 + clamp(this.dizzy, 0, 1); this.fans.forEach((m, i) => { m.position.y = m.userData.y + Math.max(0, Math.sin(t * (4 + (i % 5) * 0.6) + i)) * 0.22 * ex; });
     this.beams.forEach((m) => { m.rotation.z = Math.sin(t * (this.b.king ? 1.5 : 0.7) + m.userData.i * 1.7) * 0.32; m.rotation.x = 0.12 + Math.sin(t * 0.5 + m.userData.i) * 0.15; });
     this.shake = Math.max(0, this.shake - dt * 1.4); const q = this.shake * 0.35;
