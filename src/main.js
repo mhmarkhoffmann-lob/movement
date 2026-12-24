@@ -12,9 +12,10 @@ import BowlingGame from './games/bowling.js';
 import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
 import GlideGame from './games/glide.js';
+import BeatGame from './games/beat.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
@@ -173,7 +174,7 @@ class App {
   showMenu() {
     this.end(); this.round = undefined; if (this.tracker.count !== 2) this.tracker.setCount(2);
     this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = null;
-    this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, pick: () => this.choose(g) })));
+    this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, note: g.note, pick: () => this.choose(g) })));
   }
   // Plakate im Menü: Spiele, oder die Welten eines Spiels
   posters(list) {
@@ -188,12 +189,12 @@ class App {
   // Erst die Welt (falls es mehrere gibt), dann allein oder zu zweit, dann geht es los.
   async choose(K, variant, n, by, start) {
     if (K.variants && !variant) {
-      this.sound.play('select'); this.ask = 'Welche Welt?'; $('#back').hidden = false;
+      this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false;
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
     }
     if (!n) {
-      const cast = (K.variants && WORLDS[variant].cast) || ['fox', 'dragon'];
+      const cast = (K.variants && WORLDS[variant]?.cast) || ['fox', 'dragon'];
       this.sound.play('select'); this.ask = 'Allein oder zu zweit?'; this.sound.say(this.ask); $('#back').hidden = false;
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
@@ -236,7 +237,7 @@ class App {
     this.next = []; r.rows.forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
     const ns = r.rows.map((x) => x.level.n), fresh = Math.max(...ns) === 1;
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
-    const cast = (this.kind.variants && WORLDS[this.variant].cast) || ['fox', 'dragon']; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
+    const cast = (this.kind.variants && WORLDS[this.variant]?.cast) || ['fox', 'dragon']; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
     this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say(list[0].date === date ? `${r.title} Neuer Rekord!` : r.title);
   }
 

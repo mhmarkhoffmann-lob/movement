@@ -1,6 +1,6 @@
 // Level: Wer genug Punkte sammelt, steigt auf. Jedes Level braucht mehr Punkte als das davor, nach oben ist es offen.
 // first: Punkte bis Level 2, more: so viel mehr kostet jeder weitere Aufstieg.
-const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling: [20, 12], glide: [500, 250] };
+const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling: [20, 12], glide: [500, 250], beat: [400, 350] };
 
 // So viele Punkte braucht man insgesamt für Level n
 export function pointsFor(id, n) { const [first, more] = STEPS[id], k = n - 1; return k * first + more * k * (k - 1) / 2; }

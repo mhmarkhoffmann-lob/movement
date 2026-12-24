@@ -167,3 +167,11 @@ body.two:not(.split) .half[data-i='0'] .edge { -webkit-mask: linear-gradient(90d
 [data-game=glide].two .cue { top: 25.5%; } [data-game=glide].two .pop { top: 77%; } [data-game=glide].two .half .pop.peng, [data-game=glide].two .half .pop.peng.up { top: 61%; } [data-game=glide].two .up ~ .pop { top: 77.5%; }
 .splat { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: smear 3.2s forwards; } .splat svg { position: absolute; width: calc(var(--u) * 17); margin: calc(var(--u) * -10) 0 0 calc(var(--u) * -8.5); animation: blot .25s backwards; transform: rotate(var(--r)) scale(var(--z)); }
 @keyframes smear { 0%, 55% { transform: none; opacity: 1; } 100% { transform: translateY(26%); opacity: 0; } } @keyframes blot { 0% { transform: scale(0); } 70% { transform: rotate(var(--r)) scale(calc(var(--z) * 1.25)); } }
+
+/* Beat-Party: Karte mit der nächsten Pose, der Rand läuft beim Halten ab */
+#pose { position: fixed; z-index: 2; left: 50%; top: calc(var(--u) * 9.6); transform: translateX(-50%); display: grid; justify-items: center; gap: calc(var(--u) * .5); font-family: Bagel, sans-serif; font-size: calc(var(--u) * 3.6); line-height: 1; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); }
+#pose.one { left: 21%; top: calc(var(--u) * 13); } #pose[hidden] { display: none; } #pose.in { animation: posein .35s cubic-bezier(.3, 1.6, .5, 1); } @keyframes posein { from { transform: translateX(-50%) scale(.3); } }
+#pose i { display: grid; place-items: center; width: calc(var(--u) * 10.5); height: calc(var(--u) * 10.5); border-radius: 50%; background: #fff; border: calc(var(--u) * .6) solid var(--sun); -webkit-text-stroke: 0; } #pose svg { width: 82%; }
+#pose.live i { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, conic-gradient(#35d46a calc(var(--k) * 360deg), var(--ink) 0) border-box; }
+[data-game=beat] .pop { top: 68%; font-size: calc(var(--u) * 3.6); animation-duration: .8s; } [data-game=beat] .half .pop.peng.up { top: 52%; font-size: calc(var(--u) * 5.4); } [data-game=beat].two .half .pop.peng.up { font-size: calc(var(--u) * 4.2); } [data-game=beat] .up ~ .pop { top: 70%; }
+[data-game=beat] #banner { inset: 34vh 0 20vh; }
