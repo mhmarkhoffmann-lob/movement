@@ -55,6 +55,7 @@ export const G = {
   torus: new THREE.TorusGeometry(1, 0.28, 10, 24),
   hex: new THREE.CylinderGeometry(1, 1.12, 1, 6), tip: new THREE.ConeGeometry(1, 1, 6),
   box: new RoundedBoxGeometry(1, 1, 1, 3, 0.12),
+  lowBox: new RoundedBoxGeometry(1, 1, 1, 1, 0.08), // für viele Kästen weit hinten
   cap: (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12),
   star: (() => {
     const s = new THREE.Shape();

@@ -1,10 +1,10 @@
 // Möwenjagd: ein ausgestreckter Arm zielt, die freie Hand schwingt hoch (oder boxt) und wirft den Wasserballon.
 import { HEROES } from '../characters.js';
 import { clamp, damp, mix } from '../kit.js';
-import { Level, shared } from '../levels.js';
-import { H, KINDS, W, ROUND_MS, multiplier, newRound, throwAt, tick } from './gulls-rules.js';
-import { drawBalloon, drawBeach, drawCrosshair, drawFeathers, drawFlash, drawForeground, drawFries, drawImpact, drawPoints, drawSpray, drawTarget } from './gulls-art.js';
-
+import { Goal, missingText, outcome, stageOf, unlockable } from '../stages.js';
+import { H, KINDS, W, ROUND_MS, STAGES, STOLEN, gust, multiplier, newRound, strike, throwAt, tick } from './gulls-rules.js';
+import { drawBalloon, drawCrosshair, drawFeathers, drawFlash, drawFries, drawImpact, drawPoints, drawSpray } from './gulls-art.js';
+import { SHORES, drawFront, drawMood, drawPrey, drawShore, loadShore } from './gulls-shores.js';
 import { BIG, drawBig, drawEvening, drawGlow, drawLights, moveBig, newBig } from './gulls-show.js';
 
 const BIG_AT = 17, BIG_BONUS = 200, DOUBLE = 8; // Sekunden vor Schluss, Punkte für den Sieg, Sekunden mit doppelten Punkten
@@ -53,11 +53,12 @@ export function aimPoint(side, rel) {
 export default class GullGame {
   static id = 'gulls'; static title = 'Möwenjagd'; static song = 'gulls'; static shared = true;
   static how = [['aim2', 'Ein Arm nach vorne zielt'], ['fling', 'Freie Hand schnell hoch: Wurf!'], ['ball', 'Nicht den Ball treffen']];
-  constructor(app) {
-    this.app = app; this.over = false; this.t = 0; this.fx = []; this.past = [];
-    this.s = newRound(Math.random); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
-    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Level(app, i, 'gulls') }));
-    this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; p.score = p.level.base; }); this.s.level = shared(this.pl.map((p) => p.level));
+  constructor(app, id) {
+    this.n = stageOf(id); this.set = STAGES[this.n - 1]; this.song = `gulls${this.n}`; app.sound.heat = (this.n - 1) / 12; loadShore(this.n);
+    this.app = app; this.over = false; this.t = 0; this.bigs = []; this.fx = []; this.past = [];
+    this.s = newRound(Math.random, this.n); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
+    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Goal(app, i, 'gulls', this.n, this.set.goal) }));
+    this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; });
     this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Uhr läuft normal
   }
 
@@ -67,10 +68,11 @@ export default class GullGame {
       const left = this.s.timeLeft - (this.warm > 0 ? 0 : dt * 1000); this.s = tick(this.s, dt * 1000 * this.pace, Math.random); this.s.timeLeft = Math.max(0, left); this.s.over = left <= 0;
       if (this.warm > 0) { this.warm -= dt; if (this.warm <= 0 || this.pl.every((p) => p.throws || !p.m.present)) this.begin(); }
     }
-    if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) if (p.level.update(p.score)) this.s = { ...this.s, level: shared(this.pl.map((q) => q.level)) };
+    if (playing && this.warm <= 0 && !this.s.over) for (const p of this.pl) p.level.update(p.score);
+    if (this.s.stolen > (this.stolen || 0)) this.steal();
     // Endgegner: Seine Kraft richtet sich danach, wie oft die Kinder bisher getroffen haben. So ist er für jedes Alter zu schaffen.
-    if (playing && !this.big && this.warm <= 0 && this.s.timeLeft < BIG_AT * 1000) { this.big = newBig(clamp(Math.round(this.pl.reduce((a, p) => a + p.hits, 0) * 0.24), 3, 16)); ui.banner(`${BIG.name}!`); ui.boss(BIG.name, 1); S.say(`Achtung, ${BIG.name} kommt!`); S.play('rumble'); S.play('level'); S.heat = 1; }
-    if (this.big) moveBig(this.big, dt * (this.app.easy ? 0.8 : 1.1)); this.shake = Math.max(0, (this.shake || 0) - dt * 2.5);
+    if (playing && !this.bigs.length && this.warm <= 0 && this.s.timeLeft < BIG_AT * 1000) { const hp = clamp(Math.round(this.pl.reduce((a, p) => a + p.hits, 0) * this.set.big), 3, 18); this.bigs = this.set.two ? [newBig(Math.ceil(hp / 2)), { ...newBig(Math.ceil(hp / 2)), x: W + 260, vx: -230, t: 2, twin: true }] : [newBig(hp)]; this.bigMax = this.bigs.reduce((a, b) => a + b.hp, 0); ui.banner(this.set.two ? 'Zwei Kapitäne!' : `${BIG.name}!`); ui.boss(BIG.name, 1); S.say(`Achtung, ${BIG.name} kommt!`); S.play('rumble'); S.play('level'); S.heat = 1; }
+    for (const b of this.bigs) moveBig(b, dt * (this.app.easy ? 0.8 : 1.1) * (1 + (this.n - 1) * 0.05)); this.shake = Math.max(0, (this.shake || 0) - dt * 2.5);
     this.past.push({ t, targets: this.s.targets }); while (this.past.length > 2 && this.past[0].t < t - 0.8) this.past.shift();
     for (const p of this.pl) {
       const l = p.m.hand.l.rel, r = p.m.hand.r.rel, mouse = this.app.tracker.keyboard && this.app.mouse && p.i === 0;
@@ -106,10 +108,15 @@ export default class GullGame {
 
   begin() {
     if (!this.pl.some((p) => p.throws) && this.warm > 0) return;
-    this.warm = 0; for (const p of this.pl) { for (const k of OWN) p[k] = 0; p.exact = 0; p.score = p.level.base; }
+    this.warm = 0; for (const p of this.pl) { for (const k of OWN) p[k] = 0; p.exact = 0; p.score = 0; } this.stolen = this.s.stolen;
     this.app.ui.banner('Los!'); this.app.sound.play('go');
   }
 
+  // Ein Dieb ist durchgekommen: Alle verlieren gleich viel
+  steal() {
+    this.stolen = this.s.stolen; if (this.warm > 0) return; this.app.sound.play('squeak', 0); this.shake = Math.max(this.shake || 0, 0.4);
+    for (const p of this.pl) { const minus = Math.min(STOLEN, p.score); p.score -= minus; p.streak = 0; this.app.ui.pop(p.i, `Pommes geklaut! ${minus ? `-${minus}` : ''}`, '#ff8a7a'); }
+  }
   nearest(list, x, y, max) {
     let best = null, d = max;
     for (const o of list) { if (o.dazed >= 0 || o.kind === 'ball') continue; const q = Math.hypot(o.x - x, o.y - y) - KINDS[o.kind].r * o.size * 0.5; if (q < d) { d = q; best = o; } }
@@ -119,8 +126,8 @@ export default class GullGame {
   shoot(p, e, t, lag) {
     // Gezählt wird, was das Kind beim Schlag gesehen hat: Bild kommt verspätet an, der Schlag wird etwas verspätet erkannt.
     const same = e.hand === p.side, seen = at(p.trail, t - (same ? 0.25 : 0.12) - lag * 0.8), aim = { ...seen }, then = new Map(at(this.past, t - lag * 0.8 - (same ? 0.25 : 0.12)).targets.map((x) => [x.id, x]));
-    const G = this.big; // Zuerst der Endgegner, wenn das Fadenkreuz auf ihm liegt
-    if (G && G.down < 0 && Math.hypot(aim.x - G.x, (aim.y - G.y) * 1.25) < BIG.r + (this.app.easy ? 50 : 0)) return this.hitBig(p, aim, t);
+    const G = this.bigs.find((b) => b.down < 0 && Math.hypot(aim.x - b.x, (aim.y - b.y) * 1.25) < BIG.r + (this.app.easy ? 50 : 0)); // Zuerst der Endgegner, wenn das Fadenkreuz auf ihm liegt
+    if (G) return this.hitBig(p, aim, t, G);
     const view = { ...this.s, cans: 6, reloadLeft: 0, targets: this.s.targets.map((x) => { const o = then.get(x.id); return o && x.dazed < 0 ? { ...x, x: o.x, y: o.y } : x; }) };
     for (const k of OWN) view[k] = p[k];
     // Der Ballon fliegt auf das nächste Ziel in der Nähe. Volltreffer gibt es nur für wirklich genaues Zielen.
@@ -130,7 +137,7 @@ export default class GullGame {
     if (!['hit', 'miss', 'penalty'].includes(result.outcome)) return;
     for (const k of OWN) p[k] = state[k];
     const hit = new Set(result.struck.map((x) => x.id));
-    this.s = { ...this.s, timeLeft: state.timeLeft, targets: this.s.targets.map((x) => (hit.has(x.id) ? { ...x, dazed: 0 } : x)) };
+    this.s = { ...this.s, timeLeft: state.timeLeft, targets: this.s.targets.map((x) => (hit.has(x.id) ? strike(x) : x)) };
     let pts = result.points, exact = false;
     if (result.outcome === 'hit') {
       const o = result.struck[0]; exact = Math.hypot(o.x - seen.x, o.y - seen.y) < Math.max(26, KINDS[o.kind].r * o.size * 0.45);
@@ -138,6 +145,8 @@ export default class GullGame {
     }
     if (pts > 0 && p.twice > 0) { p.score += pts; pts *= 2; }
     if (result.struck.some((o) => o.kind === 'gold')) { p.twice = DOUBLE; this.app.ui.pop(p.i, 'Goldmöwe! Punkte ×2', '#ffd21f'); this.app.ui.edge(p.i, '#ffd21f'); this.app.sound.play('sparkle'); this.app.sound.play('cheer'); }
+    const bang = result.struck.find((o) => o.kind === 'bomb'); if (bang) { this.app.ui.pop(p.i, result.struck.length > 2 ? `Knall! ${result.struck.length - 1} auf einmal` : 'Knall!', '#c9a0ff'); this.app.sound.play('boom'); this.shake = 1.2; this.fx.push({ kind: 'glow', x: bang.x, y: bang.y, t0: t + FLIGHT, c: '#c9a0ff', r: 430 }); }
+    if (result.struck.some((o) => o.helm)) this.app.ui.pop(p.i, 'Helm ab!', '#ffffff');
     if (result.outcome === 'hit') this.shake = Math.max(this.shake, exact ? 0.5 : 0.25);
     p.wait = 0.38; p.kick = 1; p.last = t;
     this.effects(result, p, aim, pts, exact, t); const S = this.app.sound, kinds = result.struck.map((x) => x.kind);
@@ -145,10 +154,10 @@ export default class GullGame {
     if (exact) S.play('coin', 4);
   }
 
-  hitBig(p, aim, t) {
-    const G = this.big, S = this.app.sound, ui = this.app.ui, pts = 30 * (p.twice > 0 ? 2 : 1); p.score += pts; p.hits++; p.throws++; p.streak++; p.bestStreak = Math.max(p.bestStreak, p.streak); p.wait = 0.38; p.kick = 1; p.last = t; G.hp--; G.hurt = 0.3; ui.boss(BIG.name, G.hp / G.max); this.shake = 0.6;
+  hitBig(p, aim, t, G) {
+    const S = this.app.sound, ui = this.app.ui, pts = 30 * (p.twice > 0 ? 2 : 1); p.score += pts; p.hits++; p.throws++; p.streak++; p.bestStreak = Math.max(p.bestStreak, p.streak); p.wait = 0.38; p.kick = 1; p.last = t; G.hp--; G.hurt = 0.3; ui.boss(BIG.name, this.bigs.reduce((a, b) => a + Math.max(0, b.hp), 0) / this.bigMax); this.shake = 0.6;
     this.effects({ struck: [{ kind: 'near', x: aim.x, y: aim.y }], outcome: 'hit' }, p, aim, pts, false, t); S.play('swing'); S.play('punch', 0.9); S.play('gull');
-    if (G.hp > 0) return; G.down = 0; this.shake = 1.2; S.play('ko'); S.play('cheer'); S.say(`${BIG.name} ist besiegt!`); this.app.ui.banner('Besiegt!');
+    if (G.hp > 0) return; G.down = 0; this.shake = 1.2; if (this.bigs.some((b) => b.down < 0)) { S.play('ko'); ui.pop(p.i, 'Einer weg!', '#ffd21f'); return; } S.play('ko'); S.play('cheer'); S.say(`${BIG.name} ist besiegt!`); this.app.ui.banner('Besiegt!');
     for (const q of this.pl) { q.score += BIG_BONUS; this.app.ui.pop(q.i, `Bonus +${BIG_BONUS}`, '#ffd21f'); this.app.ui.edge(q.i, '#ffd21f'); }
     for (let k = 0; k < 9; k++) this.fx.push({ kind: k % 3 ? 'feathers' : 'fries', x: G.x + (Math.random() - 0.5) * 420, y: G.y + (Math.random() - 0.5) * 260, t0: t + FLIGHT + k * 0.07 }); this.fx.push({ kind: 'glow', x: G.x, y: G.y, t0: t + FLIGHT, c: '#ffd21f', r: 420 });
   }
@@ -158,7 +167,7 @@ export default class GullGame {
     add({ kind: 'flash', t0: now, c }); add({ kind: 'balloon', t0: now, from, c }); add({ kind: 'splash', y: a.y });
     if (r.struck.length) { add({ kind: 'impact' }); add({ kind: 'glow', c: r.struck.some((o) => o.kind === 'gold') ? '#ffd21f' : c, r: exact ? 230 : 150 }); }
     for (const o of r.struck) {
-      if (o.kind === 'ball') continue;
+      if (o.kind === 'ball' || o.kind === 'bomb') continue;
       const q = { x: o.x, y: o.y };
       if (o.kind === 'crab') add({ kind: 'sand', ...q, y: o.y + 20 });
       else if (o.kind === 'seal' || o.kind === 'surfer') add({ kind: 'splash', ...q, y: o.y + KINDS[o.kind].r * 0.7 });
@@ -170,13 +179,14 @@ export default class GullGame {
   }
 
   paint(g) {
-    const t = this.t, ms = t * 1000, k = clamp(1.1 - this.s.timeLeft / (ROUND_MS * 0.85), 0, 1), q = this.shake || 0;
+    const t = this.t, k = clamp(1.1 - this.s.timeLeft / (ROUND_MS * 0.85), 0, 1), q = this.shake || 0;
     g.save(); if (q > 0.01) { g.translate(W / 2 + Math.sin(t * 71) * q * 13, H / 2 + Math.sin(t * 57) * q * 11); g.scale(1 + q * 0.03, 1 + q * 0.03); g.translate(-W / 2, -H / 2); }
-    drawBeach(g, ms); drawEvening(g, k, t);
-    for (const k of BACK) for (const o of this.s.targets) if (o.kind === k) drawTarget(g, o);
-    drawForeground(g); if (k > 0.02) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = k * 0.42; g.fillStyle = '#6a68b0'; g.fillRect(0, 470, W, H - 470); g.restore(); } drawLights(g, k, t);
-    if (this.big) drawBig(g, this.big);
-    for (const o of this.s.targets) if (!BACK.includes(o.kind)) drawTarget(g, o);
+    const shore = SHORES[this.n - 1], eve = shore.beach ? k * shore.evening : 0; drawShore(g, this.n, t); if (shore.beach) drawEvening(g, eve, t);
+    for (const k of BACK) for (const o of this.s.targets) if (o.kind === k) drawPrey(g, o, t);
+    drawFront(g, this.n); if (eve > 0.02) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = eve * 0.42; g.fillStyle = '#6a68b0'; g.fillRect(0, 470, W, H - 470); g.restore(); } drawLights(g, eve, t);
+    for (const b of this.bigs) drawBig(g, b);
+    for (const o of this.s.targets) if (!BACK.includes(o.kind)) drawPrey(g, o, t);
+    drawMood(g, this.n, t, [...this.pl.filter((p) => p.seen).map((p) => [p.x, p.y, 300]), ...this.bigs.map((b) => [b.x, b.y, 330]), ...this.s.targets.filter((o) => o.kind === 'bomb' || o.kind === 'gold').map((o) => [o.x, o.y, 120]), ...(this.pl.some((p) => p.seen) ? [] : [[W / 2, H / 2, 420]])], gust(this.s.elapsed));
     for (const e of this.fx) {
       const a = t - e.t0; if (a < 0) continue;
       if (e.kind === 'balloon') { if (a > FLIGHT) continue; const p = a / FLIGHT, y0 = H + 30; drawBalloon(g, e.from + (e.x - e.from) * p, y0 + (e.y - y0) * p - Math.sin(p * Math.PI) * 80, 2.4 - p * 1.4, p * 5, e.c); }
@@ -193,10 +203,11 @@ export default class GullGame {
   }
 
   result() {
-    const [a, b] = this.pl, w = b ? (a.score === b.score ? -1 : a.score > b.score ? 0 : 1) : 0;
-    return { title: !b ? 'Zeit um!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, level: p.level, extra: `${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.round((p.hits / p.throws) * 100) : 0} % Quote` })) };
+    const [a, b] = this.pl, w = b ? (a.score === b.score ? -1 : a.score > b.score ? 0 : 1) : 0, r = outcome(this.app, 'gulls', this.n, STAGES.length, Math.max(...this.pl.map((p) => p.level.stars)));
+    return { title: !b ? r.title : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: b ? null : r.say, next: r.next, winner: w, rows: this.pl.map((p) => ({ i: p.i, value: p.score, level: p.level, stars: p.level.stars, extra: `${missingText(p.level, p.score)}${p.hits} Treffer, ${p.exact} Volltreffer, ${p.throws ? Math.min(100, Math.round((p.hits / p.throws) * 100)) : 0} % Quote` })) };
   }
   dispose() {}
 }
 const t0 = (g) => (g.began ??= g.t);
 export { ROUND_MS };
+unlockable(GullGame, STAGES, { ask: 'Welcher Strand?' });

@@ -21,6 +21,13 @@ const SONGS = {
   const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`glide${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums };
 });
 
+// Ebenso die zehn Level der übrigen Spiele, das Schlagzeug kommt aus der Vorlage
+const pieces = (id, list) => list.forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`${id}${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead) }; });
+pieces('run', [['run', 0, 148], ['ice', 0, 148], ['jungle', 0, 148], ['lab', 0, 148], ['gulls', -3, 150], ['volcano', 0, 156], ['space', 0, 148], ['jungle', -3, 158], ['space', 3, 162], ['run', 3, 170]]);
+pieces('bowling', [['bowling', 0, 112], ['bowling', 3, 116], ['gulls', 5, 118], ['space', -2, 122], ['jungle', 0, 124], ['gulls', 0, 126], ['space', 0, 130], ['lab', 0, 134], ['volcano', 0, 138], ['run', 0, 146]]);
+pieces('boxing', [['boxing', 0, 132], ['boxing', 3, 134], ['space', -5, 136], ['jungle', 0, 140], ['lab', 0, 142], ['ice', 0, 146], ['space', 0, 148], ['boxing', 5, 150], ['volcano', 0, 154], ['boxing', 0, 160]]);
+pieces('gulls', [['gulls', 0, 120], ['gulls', -2, 122], ['gulls', 3, 126], ['ice', 0, 128], ['jungle', 0, 130], ['volcano', 0, 134], ['space', -3, 134], ['lab', 2, 138], ['ice', -4, 144], ['gulls', 5, 150]]);
+
 // Musik der zehn Einsätze von Wolkenjäger
 [['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158], ['ice', 2, 160], ['jungle', -3, 162], ['lab', 2, 164], ['volcano', -4, 168], ['glide', 5, 176]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`sky${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums }; });
 

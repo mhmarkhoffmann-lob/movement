@@ -1,0 +1,38 @@
+// Prüft die zehn Level von Lauf, Bowling, Boxen und Möwenjagd: node --test tests/stages-games.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import * as run from '../src/games/run-rules.js';
+import * as bowling from '../src/games/bowling-rules.js';
+import * as boxing from '../src/games/boxing-stages.js';
+import * as gulls from '../src/games/gulls-rules.js';
+
+const GAMES = { run, bowling, boxing, gulls }, rand = (a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+test('Jedes Spiel hat zehn Level, jedes mit höherem Ziel, eigener Neuheit, Bild und Musik', () => {
+  const audio = readFileSync(new URL('../src/audio.js', import.meta.url), 'utf8');
+  for (const [id, { STAGES }] of Object.entries(GAMES)) {
+    assert.equal(STAGES.length, 10, id); assert.equal(new Set(STAGES.map((s) => s.name)).size, 10); assert.ok(audio.includes(`pieces('${id}'`));
+    STAGES.forEach((s, k) => { assert.ok(existsSync(new URL(`../assets/${id}-${k + 1}.jpg`, import.meta.url)), `${id}-${k + 1}`); if (k) assert.ok(s.goal > STAGES[k - 1].goal && s.new[1], `${id} ${k + 1}`); });
+  }
+});
+test('Lauf: Hindernisse rücken von Level zu Level dichter zusammen, bleiben aber zu schaffen', () => {
+  for (const easy of [true, false]) { let last = 99; for (let n = 1; n <= 10; n++) { let sum = 0, count = 0; for (let seed = 1; seed <= 60; seed++) {
+    const l = run.course(seed, easy, n).filter((o) => ['log', 'arch', 'side'].includes(o.type));
+    l.forEach((o, i) => { const gap = i ? o.z - l[i - 1].z : 99; assert.ok(gap >= (easy ? 14.9 : 12.9), `Level ${n}: ${gap}`); if (gap < 45) { sum += gap; count++; } if (o.type === 'side') assert.ok(o.free.length && o.blocked.length); }); // größere Lücken gehören dem Verfolger
+  } assert.ok(sum / count < last, `Level ${n}: ${sum / count} statt unter ${last}`); last = sum / count; } }
+});
+test('Bowling: Mauern haben eine Lücke auf der Sternenlinie, Strudel liegen daneben', () => {
+  for (let n = 1; n <= 10; n++) for (let k = 1; k < 40; k++) {
+    const { stars, blocks, holes } = bowling.layout(n, rand(k * 97)), S = bowling.STAGES[n - 1]; assert.equal(stars.length, bowling.STARS); assert.equal(holes.length, S.holes || 0); assert.ok(blocks.length <= bowling.BLOCKS);
+    for (const [x, d] of holes) assert.ok(stars.every(([a, b]) => Math.hypot(a - x, b - d) > 0.9)); for (const [x] of stars) assert.ok(Math.abs(x) <= bowling.EDGE + 0.05);
+  }
+});
+test('Möwen: Helm hält einen Treffer aus, Knallkugeln treffen alles ringsum, Diebe klauen nur ungetroffen', () => {
+  const at = (kind, x, y, e) => ({ id: x, kind, x, y, vx: 0, vy: 0, age: 600, baseY: y, amp: 0, turnAt: 0, dazed: -1, size: 1, ...e });
+  let s = { ...gulls.newRound(rand(5), 3), targets: [at('near', 500, 500, { helm: 1 })] }; s = gulls.throwAt(s, 500, 500).state; assert.equal(s.targets[0].dazed, -1); assert.equal(s.score, 10); s = gulls.throwAt(s, 500, 500).state; assert.equal(s.targets[0].dazed, 0);
+  s = gulls.throwAt({ ...gulls.newRound(rand(5), 6), targets: [at('bomb', 800, 400), at('near', 600, 400), at('near', 1300, 400), at('ball', 780, 420)] }, 830, 380).state; assert.deepEqual(s.targets.filter((t) => t.id !== 780).map((t) => t.dazed), [0, 0, -1]);
+  let d = { ...gulls.newRound(rand(9), 4), spawnIn: 1e9, targets: [at('thief', 500, 100, { vy: 300 })] }; for (let i = 0; i < 120; i++) d = gulls.tick(d, 33, rand(3)); assert.equal(d.stolen, 1);
+});
+test('Boxen: jeder Kampf hat bekannte Gegner und einen eigenen Endgegner', () => {
+  assert.equal(new Set(boxing.STAGES.map((s) => s.boss)).size, 10); for (const s of boxing.STAGES) for (const m of [s.boss, ...s.crew]) assert.ok(boxing.MONSTERS[m], m);
+});

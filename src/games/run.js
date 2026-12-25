@@ -1,13 +1,12 @@
 // Abenteuerlauf: auf der Stelle laufen, hüpfen, ducken, zur Seite springen. Zu zweit als Rennen.
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero } from '../characters.js';
-import { Level } from '../levels.js';
-import { CHASERS, LAND, SETS, WORLDS } from './worlds.js';
+import { Goal, missingText, outcome, stageOf, unlockable } from '../stages.js';
+import { CHASERS, LAND, SETS } from './worlds.js';
+import { BIOME, LENGTH, STAGES, chaseZone, course } from './run-rules.js';
 
-const LENGTH = 720, BIOME = 240, LANE = 2.1, CHUNK = 60, AHEAD = 130;
-const LONGER = 180, FAR = AHEAD + 12; // So viel länger wird die Strecke je Level, umgebaut wird nur außer Sicht
-const PENG = 30; // Punktabzug beim Zusammenstoß
-const CHASE = [[196, 262], [426, 492], [628, 694]]; // Streckenteile, in denen der Verfolger kommt
+const LANE = 2.1, CHUNK = 60, AHEAD = 130;
+const PENG = 30, OUT = 100; // Punktabzug beim Zusammenstoß und wenn alle Herzen weg sind
 
 const SKY_DOWN = { volcano: 44, lab: 26, space: 28, jungle: 8 }; // So weit rutscht das Himmelsbild nach unten, damit sein Horizont zur Strecke passt
 
@@ -82,7 +81,7 @@ const shell = new THREE.SphereGeometry(1, 24, 16); shell.userData.keep = true;
 const FLY = { stars: ['balloon', ['#ff5d7a', '#ffd23d', '#36c5f0']], ice: ['bird', ['#ffffff', '#bfe6ff', '#ffffff']], volcano: ['comet', ['#ff8a2a', '#ffd23d', '#ff5a2a']], lab: ['balloon', ['#b58bff', '#ff8ac8', '#5af0b0']], space: ['comet', ['#7df0ff', '#ff9ae0', '#fff3b0']], jungle: ['bird', ['#ff4d5e', '#36c5f0', '#ffd23d']] };
 class Flyers {
   constructor(scene, world, seed) {
-    const [kind, cols] = FLY[Object.keys(WORLDS).find((k) => WORLDS[k] === world)]; this.kind = kind; const r = rng(seed + 77);
+    const [kind, cols] = FLY[world.fly]; this.kind = kind; const r = rng(seed + 77);
     this.l = Array.from({ length: kind === 'comet' ? 3 : 6 }, (_, i) => {
       const c = cols[i % 3], g = new THREE.Group(), u = (g.userData = { x: (i % 2 ? 1 : -1) * (9 + r() * 22), y: 9 + r() * 9, z: 30 + r() * 80, p: r() * 6, v: 0.7 + r() * 0.6, c });
       if (kind === 'balloon') g.add(mesh([...Array.from({ length: 8 }, (_, k) => part(new THREE.SphereGeometry(1.7, 5, 12, k * Math.PI / 4, Math.PI / 4), k % 2 ? c : '#fff6e0', [0, 0, 0], [0, 0, 0], [1, 1.15, 1])), part(G.cone, c, [0, -1.9, 0], [Math.PI, 0, 0], [0.7, 0.8, 0.7]), part(G.box, '#9a5a30', [0, -2.9, 0], [0, 0, 0], [0.8, 0.55, 0.8])], shiny, false));
@@ -122,44 +121,6 @@ function kitOf(set) {
 }
 function groundOf(name) { const g = (landGeo[name] ||= parts().ground(name)); g.userData.keep = true; return g; }
 
-// Der n-te Streckenteil, in dem der Verfolger kommt. Die Strecke wiederholt ihre drei Landschaften.
-export function chaseZone(n) { return CHASE[n % 3].map((z) => z + LENGTH * Math.floor(n / 3)); }
-const chaseAt = (a, b) => { for (let n = 0; ; n++) { const q = chaseZone(n); if (q[0] > b) return null; if (q[1] > a) return q; } };
-
-// Baut die Strecke von from bis to. Höhere Level: Hindernisse stehen dichter, ab Level 3 kommen auch zwei kurz nacheinander.
-// Der Abstand bleibt immer groß genug zum Reagieren. Mit gleichem seed und Level entsteht dieselbe Strecke.
-export function course(seed, easy, avalanche = false, { from = 0, to = LENGTH, level = 1 } = {}) {
-  const r = rng(seed + level * 7919 + Math.round(from)), list = [], gap = Math.max(easy ? 20 : 17, (easy ? 30 : 23) * 0.92 ** (level - 1)), close = Math.max(easy ? 15 : 13, gap * 0.6);
-  const coins = (z, lane, n, arc) => { for (let i = 0; i < n; i++) list.push({ type: 'coin', z: z + i * 1.9, lane, y: arc ? 1 + Math.sin(((i + 0.5) / n) * Math.PI) * 1.7 : 1 }); };
-  if (!from) coins(16, 0, 6);
-  const intro = from ? [] : ['log', 'arch', 'side', 'log', 'side', 'arch'];
-  let z = from ? from + 6 : 48, i = 0, lastType = '', pair = false;
-  while (z < to - 30) {
-    let type = intro[i] || ['log', 'arch', 'side', 'side', 'log'][Math.floor(r() * 5)];
-    if (type === lastType && type !== 'side') type = 'side';
-    lastType = type;
-    if (Math.abs(((z + BIOME / 2) % BIOME) - BIOME / 2) < 9) z += 12; // Platz für das Tor
-    const run = avalanche && chaseAt(z - 14, z + 12);
-    if (run) { z = run[1] + 16; pair = false; continue; }
-    const second = pair; pair = !second && level >= 3 && r() < Math.min(0.5, 0.12 * (level - 1));
-    if (type === 'side') {
-      const mid = r() < Math.max(0.1, 0.4 - level * 0.05);
-      const free = mid ? [-1, 1] : [r() < 0.5 ? -1 : 1];
-      const blocked = [-1, 0, 1].filter((l) => !free.includes(l));
-      list.push({ type, z, blocked, free });
-      coins(z - 5, free[Math.floor(r() * free.length)], pair ? 4 : 6);
-    } else {
-      list.push({ type, z });
-      if (type === 'log') coins(z - 4.6, 0, 6, true); else if (!pair) coins(z + 5, 0, 4);
-    }
-    if (pair) { z += close; i++; continue; }
-    if (i % 6 === 5) list.push({ type: 'turbo', z: z + gap * 0.5, lane: 0, y: 1.1 });
-    else if (r() < 0.6) coins(z + gap * 0.42, Math.floor(r() * 3) - 1, gap < 24 ? 3 : 4);
-    z += gap * (0.9 + r() * 0.25); i++;
-  }
-  return list.filter((o) => o.z < to - 8 && !(avalanche && chaseAt(o.z - 6, o.z + 6))).sort((a, b) => a.z - b.z);
-}
-
 // Was den Kindern nachrollt: Lawine, Lava, Schaum, Asteroiden oder Rollsteine. In der Zeit schaut die Kamera nach hinten.
 class Chaser {
   constructor(scene, info) {
@@ -175,20 +136,20 @@ class Chaser {
 }
 
 class Track {
-  constructor(app, i, seed, world) {
-    this.seed = seed; this.end = LENGTH; this.level = new Level(app, i, 'run'); this.levelAt = 0; this.out = 0;
+  constructor(app, i, seed, n) {
+    const world = { air: { color: '#ffffff', size: 0.06, v: 1 }, ...STAGES[n - 1] }; this.seed = seed; this.end = world.length; this.level = new Goal(app, i, 'run', n, world.goal); this.out = 0;
     world.lands.forEach((n) => kitOf(LAND[n].set)); const g = parts();
     const lands = (this.lands = world.lands.map((n) => LAND[n])); this.world = world;
     this.app = app; this.i = i; this.motion = app.tracker.players[i];
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.lands[0].fog);
-    this.scene.fog = new THREE.Fog(this.lands[0].fog, 45, AHEAD);
+    this.scene.fog = new THREE.Fog(this.lands[0].fog, world.dark ? 12 : 45, world.dark || AHEAD);
     this.light = sun(this.scene);
     this.skies = lands.map((l, i) => { const m = backdrop(this.scene, `assets/sky-${l.back}.jpg`, { radius: 200, height: 186, y: 65 - (SKY_DOWN[l.back] || 0), arc: Math.PI * 1.25 }); m.material.transparent = true; m.material.opacity = i ? 0 : 1; if (l.tint) m.material.color.set(l.tint); m.userData.y = m.position.y; return m; });
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 420);
     this.hero = new Hero(i, world.cast[i]); this.hero.root.rotation.y = Math.PI; this.scene.add(this.hero.root);
     this.fx = new Confetti(this.scene);
-    this.items = []; this.add(course(seed, app.easy, !!world.chase, { level: this.level.n }));
+    this.items = []; this.add(course(seed, app.easy, n));
     this.chunks = [];
     // Boden, Deko und Tore wiederholen sich alle 720 Meter, darum kann die Strecke beliebig lang werden
     for (let k = -1; k * CHUNK < LENGTH; k++) { const b = clamp(Math.floor((k * CHUNK) / BIOME), 0, 2); const m = new THREE.Mesh(groundOf(world.lands[b]), clay); m.receiveShadow = true; m.userData.z = k * CHUNK; m.userData.once = k < 0; this.scene.add(m); this.chunks.push(m); }
@@ -203,7 +164,7 @@ class Track {
       this.scene.add(m); this.props.push(m);
     }
     [1, 2, 3].forEach((b) => { const m = new THREE.Mesh(g.gate[lands[b % 3].set], clay); m.userData.z = b * BIOME; m.userData.gate = true; m.castShadow = true; this.scene.add(m); this.props.push(m); });
-    const f = (this.finish = new THREE.Mesh(g.finish, clay)); f.userData.z = LENGTH; f.userData.once = true; f.castShadow = true; this.scene.add(f); this.props.push(f);
+    const f = (this.finish = new THREE.Mesh(g.finish, clay)); f.userData.z = this.end; f.userData.once = true; f.castShadow = true; this.scene.add(f); this.props.push(f);
     this.snow = new THREE.InstancedMesh(part(G.lowBall, world.air.color, [0, 0, 0], [0, 0, 0], world.air.size), glow, 160); this.snow.frustumCulled = false; this.snow.visible = false; this.scene.add(this.snow);
     this.flakes = Array.from({ length: 160 }, () => [Math.random() * 30 - 15, Math.random() * 12, Math.random() * 34, 1 + Math.random() * 1.5]);
 
@@ -211,7 +172,7 @@ class Track {
     this.bub = new THREE.Mesh(shell, bubble('#5ff0c8', 1.1)); this.bub.visible = false; this.scene.add(this.bub);
     if (world.chase) this.chaser = new Chaser(this.scene, world.chase);
     this.dist = 0; this.speed = 0; this.x = 0; this.y = 0; this.air = -1; this.stun = 0; this.turbo = 0; this.coins = 0; this.hits = 0; this.steps = 0;
-    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = this.level.base; this.perfect = 0; this.top = 0;
+    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
   }
 
   add(list) {
@@ -228,27 +189,13 @@ class Track {
       o.m.visible = false; this.scene.add(o.m);
     }
   }
-  // Baut alles, was noch außer Sicht liegt, passend zum Level neu und verlängert die Strecke bis end
-  rebuild(end) {
-    const from = this.dist + FAR, last = this.items.filter((o) => o.z <= from && o.type !== 'coin').at(-1)?.z ?? 0, next = Math.max(from, last + 22);
-    this.items = this.items.filter((o) => { if (o.z <= from) return true; this.scene.remove(o.m); return false; });
-    this.end = end; this.finish.userData.z = end;
-    this.add(course(this.seed, this.app.easy, !!this.world.chase, { from: next, to: end, level: this.level.n }));
-  }
-
-  // Keine Herzen mehr: kurze Pause, dann beginnt das Level neu. Allein geht es zurück an den Anfang des Levels,
-  // zu zweit bleibt das Kind auf der Strecke, damit es den Anschluss nicht verliert.
+  // Keine Herzen mehr: kurze Pause und Punktabzug, dann geht es an derselben Stelle weiter. So kommt jedes Kind ins Ziel.
   fail(t) {
-    this.out = 3.4; this.moved = false; this.points = this.level.base; this.combo = 0; this.turbo = this.magnet = 0; this.shield = false; this.safe = t + this.out + 1.5;
-    if (this.chaser) { this.chaser.on = this.chaser.hit = false; this.chaser.leave = 0.6; }
+    this.out = 3.4; this.moved = false; this.points = Math.max(0, this.points - OUT); this.combo = 0; this.turbo = this.magnet = 0; this.shield = false; this.safe = t + this.out + 1.5;
+    if (this.chaser) { this.chaser.on = this.chaser.hit = false; this.chaser.leave = 0.6; this.chaser.next++; }
   }
-  back() {
-    this.moved = true;
-    this.lastGate = Math.floor((this.levelAt + 1) / BIOME); if (this.app.count === 2) { this.lastGate = Math.floor((this.dist + 1) / BIOME); for (const o of this.items) if (o.z < this.dist + 22 && o.z > this.dist - 9) o.done = o.gone = true; return; }
-    this.dist = this.levelAt; for (const o of this.items) this.scene.remove(o.m); this.items = [];
-    this.add(course(this.seed, this.app.easy, !!this.world.chase, { from: this.dist && this.dist + 24, to: this.end, level: this.level.n }));
-    if (this.chaser) { this.chaser.next = 0; while (chaseZone(this.chaser.next)[0] < this.dist) this.chaser.next++; this.chaser.g.visible = false; this.chaser.view = 0; }
-  }
+  // Die nächsten Meter sind frei
+  back() { this.moved = true; for (const o of this.items) if (o.z < this.dist + 22 && o.z > this.dist - 9) o.done = o.gone = true; }
 
   update(dt, t, playing, easy, lag, other) {
     const m = this.motion, a = this.app, S = a.sound, rest = this.out > 0;
@@ -258,7 +205,7 @@ class Track {
     }
     for (const e of m.take()) if (playing && !this.finished && e.type === 'jump' && this.air < 0) { this.air = 0; S.play('jump'); }
     if (playing && !this.finished) {
-      const floor = m.present ? (easy ? 3.2 : 1.2) + Math.min(3, (this.level.n - 1) * 0.5) : 0; // höhere Level laufen von selbst etwas schneller
+      const floor = m.present ? (easy ? 3.2 : 1.2) + (this.level.n - 1) / 3 : 0; // höhere Level laufen von selbst etwas schneller
       let want = m.present ? mix(floor, easy ? 14 : 16, m.effort) : 0;
       if (other && other.dist - this.dist > 25) want *= 1.13; // wer hinten liegt, bekommt Rückenwind
       if (this.turbo > 0) want = Math.max(want, 9) * 1.5;
@@ -271,8 +218,8 @@ class Track {
     if (t - (this.coinT || 0) > 1.2) a.ui.combo(this.i, 0);
     const gate = Math.floor((this.dist + 1) / BIOME); if (gate > this.lastGate) { this.lastGate = gate; if (this.dist < this.end - 20) { S.play('sparkle'); a.ui.pop(this.i, this.lands[gate % 3].name, '#ffffff'); this.fx.ring(0, 3, -this.dist - 4, '#ffd21f', 6, false, 0.9); for (const x of [-4.4, 4.4]) this.fx.burst(x, 5, -this.dist - 5, 34, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'], 8, 1.1); } }
 
-    if (this.air >= 0) { this.air += dt / 0.78; this.lastAir = t; if (this.air >= 1) { this.air = -1; this.fx.ring(this.x, 0.08, -this.dist, '#ffffff', 1.5, true, 0.4); this.fx.sparks.burst(this.x, 0.15, -this.dist, 8, ['#ffffff', this.lands[Math.floor(this.dist / BIOME) % 3].path[1]], 2.4, 1); } }
-    this.y = this.air >= 0 ? Math.sin(this.air * Math.PI) * 1.75 : 0;
+    if (this.air >= 0) { this.air += dt / (this.world.jump?.time || 0.78); this.lastAir = t; if (this.air >= 1) { this.air = -1; this.fx.ring(this.x, 0.08, -this.dist, '#ffffff', 1.5, true, 0.4); this.fx.sparks.burst(this.x, 0.15, -this.dist, 8, ['#ffffff', this.lands[Math.floor(this.dist / BIOME) % 3].path[1]], 2.4, 1); } }
+    this.y = this.air >= 0 ? Math.sin(this.air * Math.PI) * (this.world.jump?.high || 1.75) : 0;
     const duck = m.duck && playing && this.air < 0;
     if (duck) { if (t - this.lastDuck > 0.3) { S.play('slide'); this.duckAt = t; } this.lastDuck = t; }
     const lane = playing ? m.lane : 0;
@@ -286,7 +233,7 @@ class Track {
       if (o.done || d > 1) continue;
       if (o.type === 'coin' || o.type === 'turbo') {
         const pull = this.magnet > 0 && o.type === 'coin';
-        if (Math.abs(d) < 1 && (pull || (Math.abs(o.lane * LANE - this.x) < 1.35 && Math.abs(this.y + 0.9 - o.y) < 1.5))) {
+        if (Math.abs(d) < 1 && (pull || (Math.abs(o.lane * LANE - this.x) < 1.35 && Math.abs(this.y + 0.9 - o.y) < 1.6))) {
           o.done = o.gone = true;
 if (o.power) {
             const q = POWER[o.power]; if (o.power === 'turbo') this.turbo = 3; else if (o.power === 'magnet') this.magnet = q.sec; else this.shield = true;
@@ -331,7 +278,7 @@ if (o.power) {
     if (playing && !m.present) cue = 'lost'; if (rest) cue = '';
     a.ui.cue(this.i, t < this.safe - 0.7 && !rest && this.stun > 0 ? '' : cue); // kurz Platz für das PENG
 
-    if (!this.finished && this.dist >= this.end) { this.finished = t; this.bonus = Math.max(0, Math.round(150 + (this.end - LENGTH) / 8 - a.game.time)) * 10; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); S.play('cheer'); this.fx.burst(this.x, 4, -this.end - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); this.fx.ring(0, 3, -this.end - 3, '#ffd21f', 8, false, 1); }
+    if (!this.finished && this.dist >= this.end) { this.finished = t; this.bonus = Math.max(0, Math.round(this.end / 5 - a.game.time)) * 5; this.points += this.bonus + (other && !other.finished ? 300 : 0); S.play('win'); S.play('cheer'); this.fx.burst(this.x, 4, -this.end - 4, 120, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#fff'], 12, 2); this.fx.ring(0, 3, -this.end - 3, '#ffd21f', 8, false, 1); }
     if (this.finished && t - this.finished < 3.5 && t - (this.boomT || 0) > 0.35) { this.boomT = t; const c = ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'][Math.floor(Math.random() * 4)], x = (Math.random() - 0.5) * 16; S.play('boom'); this.fx.sparks.burst(x, 8 + Math.random() * 4, -this.dist - 14, 40, [c, '#ffffff'], 8, 3); }
     this.animate(dt, t, duck);
   }
@@ -342,7 +289,7 @@ if (o.power) {
     if (!v.on && zone && this.dist > zone[0] && zone[1] < this.end - 20 && playing && !this.finished) { v.on = true; v.gap = 15; v.g.visible = true; S.play('rumble'); S.play('growl'); S.say(I.say); this.app.ui.pop(this.i, I.name, '#ffffff'); v.boom = t; }
     if (v.on) {
       // Der Verfolger rollt gleichmäßig. Nur schnelle Beine halten Abstand.
-      v.gap = Math.min(20, v.gap + (this.speed - Math.min(easy ? 10 : 12, (easy ? 7.6 : 9.6) + (this.level.n - 1) * 0.4)) * dt); this.shake = Math.max(this.shake, 0.12);
+      v.gap = Math.min(20, v.gap + (this.speed - Math.min(easy ? 10 : 12, (easy ? 7.6 : 9.6) + (this.level.n - 1) * 0.25)) * dt); this.shake = Math.max(this.shake, 0.12);
       if (t - v.boom > 1.4) { v.boom = t; S.play('rumble'); }
       if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); if (this.level.lose()) { this.fail(t); return; } this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
       if (v.hit || this.dist > zone[1]) { if (!v.hit) { this.points += 200; S.play('win'); this.app.ui.pop(this.i, 'Entkommen! +200', '#7dffb0'); } v.on = v.hit = false; v.next++; v.leave = 0.9; }
@@ -350,6 +297,17 @@ if (o.power) {
     if (!v.on && v.g.visible) { v.leave -= dt; v.gap += 9 * dt; if (v.leave < 0) v.g.visible = false; }
     if (v.g.visible) { v.g.position.z = -this.dist + v.gap; for (const m of v.balls) { m.rotation.x -= dt * m.userData.v; m.position.y = m.userData.y + Math.sin(t * m.userData.v * 1.6 + m.userData.p) * m.userData.hop; } if (Math.random() < 0.7) this.fx.burst((Math.random() - 0.5) * 16, 0.6, -this.dist + v.gap - 1.5, 3, I.dust, 4, 1.8); }
     v.view = damp(v.view, v.on ? 1 : 0, 4.5, dt);
+  }
+
+  // Wände, die unterwegs sind: Sie wandern, rollen heran oder fallen vom Himmel. Bevor das Kind da ist, stehen sie fest auf ihrem Platz.
+  come(o, t) {
+    const d = o.z - this.dist, far = clamp((d - 13) / 26, 0, 1), k = far * far * (3 - 2 * far); o.m.position.z = -o.z;
+    o.m.children.forEach((b, i) => {
+      b.scale.y = 1 + Math.sin(t * 5 + i) * 0.05; b.position.x = o.blocked[i] * LANE; b.position.y = 0; b.rotation.x = b.rotation.z = 0;
+      if (o.way === 'slide') { const at = Math.sin(t * 2.2 + o.z + i) * 1.25 * LANE; b.position.x = mix(b.position.x, at, k); b.rotation.z = Math.cos(t * 2.2 + o.z + i) * -0.12 * k; }
+      else if (o.way === 'roll') { const m = Math.max(0, d - 11) * 0.42; b.position.z = -Math.min(13, m); b.position.y = Math.abs(Math.sin(m * 0.9)) * 0.8 * Math.min(1, m); b.rotation.x = Math.sin(m * 1.8) * 0.3; }
+      else if (o.way === 'fall') { const h = Math.max(0, d - 15 - i * 2) * 1.5; b.position.y = h; b.visible = h < 34; b.rotation.z = h * 0.12; if (h > 0) { o.air ??= []; o.air[i] = true; if (h < 30 && Math.random() < 0.4) this.fx.sparks.one(b.position.x, h + 2, -o.z, 0, 3, 0, '#ffb02e', 0.8, 0.6, 0); } else if (o.air?.[i]) { o.air[i] = false; this.fx.ring(b.position.x, 0.1, -o.z, '#ffd23d', 3, true, 0.5); this.fx.burst(b.position.x, 0.4, -o.z, 16, ['#c9a6ff', '#ffd23d', '#ffffff'], 5, 1.1); this.shake = Math.max(this.shake, 0.2); this.app.sound.play('boom'); } }
+    });
   }
 
   animate(dt, t, duck) {
@@ -367,7 +325,7 @@ if (o.power) {
     this.fly.update(dt, t, z, this.fx); if (back > 0.02) this.rush.update(dt, 0, this.cam.position, this.dist); else this.rush.update(dt, this.turbo > 0 ? 1 : clamp((this.speed - 10) / 7, 0, 0.7), this.cam.position, this.dist, this.turbo > 0);
 
     for (const o of this.items) if (o.m.visible) { if (o.type === 'coin' || o.type === 'turbo') { o.m.rotation.y = t * 3 + o.z * 0.3; const d = o.z - this.dist; if (o.power) o.m.position.y = o.y + Math.sin(t * 3) * 0.12;
-      else if (this.magnet > 0 && !o.done && d < 11 && d > -1) { const k = 1 - Math.exp(-dt * (13 - d)); o.m.position.x = mix(o.m.position.x, this.x, k); o.m.position.y = mix(o.m.position.y, this.y + 1, k); } } else if (o.type === 'side') o.m.children.forEach((k, i) => { k.scale.y = 1 + Math.sin(t * 5 + i) * 0.05; }); }
+      else if (this.magnet > 0 && !o.done && d < 11 && d > -1) { const k = 1 - Math.exp(-dt * (13 - d)); o.m.position.x = mix(o.m.position.x, this.x, k); o.m.position.y = mix(o.m.position.y, this.y + 1, k); } } else if (o.type === 'side') this.come(o, t); }
     const place = (m, long) => { const u = m.userData; m.position.z = -(u.once ? u.z : u.z + LENGTH * Math.max(0, Math.ceil((this.dist - 92 - long - u.z) / LENGTH))); };
     for (const c of this.chunks) place(c, CHUNK);
     for (const p of this.props) {
@@ -411,11 +369,10 @@ if (o.power) {
 export default class RunGame {
   static id = 'run'; static title = 'Abenteuerlauf'; static song = 'run';
   static how = [['run', 'Lauf auf der Stelle'], ['jump', 'Hüpf drüber'], ['duck', 'Duck dich drunter'], ['side', 'Schritt zur Seite']];
-  static cast(id) { return WORLDS[id]?.cast; } static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title, img: w.img || id }));
-  constructor(app, variant = 'stars') {
-    const world = WORLDS[variant];
-    this.song = world.song; this.app = app; const seed = Math.floor(Math.random() * 1e6);
-    this.tracks = Array.from({ length: app.count }, (_, i) => new Track(app, i, seed, world));
+  static cast(id) { return STAGES[stageOf(id) - 1].cast; }
+  constructor(app, id) {
+    this.n = stageOf(id); this.song = `run${this.n}`; this.app = app; app.sound.heat = (this.n - 1) / 12; const seed = Math.floor(Math.random() * 1e6);
+    this.tracks = Array.from({ length: app.count }, (_, i) => new Track(app, i, seed, this.n));
     this.views = this.tracks; this.t = 0; this.time = 0; this.over = false;
   }
   update(dt, playing) {
@@ -424,29 +381,20 @@ export default class RunGame {
     this.tracks.forEach((k, i) => k.update(dt, this.t, playing, this.app.easy, this.app.lag, this.tracks[1 - i]));
     this.app.ui.progress(this.tracks.map((k) => clamp(k.dist / k.end, 0, 1)));
     this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed, this.app.state === 'play' ? k.motion.effort : 0); });
-    if (this.time > 0) this.levels();
+    if (this.time > 0) for (const k of this.tracks) if (k.level.update(k.points)) k.safe = Math.max(k.safe, this.t + 1.2), k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4);
     const done = this.tracks.filter((k) => k.finished);
     if (done.length && !this.firstDone) { this.firstDone = this.t; if (b) { this.app.ui.pop(done[0].i, 'Im Ziel!', '#ffd21f'); this.app.sound.say(`${this.app.names[done[0].i]} ist im Ziel!`); } }
     const wait = done.length === this.tracks.length ? 3.2 : 25;
     if (done.length === this.tracks.length && !this.allDone) this.allDone = this.t;
     if ((this.allDone && this.t - this.allDone > 3.2) || (this.firstDone && this.t - this.firstDone > wait && !this.allDone) || this.time > 900) this.over = true;
   }
-  // Aufstieg: Die Strecke wird für beide gleich viel länger, schwerer wird sie nur für das Kind mit dem neuen Level
-  levels() {
-    const up = this.tracks.filter((k) => k.level.update(k.points)); if (!up.length) return;
-    up.forEach((k) => { k.levelAt = k.dist; k.safe = Math.max(k.safe, this.t + 1); k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4); });
-    const far = Math.max(...this.tracks.map((k) => k.dist)), end = this.tracks[0].end;
-    if (this.tracks.some((k) => k.finished) || far > end - FAR - 8) return; // das Ziel ist schon zu sehen und bleibt stehen
-    const longer = LENGTH + LONGER * Math.max(...this.tracks.map((k) => k.level.gained));
-    this.tracks.forEach((k) => { if (up.includes(k) || longer > end) k.rebuild(Math.max(end, longer)); });
-  }
   result() {
-    const one = this.tracks.length === 1, win = !one && this.tracks[1].points > this.tracks[0].points ? 1 : 0;
+    const K = this.tracks, one = K.length === 1, win = !one && K[1].points > K[0].points ? 1 : 0, r = outcome(this.app, 'run', this.n, STAGES.length, Math.max(...K.map((k) => k.level.stars)));
     return {
-      title: one ? 'Im Ziel!' : `${this.app.names[win]} gewinnt!`,
-      rows: this.tracks.map((k) => ({ i: k.i, value: k.points, level: k.level, unit: 'Punkte', extra: `${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
-      winner: win, 
+      title: one ? r.title : `${this.app.names[win]} gewinnt!`, say: one ? r.say : null, next: r.next, winner: win,
+      rows: K.map((k) => ({ i: k.i, value: k.points, level: k.level, stars: k.level.stars, unit: 'Punkte', extra: `${missingText(k.level, k.points)}${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
     };
   }
   dispose() { this.tracks.forEach((t) => dispose(t.scene)); }
 }
+unlockable(RunGame, STAGES, { ask: 'Welche Strecke?' });

@@ -82,7 +82,7 @@ Ziele und Besonderheiten stehen in `src/games/party-levels.js`.
 
 Die Regeln stehen in `src/games/party-rules.js`, die Zuordnung der Personen in `src/crew.js`.
 
-Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
+Im Abenteuerlauf rollt in den meisten Leveln zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Landschaften kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
 ### Beat-Party
 
@@ -110,10 +110,10 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 ### Extras und Endgegner
 
 - **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte.
-- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
-- **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt König Wummbo, der Sieg bringt 500.
+- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
+- **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt der Endgegner des Levels, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
-- **Blitzgleiter:** Zehn Level, jedes mit eigener Welt und eigener Besonderheit, zum Freispielen. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Sind alle Herzen weg, kostet das 100 Punkte und es geht weiter. In den Einstellungen lassen sich alle Level öffnen.
+- **Blitzgleiter:** Zehn Level, jedes mit eigener Welt und eigener Besonderheit, zum Freispielen. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. In den vier Spielen unten gibt es zwei Sterne beim 1,5-Fachen des Ziels und drei beim Doppelten. Die Level der übrigen Spiele stehen oben bei „Spiele“. Sind alle Herzen weg, kostet das 100 Punkte und es geht weiter. In den Einstellungen lassen sich alle Level öffnen.
 
   | Level | Welt | Besonderheit | Ziel |
   |---|---|---|---|
@@ -175,26 +175,75 @@ Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle si
 
 ## Level
 
-Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben ist es offen. Minuspunkte nehmen ein Level nicht wieder weg.
+Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, mit eigener Welt, eigener Musik und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
 
-| Spiel | Level 2 / 3 / 4 ab | Was schwerer wird | Aufstieg bringt |
+#### Abenteuerlauf
+
+| Level | Ort | Neu dazu | Ziel |
 |---|---|---|---|
-| Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
-| Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
-| Blitzgleiter | eigene Ziele je Level, siehe oben | Tore öffnen später und folgen dichter, dazu je Level eine Besonderheit, ab Level 3 schweben die Leuchtkugeln | nichts extra, die Runde dauert immer 60 Sekunden |
-| Wolkenjäger | Endgegner besiegen, siehe oben | mehr und schnellere Gegner, die öfter schießen, je Level neue Arten | nichts extra |
-| Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
-| Beat-Party | eigene Ziele je Level, siehe oben | schnellere Lieder, mehr Symbole, die später erscheinen, dazu je Level eine neue Aufgabe | nichts extra, ein Lied dauert gut eine Minute |
-| Klotz-Wumms | volle Reihen, siehe oben | Klötze fallen schneller, neue Formen und Hindernisse | nichts extra, die Runde dauert immer 120 Sekunden |
-| Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
+| 1 | Zuckerwiese | zum Kennenlernen | 700 |
+| 2 | Gletscher | Lawine! Lauf schneller | 900 |
+| 3 | Palmental | zwei Hindernisse kurz nacheinander | 1150 |
+| 4 | Chaos-Labor | Wände, die hin und her wandern | 1250 |
+| 5 | Kristallhöhle | Es ist dunkel. Hindernisse tauchen spät auf | 1450 |
+| 6 | Vulkanburg | drei Hindernisse hintereinander | 1600 |
+| 7 | Pudermond | Riesensprünge! Hol dir die hohen Sterne | 1750 |
+| 8 | Tempelwald | Wächter rollen dir entgegen | 1850 |
+| 9 | Asteroidengürtel | Brocken fallen vom Himmel | 1950 |
+| 10 | Sternengipfel | Alles auf einmal! | 2050 |
 
-Die Punktzahlen stehen in `src/levels.js`.
+#### Pinguin-Bowling
+
+| Level | Ort | Neu dazu | Ziel |
+|---|---|---|---|
+| 1 | Polarlicht | zum Kennenlernen | 60 |
+| 2 | Winterwald | Roll durch den Feuerring, dann schmelzen Schneemänner | 68 |
+| 3 | Zuckerbahn | Pinguine in zwei Gruppen | 74 |
+| 4 | Kristallhöhle | Schneemänner laufen hin und her | 78 |
+| 5 | Dschungelbahn | Pinguine rutschen als Zug | 82 |
+| 6 | Korallenriff | Strömung! Lenk dagegen | 85 |
+| 7 | Weltraumbahn | Strudel ziehen die Kugel an | 88 |
+| 8 | Neonstadt | Mauern! Finde die Lücke | 91 |
+| 9 | Lavaschmiede | Pinguine in Schlangenlinie | 94 |
+| 10 | Sonnenpalast | Am Ende kommen drei Könige! | 98 |
+
+#### Monster-Boxen
+
+| Level | Ort | Endgegner | Neu dazu | Ziel |
+|---|---|---|---|---|
+| 1 | Festwiese | Plüschi | zum Kennenlernen | 1800 |
+| 2 | Wolkenring | Zottel | Goldene Zielscheiben zählen dreifach | 2000 |
+| 3 | Mondschlucht | Rumpel | Stampfer! Hüpf hoch | 2150 |
+| 4 | Dschungelring | Knurps | Box die Kokosnüsse weg | 2250 |
+| 5 | Blubberlabor | Blubb | Hau die Schutzblase kaputt | 2400 |
+| 6 | Eissturm | Frostzahn | Das Monster springt blitzschnell weg | 2500 |
+| 7 | Donnerplanet | Donnerbauch | Bei halber Kraft wird es wütend | 2600 |
+| 8 | Neonnacht | Grollo | Licht aus! Triff die leuchtende Scheibe | 2700 |
+| 9 | Lavaring | Magmaro | Fünf Schläge hintereinander! | 2800 |
+| 10 | Königsarena | König Wummbo | König Wummbo kann alles! | 3000 |
+
+#### Möwenjagd
+
+| Level | Ort | Neu dazu | Ziel |
+|---|---|---|---|
+| 1 | Sonnenstrand | zum Kennenlernen | 700 |
+| 2 | Abendbucht | Nicht den Wasserball treffen | 800 |
+| 3 | Zuckerküste | Möwen mit Helm zweimal treffen | 900 |
+| 4 | Eisbucht | Diebe stürzen herab. Triff sie, bevor sie klauen | 1000 |
+| 5 | Dschungelbucht | Achtung, ganze Schwärme! | 1100 |
+| 6 | Feuerinsel | Knallkugeln treffen alles ringsum | 1200 |
+| 7 | Kristallgrotte | Es ist dunkel. Leuchte die Möwen an | 1300 |
+| 8 | Neonhafen | Geistermöwen verschwinden immer wieder | 1400 |
+| 9 | Sturmküste | Der Wind bläst alles davon | 1500 |
+| 10 | Goldküste | Kapitän Krächz bringt seinen Zwilling mit! | 1600 |
+
+Die Werte stehen in `STAGES` in `src/games/run-rules.js`, `bowling-rules.js`, `boxing-stages.js` und `gulls-rules.js`, die gemeinsame Auswahl mit Schlössern und Sternen in `src/stages.js`. Dort steht auch, wie ein neues Spiel zehn Level bekommt.
 
 ### Leben und neuer Versuch
 
-Beim Laufen, Boxen, Gleiten, Fliegen und Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen, Gleiten, Fliegen und bei Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, kostet das 100 Punkte, nach kurzer Pause geht es weiter. Das geht beliebig oft. Der erste Stern füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
-Am Ende jedes Spiels startet „Level nochmal“ im erreichten Level, „Von vorn“ in Level 1. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
+Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sobald es offen ist. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
 ## Zurück ins Menü
 
