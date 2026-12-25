@@ -1,5 +1,5 @@
-// Welten für den Abenteuerlauf. Eine Welt besteht aus drei Landschaften, zwei Figuren und einem Verfolger.
-// Neue Welt: Landschaften in LAND, Bauteile in SETS, Figuren in ../cast.js und ein Eintrag in WORLDS.
+// Welten für den Abenteuerlauf. Welche Landschaften, Figuren und Verfolger ein Level hat, steht in STAGES in run-rules.js.
+// Neue Landschaft: Farben in LAND, Bauteile in SETS, Figuren in ../cast.js.
 import { THREE, G, part, fuse } from '../kit.js';
 
 export const LAND = {
@@ -26,21 +26,8 @@ export const LAND = {
   palms: { name: 'Palmental', grass: ['#5fb83e', '#54aa36'], path: ['#d8b98a', '#e4c89c', '#caa876', '#eed6b0'], gap: '#8a6a3a', tuft: '#2f8a3a', dots: ['#ff5a8a', '#ffd23d', '#ffffff', '#ff8a2a'], edge: '#9aa88a', fog: '#c4e8c0', sky: '#f0ffe0', groundLight: '#5a9a3a', sun: '#ffeeb8', power: 2.8, amb: 1.5, back: 'jungle', set: 'jungle', air: true },
   temple: { name: 'Tempelhof', grass: ['#3f8a5a', '#387e51'], path: ['#9ab0a0', '#aabfb0', '#8aa292', '#bccfc2'], gap: '#4a6a5a', tuft: '#7ad04a', dots: ['#ffd23d', '#ff7ab8', '#ffffff'], edge: '#e0b84a', fog: '#8ac4a8', sky: '#e8ffd8', groundLight: '#3f8060', sun: '#fff0b0', power: 2.5, amb: 1.7, back: 'jungle', tint: '#c8f0d0', set: 'jungle', air: true },
   dusk: { name: 'Glühwürmchenwald', grass: ['#245a6a', '#1f505f'], path: ['#b58ad8', '#c49ce4', '#a47aca', '#d4b4f0'], gap: '#5a3a80', tuft: '#5af0b0', dots: ['#fff07a', '#5af0b0', '#ff9ae0'], edge: '#5af0b0', fog: '#2f5a78', sky: '#c0e0ff', groundLight: '#2f7a80', sun: '#ffd0a8', power: 2.0, amb: 2.1, back: 'jungle', tint: '#8a9af0', set: 'jungle', air: true },
-};
 
-// air: was durch die Luft schwebt. v > 0 fällt, v < 0 steigt.
-export const WORLDS = {
-  stars: { title: 'Sternenlauf', img: 'run', song: 'run', lands: ['meadow', 'cave', 'snow'], cast: ['fox', 'dragon'], air: { color: '#ffffff', size: 0.06, v: 1 } },
-  ice: { title: 'Eiszeit-Flucht', song: 'ice', lands: ['glacier', 'icecave', 'polar'], cast: ['mammoth', 'sabre'], air: { color: '#ffffff', size: 0.06, v: 1 },
-    chase: { look: 'snow', name: 'Lawine!', say: 'Lawine! Lauf schneller!', caught: 'Eingeschneit!', dust: ['#ffffff', '#dff1ff', '#bfe2fb'] } },
-  volcano: { title: 'Vulkanburg', song: 'volcano', lands: ['ashland', 'castle', 'crater'], cast: ['salamander', 'golem'], air: { color: '#ffb02e', size: 0.055, v: -1.1 },
-    chase: { look: 'lava', name: 'Lavawelle!', say: 'Die Lava kommt! Lauf schneller!', caught: 'Heiße Füße!', dust: ['#ffd23d', '#ff7a1f', '#ff3d1f'] } },
-  lab: { title: 'Chaos-Labor', song: 'lab', lands: ['workshop', 'bubbles', 'sparks'], cast: ['blinki', 'rotor'], air: { color: '#ffffff', size: 0.1, v: -0.7 },
-    chase: { look: 'foam', name: 'Schaumflut!', say: 'Der Schaum kommt! Lauf schneller!', caught: 'Eingeschäumt!', dust: ['#ff9ad8', '#c8ff7a', '#ffffff'] } },
-  space: { title: 'Galaxie-Flucht', song: 'space', lands: ['moon', 'belt', 'comet'], cast: ['bear', 'alien'], air: { color: '#fff3b0', size: 0.05, v: 0.25 },
-    chase: { look: 'rocks', name: 'Asteroiden!', say: 'Asteroiden! Lauf schneller!', caught: 'Rumms!', dust: ['#c9a6ff', '#ff9ae0', '#fff3b0'] } },
-  jungle: { title: 'Dschungeltempel', song: 'jungle', lands: ['palms', 'temple', 'dusk'], cast: ['monkey', 'frog'], air: { color: '#fff07a', size: 0.055, v: 0.35 },
-    chase: { look: 'boulders', name: 'Rollsteine!', say: 'Die Steine rollen! Lauf schneller!', caught: 'Überrollt!', dust: ['#c9b48a', '#8a9a7a', '#fff3dc'] } },
+  crown: { name: 'Sternengipfel', grass: ['#5a3aa8', '#50339a'], path: ['#ffd23d', '#ff9ae0', '#7df0ff', '#ffe28a'], gap: '#ff5ac0', tuft: '#ffd86b', dots: ['#ffffff', '#ffd23d', '#7dffc4'], edge: '#ffffff', fog: '#4a2f98', sky: '#ffd6f5', groundLight: '#8a5ae0', sun: '#ffe6b0', power: 2.5, amb: 2.2, back: 'aurora', tint: '#ffc2f0', set: 'space', air: true },
 };
 
 const INK = '#1c1430', PI = Math.PI;

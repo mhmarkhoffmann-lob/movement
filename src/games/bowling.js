@@ -1,14 +1,15 @@
 // Pinguin-Bowling: Arm hochschwingen wirft, danach lenkt der Arm die rollende Kugel über die lange Bahn. Beide spielen gleichzeitig.
-import { W, LEN, R, STARS, BLOCKS, EDGE, steering, drift, layout } from './bowling-rules.js';
+import { W, LEN, R, STARS, BLOCKS, HOLES, ROUNDS, STAGES, EDGE, steering, drift, layout } from './bowling-rules.js';
+import { LANDS, tree } from './bowling-lands.js';
 import RAPIER from '../../vendor/rapier.mjs';
 import { THREE, G, part, fuse, mesh, clay, shiny, ice, glow, bend, sun, Confetti, backdrop, clamp, damp, mix, dispose, rng } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
-import { Level } from '../levels.js';
+import { Goal, missingText, outcome, stageOf, unlockable } from '../stages.js';
 
 let ready;
 export const loadPhysics = () => (ready ||= RAPIER.init());
 
-const PH = 0.72, ROUNDS = 5, MOST = 8; // Bahnbreite, Bahnlänge, Kugelradius, Pinguinhöhe
+const PH = 0.72; // Pinguinhöhe
 const STEP = 1 / 120;
 
 function penguinGeo() {
@@ -31,7 +32,6 @@ const FORMS = {
   train: { at: rows(2, 2, 2, 2, 2), slide: 0.8, pace: 0.9 },
   snake: { at: Array.from({ length: 10 }, (_, k) => [Math.sin(k * 0.75) * 0.42, k * 0.3]), slide: 0.6, pace: 1.2 },
 };
-const formFor = (level) => level < 5 ? ['classic', 'wedge', 'gap', 'train'][level - 1] : ['snake', 'gap', 'train'][Math.floor(Math.random() * 3)];
 
 const crownGeo = () => fuse([part(G.cyl, '#ffd21f', [0, 0.4, 0], [0, 0, 0], [0.11, 0.07, 0.11]), ...[0, 1, 2, 3, 4].map((k) => part(G.cone, '#ffd21f', [Math.sin(k * 1.257) * 0.09, 0.48, Math.cos(k * 1.257) * 0.09], [0, 0, 0], [0.04, 0.13, 0.04])), part(G.lowBall, '#ff3d6e', [0, 0.41, 0.11], [0, 0, 0], 0.028)]);
 const GOLD = 5, KING = 1.4; // Zusatzpunkte für den Gekrönten, Größe des Königs
@@ -41,7 +41,7 @@ class Lane {
     this.g = game; this.i = i; this.x = x; this.app = game.app; this.motion = this.app.tracker.players[i];
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400); this.camP = new THREE.Vector3(x, 2.7, 5.2); this.camL = new THREE.Vector3(x, 0.8, -6);
     this.hero = new Hero(i); this.hero.root.rotation.y = Math.PI; game.scene.add(this.hero.root);
-    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0; this.level = new Level(this.app, i, 'bowling'); this.total = this.level.base; this.form = FORMS.classic; this.slideT = 0;
+    this.aim = 0; this.state = 'aim'; this.wait = 0; this.round = 0; this.shot = 0; this.total = 0; this.frames = []; this.downBefore = 0; this.strikes = 0; this.set = STAGES[game.n - 1]; this.level = new Goal(this.app, i, 'bowling', game.n, this.set.goal); this.form = FORMS.classic; this.slideT = 0;
     const w = game.world;
     const c = HEROES[i];
     this.ball = mesh([part(new THREE.IcosahedronGeometry(1, 3), '#f7fbff', [0, 0, 0], [0, 0, 0], R), ...Array.from({ length: 7 }, (_, k) => { const a = k * 2.4, y = 1 - (k / 6) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)); return part(G.lowBall, k % 2 ? c.color : '#bfe0fb', [Math.cos(a) * r * R * 0.9, y * R * 0.9, Math.sin(a) * r * R * 0.9], [0, 0, 0], R * 0.3); })], clay);
@@ -52,7 +52,8 @@ class Lane {
     game.scene.add(this.arrow);
     this.stars = Array.from({ length: STARS }, () => { const m = mesh([part(G.star, '#ffcf1a', [0, 0, 0], [0, 0, 0], 0.26)], glow, false); game.scene.add(m); return { m }; });
     this.blocks = Array.from({ length: BLOCKS }, () => { const m = mesh([part(G.ball, '#ffffff', [0, 0.26, 0], [0, 0, 0], [0.34, 0.32, 0.34]), part(G.ball, '#ffffff', [0, 0.7, 0], [0, 0, 0], 0.24), part(G.cone, '#ff8a1f', [0, 0.7, 0.3], [Math.PI / 2, 0, 0], [0.05, 0.24, 0.05]), part(G.lowBall, '#22193c', [-0.09, 0.79, 0.2], [0, 0, 0], 0.035), part(G.lowBall, '#22193c', [0.09, 0.79, 0.2], [0, 0, 0], 0.035), part(G.torus, '#ff3d5a', [0, 0.5, 0], [Math.PI / 2, 0, 0], [0.2, 0.2, 0.3])], clay); game.scene.add(m); return { m }; });
-    this.crown = mesh([crownGeo()], glow, false); game.scene.add(this.crown);
+    this.crowns = [0, 1, 2].map(() => { const m = mesh([crownGeo()], glow, false); game.scene.add(m); return m; });
+    this.holes = Array.from({ length: HOLES }, () => { const m = mesh([part(G.cyl, '#0c0720', [0, 0.012, 0], [0, 0, 0], [0.42, 0.012, 0.42]), ...[[0.5, '#c98aff'], [0.36, '#7df0ff'], [0.2, '#ff9ae0']].map(([r, c], k) => part(new THREE.TorusGeometry(r, 0.035, 6, 26, 4.6), c, [0, 0.03 + k * 0.006, 0], [Math.PI / 2, 0, k * 2]))], glow, false); game.scene.add(m); return { m }; });
     this.flame = mesh([part(new THREE.TorusGeometry(0.42, 0.07, 10, 28), '#ff7a1f', [0, 0, 0]), part(G.cone, '#ffd21f', [0, -0.03, 0], [0, 0, 0], [0.17, 0.44, 0.17]), part(G.ball, '#ff5a1f', [0, -0.2, 0], [0, 0, 0], [0.2, 0.17, 0.2])], glow, false); this.flame.visible = false; game.scene.add(this.flame);
     this.steer = 0; this.throws = 0; this.got = 0; this.place();
     this.pins = [];
@@ -69,7 +70,7 @@ class Lane {
   }
   rack(all) {
     if (all) {
-      const f = (this.form = FORMS[formFor(this.level.n)]); this.slideT = 0; // je Level eine schwierigere Aufstellung
+      const f = (this.form = FORMS[this.set.forms[this.round % this.set.forms.length]]); this.slideT = 0; // je Level eine schwierigere Aufstellung
       this.pins.forEach((p, k) => { p.home = this.x + f.at[k][0]; p.x = p.home; p.z = -LEN + 2.4 - f.at[k][1]; });
     }
     for (const p of this.pins) {
@@ -79,10 +80,10 @@ class Lane {
       p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, true); p.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); p.b.setLinvel({ x: 0, y: 0, z: 0 }, true); p.b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.b.sleep();
     }
     if (all) {
-      this.downBefore = 0; const king = this.round >= this.g.rounds - 1; // letzte Runde: Der König steht in der Mitte der hinteren Reihe
+      this.downBefore = 0; const king = this.round >= ROUNDS - 1; // letzte Runde: Der König steht in der Mitte der hinteren Reihe
       this.pins.forEach((p) => { this.size(p, 1); p.gold = false; });
-      const back = this.pins.reduce((a, p) => { const w = (q) => Math.abs(q.home - this.x) + (q.z + LEN) * 0.3; return w(p) < w(a) ? p : a; }), g = king ? back : this.pins[Math.floor(Math.random() * 10)];
-      g.gold = true; g.king = king; if (king) { this.size(g, KING); if (this.app.state === 'play') { this.app.ui.pop(this.i, 'Der König kommt!', '#ffd21f'); this.app.sound.say('Der König kommt!'); this.app.sound.play('level'); } } this.goldDown = false;
+      const w = (q) => Math.abs(q.home - this.x) + (q.z + LEN) * 0.3, golds = king ? [...this.pins].sort((a, b) => w(a) - w(b)).slice(0, this.set.kings || 1) : [this.pins[Math.floor(Math.random() * 10)]];
+      golds.forEach((g) => { g.gold = true; g.king = king; if (king) this.size(g, KING); }); if (king) { if (this.app.state === 'play') { this.app.ui.pop(this.i, golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!', '#ffd21f'); this.app.sound.say(golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!'); this.app.sound.play('level'); } }
     }
   }
   size(p, k) {
@@ -90,10 +91,11 @@ class Lane {
     this.g.world.removeCollider(p.shape, false); p.shape = this.g.world.createCollider(RAPIER.ColliderDesc.convexHull(this.points.map((v) => v * k)).setMass(1.3 * k).setFriction(0.7).setRestitution(0.25), p.b); p.b.setTranslation({ x: t.x, y: (PH * k) / 2, z: t.z }, true); p.b.sleep();
   }
   place() {
-    const { stars, blocks } = layout(this.level.n); this.got = 0;
+    const { stars, blocks, holes } = layout(this.g.n); this.got = 0;
     this.stars.forEach((o, i) => { const q = stars[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0.42, o.z); } });
-    this.fire = 0; this.ring = this.throws % 3 === 1 ? { x: this.x + (stars[2][0] + stars[3][0]) / 2, z: -(stars[2][1] + stars[3][1]) / 2 } : null; this.flame.visible = !!this.ring; if (this.ring) this.flame.position.set(this.ring.x, 0.55, this.ring.z);
-    this.blocks.forEach((o, i) => { const q = blocks[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0, o.z); } });
+    this.fire = 0; this.ring = this.set.ring && this.throws % 3 === 1 ? { x: this.x + (stars[2][0] + stars[3][0]) / 2, z: -(stars[2][1] + stars[3][1]) / 2 } : null; this.flame.visible = !!this.ring; if (this.ring) this.flame.position.set(this.ring.x, 0.55, this.ring.z);
+    this.blocks.forEach((o, i) => { const q = blocks[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.home = o.x = this.x + q[0]; o.z = -q[1]; o.move = q[2]; o.p = i * 1.7; o.m.position.set(o.x, 0, o.z); } });
+    this.holes.forEach((o, i) => { const q = holes[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0, o.z); } });
   }
   // Die Kugel rollt gleichmäßig und folgt dem Kind: Wohin es zeigt oder sich lehnt, dahin rollt sie. Kurz vor den Pinguinen übernimmt die Physik.
   guide(dt) {
@@ -103,18 +105,23 @@ class Lane {
     const pace = this.pace * (this.slow > 0 ? 0.55 : 1), v = this.body.linvel();
     let goal = this.steer * EDGE;
     if (b.z < -LEN + 15) { const left = this.pins.filter((p) => !p.down && !p.out), mid = left.reduce((a, p) => a + p.x, 0) / (left.length || 1); goal = mix(goal, clamp(mid - this.x, -EDGE, EDGE), this.app.easy ? 0.4 : 0.15); } // kleine Hilfe zum Schluss
+    if (this.set.flow && b.z > -LEN + 15) goal = clamp(goal + this.flowAt() * this.set.flow, -EDGE, EDGE);
+    for (const o of this.holes) if (o.on) { const near = 1 - Math.hypot((o.z - b.z) / 3.2, (o.x - b.x) / 1.9); if (near > 0) goal = mix(goal, o.x - this.x, Math.min(0.75, near * 1.1)); } // Der Strudel zieht, wer weit genug weg lenkt, kommt vorbei
     const vx = damp(v.x, drift(b.x - this.x, goal), 12, dt); const vz = damp(v.z, -pace, 3, dt);
     this.body.setLinvel({ x: vx, y: Math.min(0, v.y), z: vz }, true); this.body.setAngvel({ x: vz / R, y: 0, z: -vx / R }, true);
     for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48)) { o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, 0.5, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); this.g.fx.ring(o.x, 0.42, o.z, '#ffd21f', 0.8, false, 0.35); this.app.ui.combo(this.i, this.got, 'Sterne'); if (this.got === STARS) { this.total += 5; S.play('sparkle'); this.app.ui.pop(this.i, 'Alle Sterne! +5', '#ffd21f'); } }
     if (this.ring && Math.abs(this.ring.z - b.z) < 0.6 && Math.abs(this.ring.x - b.x) < 0.75) { // Feuerkugel: schneller, schwerer und durch Schneemänner hindurch
       this.fx('#ff7a1f', b); this.ring = null; this.flame.visible = false; this.fire = 1; this.pace *= 1.18; S.play('fire'); S.play('sparkle'); this.app.ui.pop(this.i, 'Feuerkugel!', '#ffb02e'); this.app.ui.edge(this.i, '#ff7a1f'); S.say('Feuerkugel!');
     }
+    for (const o of this.holes) if (o.on && Math.hypot(o.z - b.z, o.x - b.x) < 0.42) { o.on = false; this.slow = 1.3; S.play('slide'); S.play('squeak', 0); this.app.ui.pop(this.i, 'Strudel!', '#c98aff'); this.g.fx.ring(o.x, 0.1, o.z, '#c98aff', 2, true, 0.6); this.g.fx.burst(o.x, 0.3, o.z, 24, ['#c98aff', '#7df0ff', '#ffffff'], 5, 0.9); this.body.setLinvel({ x: 0, y: 0, z: vz * 0.35 }, true); }
     for (const o of this.blocks) if (this.fire && o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.6) { o.on = o.m.visible = false; this.total += 2; S.play('punch', 0.9); this.app.ui.pop(this.i, 'Geschmolzen! +2', '#ffb02e'); this.g.fx.burst(o.x, 0.5, o.z, 30, ['#ffffff', '#ffb02e', '#bfe6ff'], 6, 1); this.fx('#ffb02e', b); }
     for (const o of this.blocks) if (o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.5) { o.on = o.m.visible = false; this.slow = 0.9; S.play('hit'); this.g.fx.burst(o.x, 0.5, o.z, 26, ['#ffffff', '#bfe6ff', '#ff8a1f'], 5, 1); this.app.ui.pop(this.i, 'Rums!', '#ffffff'); this.body.setLinvel({ x: vx + Math.sign(b.x - o.x || 1) * 1.2, y: 0, z: vz * 0.5 }, true); }
   }
   fx(c, b) { this.g.fx.ring(b.x, 0.45, b.z - 0.3, c, 1.6); this.g.fx.flash(b.x, 0.45, b.z - 0.3, c, 1.3, 0.3); }
+  // Die Strömung wechselt alle paar Sekunden die Seite
+  flowAt() { return Math.sin(this.g.t * 0.9 + this.i); }
   throwBall(e) {
-    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + Math.min(3, (this.level.n - 1) * 0.4)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = this.aim / EDGE; this.slow = 0;
+    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + (this.g.n - 1) / 3), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = this.aim / EDGE; this.slow = 0;
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
@@ -124,7 +131,7 @@ class Lane {
   // Die Pinguine rutschen gemeinsam hin und her, bis die Kugel kurz vor ihnen ist
   slide(dt) {
     const f = this.form; if (!f.slide || (this.state === 'roll' && this.body.translation().z < -LEN + 4.6) || this.state === 'show' || this.state === 'done') return;
-    this.slideT += dt; const dx = Math.sin(this.slideT * f.pace * (1 + Math.max(0, this.level.n - 4) * 0.12)) * f.slide;
+    this.slideT += dt; const dx = Math.sin(this.slideT * f.pace * this.set.pace) * f.slide;
     for (const p of this.pins) if (!p.down && !p.out) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, false); }
   }
   fallen(p) { const q = p.b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z), t = p.b.translation(); return up < 0.8 || t.y < (PH * p.k) / 2 - 0.12 || Math.hypot(t.x - p.x, t.z - p.z) > 0.6; }
@@ -132,7 +139,6 @@ class Lane {
   update(dt, t, playing) {
     const m = this.motion, ui = this.app.ui, S = this.app.sound, H = this.hero;
     const events = m.take(); this.slide(dt);
-    if (this.state === 'done' && this.round < this.g.rounds) { this.state = 'show'; this.wait = 0.6; this.again = true; } // das andere Kind hat eine Runde dazugewonnen
     let cue = '';
     if (this.state === 'aim') {
       const lim = W / 2 - R - 0.03;
@@ -144,7 +150,7 @@ class Lane {
       this.rollT += dt; this.guide(dt); if (playing && this.throws < 4 && this.rollT < 3) cue = m.present ? 'steer' : 'lost';
       const b = this.body.translation(), v = this.body.linvel(), sp = Math.hypot(v.x, v.z);
       for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT;
-        if (p.gold && !this.goldDown) { this.goldDown = true; const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 26, ['#ffd21f', '#fff6c0'], 6, 0.9); }
+        if (p.gold) { const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 26, ['#ffd21f', '#fff6c0'], 6, 0.9); }
         if (!this.struck) { this.struck = true; S.play('punch', 0.7); this.g.fx.flash(q.x, 0.5, q.z + 0.3, '#6fc4ff', 1.2, 0.25); this.g.fx.ring(q.x, 0.08, q.z, '#4fa8ff', 2.6, true, 0.7); this.app.jolt(this.g.lanes.length > 1 ? 0.35 : 0.7); if (this.g.lanes.length === 1) this.app.slowmo(0.35, 1.1); } }
       const inPit = b.z < -LEN - 0.4 || b.y < -0.5;
       if (sp < 0.5 && !inPit && b.z < -LEN + 3.6) this.body.applyImpulse({ x: 0, y: 0, z: -3 }, true);
@@ -156,7 +162,7 @@ class Lane {
     this.release = Math.max(0, (this.release || 0) - dt);
     ui.cue(this.i, this.state === 'done' ? '' : cue);
     ui.score(this.i, this.total); 
-    if (playing && (this.state !== 'show' || this.wait < 1) && this.level.update(this.total)) this.g.longer(); // erst das Ergebnis zeigen, dann den Aufstieg
+    if (playing && (this.state !== 'show' || this.wait < 1) ) this.level.update(this.total); // erst das Ergebnis zeigen, dann den Stern
 
     // Figur und Ball
     H.root.position.set(this.x + this.aim - 0.55, 0, 1.0);
@@ -179,7 +185,10 @@ class Lane {
     }
     for (const o of this.stars) if (o.on) { o.m.rotation.y = t * 3 + o.z; o.m.position.y = 0.42 + Math.sin(t * 3 + o.z) * 0.05; }
     if (this.ring) { this.flame.rotation.y = Math.sin(t * 2) * 0.5; if (Math.random() < dt * 18) this.g.fx.sparks.one(this.ring.x + (Math.random() - 0.5) * 0.5, 0.5, this.ring.z, 0, 1.4, 0, '#ff7a1f', 0.22, 0.6, 0); }
-    const crowned = this.pins.find((p) => p.gold && !p.out); this.crown.visible = !!crowned; if (crowned) { this.crown.position.copy(crowned.m.position); this.crown.quaternion.copy(crowned.m.quaternion); this.crown.scale.setScalar(crowned.k); }
+    for (const o of this.blocks) if (o.on && o.move) { o.x = clamp(o.home + Math.sin(t * 1.5 + o.p) * o.move, this.x - 1.3, this.x + 1.3); o.m.position.set(o.x, Math.abs(Math.sin(t * 6 + o.p)) * 0.07, o.z); o.m.rotation.z = Math.cos(t * 6 + o.p) * 0.1; }
+    for (const o of this.holes) { o.m.visible = o.on; if (o.on) o.m.rotation.y = -t * 3; }
+    if (this.set.flow && Math.random() < dt * 40) { const f = this.flowAt(); this.g.fx.sparks.one(this.x - Math.sign(f) * 1.5 + (Math.random() - 0.5), 0.15, this.camP.z - 3 - Math.random() * 16, f * 3.4, 0.05, 0, '#e8fbff', 0.13, 0.8, 0); }
+    const crowned = this.pins.filter((p) => p.gold && !p.out); this.crowns.forEach((c, k) => { const p = crowned[k]; c.visible = !!p; if (p) { c.position.copy(p.m.position); c.quaternion.copy(p.m.quaternion); c.scale.setScalar(p.k); } });
     // Leuchtspur der Kugel: Schneeglitzer, bei der Feuerkugel Flammen
     if (this.state === 'roll' && this.ball.position.y > 0) { const b = this.ball.position; for (let k = 0; k < (this.fire ? 3 : 1); k++) if (Math.random() < dt * 45) this.g.fx.sparks.one(b.x + (Math.random() - 0.5) * 0.3, b.y + (Math.random() - 0.5) * 0.3, b.z + 0.2, (Math.random() - 0.5) * 0.8, this.fire ? 1.4 : 0.6, 0.5, this.fire ? ['#ff5a1f', '#ffb02e', '#ffd21f'][k] : k % 2 ? HEROES[this.i].color : '#cfeaff', this.fire ? 0.42 : 0.2, 0.55, 0); }
     if (this.party > 0 && (this.boom = (this.boom || 0) - dt) < 0) { this.boom = 0.3; this.party--; const c = ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'][Math.floor(Math.random() * 4)], x = this.x + (Math.random() - 0.5) * 7, y = 4 + Math.random() * 2; S.play('boom'); this.g.fx.sparks.burst(x, y, -LEN - 3, 44, [c, '#ffffff'], 6, 2.2); this.g.fx.flash(x, y, -LEN - 3, c, 2, 0.3); }
@@ -205,8 +214,7 @@ class Lane {
     ui.combo(this.i, 0); this.state = 'show'; this.wait = this.good ? 2.8 : 1.5; this.clear = now === 10 || this.shot === 1;
   }
   nextShot() {
-    if (this.again) { this.again = false; this.shot = 0; this.clear = true; } else if (this.clear) { this.round++; this.shot = 0; } else this.shot = 1;
-    const ROUNDS = this.g.rounds;
+    if (this.clear) { this.round++; this.shot = 0; } else this.shot = 1;
     this.app.ui.frames(this.i, Math.min(this.round + 1, ROUNDS), ROUNDS);
     if (this.round >= ROUNDS) { this.state = 'done'; this.ball.visible = false; this.body.setTranslation({ x: this.x, y: -20, z: 40 }, true); this.body.sleep(); return; }
     this.rack(this.clear); this.place(); this.state = 'aim'; this.wait = 0.7; this.motion.take();
@@ -218,12 +226,13 @@ export default class BowlingGame {
   static id = 'bowling'; static title = 'Pinguin-Bowling'; static song = 'bowling';
   static how = [['throw', 'Arm hochschwingen wirft'], ['steer', 'Arm zeigen oder zur Seite lehnen lenkt die Kugel'], ['ball2', 'Sterne sammeln, Schneemännern ausweichen']];
   static load = loadPhysics;
-  constructor(app) {
-    this.app = app; this.t = 0; this.over = false; this.acc = 0; this.rounds = ROUNDS;
+  constructor(app, id) {
+    this.n = stageOf(id); this.song = `bowling${this.n}`; const L = (this.land = LANDS[this.n - 1]); app.sound.heat = (this.n - 1) / 12;
+    this.app = app; this.t = 0; this.over = false; this.acc = 0;
     const s = (this.scene = new THREE.Scene());
-    s.background = new THREE.Color('#0d1440'); s.fog = new THREE.Fog('#5468b8', 30, 125);
-    this.light = sun(s, { sky: '#8fb0ff', ground: '#4a5fb0', color: '#c9dcff', power: 1.35, ambient: 1.45, size: 13 }); this.light.follow(0, -6);
-    this.sky = backdrop(s, 'assets/sky-aurora.jpg', { radius: 120, height: 103, y: 38, arc: Math.PI * 1.15 });
+    s.background = new THREE.Color(L.back); s.fog = new THREE.Fog(L.fog, 30, 125);
+    this.light = sun(s, { sky: L.light[0], ground: L.light[1], color: L.light[2], power: L.light[3], ambient: L.light[4], size: 13 }); this.light.follow(0, -6);
+    this.sky = backdrop(s, `assets/sky-${L.sky}.jpg`, { radius: 120, height: 103, y: (L.horizon - 0.5) * 103 + 4, arc: Math.PI * 1.15 });
     this.world = new RAPIER.World({ x: 0, y: -13, z: 0 }); this.world.timestep = STEP;
     this.pinGeo = penguinGeo(); this.pinGeo.userData.keep = true;
     const n = app.count, xs = n === 2 ? [-7, 7] : [0];
@@ -234,7 +243,7 @@ export default class BowlingGame {
       fixed(W / 2 + 0.6, 0.1, 2, x, -1.1, -LEN - 2.2, 0.9); fixed(W / 2 + 0.7, 1.6, 0.1, x, 0.4, -LEN - 2.6, 0.6, 0.05);
       const bump = app.easy ? 0.24 : 0.12, bz = -LEN / 2 - 0.2;
       for (const k of [-1, 1]) { fixed(0.09, app.easy ? 0.6 : 0.02, LEN / 2, x + k * (W / 2 + 0.09), app.easy ? 0.4 : 0.0, bz, 0.02, 0.4); fixed(0.06, 1.2, 2.4, x + k * (W / 2 + 0.4), 0.6, -LEN - 0.4, 0.3, 0.2); }
-      const floor = mesh([part(G.box, '#4f9fe6', [x, -0.25, -(LEN - 5) / 2 - 0.2], [0, 0, 0], [W, 0.5, LEN + 5]), ...Array.from({ length: Math.floor(LEN / 1.7) }, (_, i) => part(G.box, i % 2 ? '#8fd0f7' : '#74bdf0', [x + (i % 3 - 1) * 0.45, 0.002, 1 - i * 1.7], [0, 0.5 + i, 0], [0.5 + (i % 4) * 0.15, 0.006, 0.05]))], ice, false, true);
+      const floor = mesh([part(G.box, L.lane[0], [x, -0.25, -(LEN - 5) / 2 - 0.2], [0, 0, 0], [W, 0.5, LEN + 5]), ...Array.from({ length: Math.floor(LEN / 1.7) }, (_, i) => part(G.box, L.lane[1 + (i % 2)], [x + (i % 3 - 1) * 0.45, 0.002, 1 - i * 1.7], [0, 0.5 + i, 0], [0.5 + (i % 4) * 0.15, 0.006, 0.05]))], ice, false, true);
       s.add(floor);
       const c = HEROES[xs.indexOf(x)];
       // Leuchtbänder am Bahnrand in der Spielerfarbe, Pfeile auf dem Eis und Lichterkette am Ziel
@@ -243,39 +252,34 @@ export default class BowlingGame {
       deco.push(part(G.box, '#e6f4ff', [x - W / 2 - 0.12, bump / 2 - 0.05, bz], [0, 0, 0], [0.24, bump + 0.1, LEN]), part(G.box, '#e6f4ff', [x + W / 2 + 0.12, bump / 2 - 0.05, bz], [0, 0, 0], [0.24, bump + 0.1, LEN]));
       deco.push(part(G.box, c.color, [x, 1.95, -LEN + 0.15], [0, 0, 0], [W + 1.1, 0.75, 0.3]), part(G.box, '#ffffff', [x, 2.35, -LEN + 0.15], [0, 0, 0], [W + 1.3, 0.16, 0.45]), part(G.star, '#ffd21f', [x, 1.95, -LEN + 0.36], [0, 0, 0], 0.27), part(G.cyl, c.dark, [x - W / 2 - 0.45, 0.8, -LEN + 0.15], [0, 0, 0], [0.12, 1.7, 0.12]), part(G.cyl, c.dark, [x + W / 2 + 0.45, 0.8, -LEN + 0.15], [0, 0, 0], [0.12, 1.7, 0.12]), part(G.box, '#18205a', [x, 0.5, -LEN - 2.7], [0, 0, 0], [W + 1.2, 2.6, 0.2]), part(G.box, '#ffffff', [x, 0.012, -0.55], [0, 0, 0], [W, 0.012, 0.09]));
     }
-    s.add(mesh([part(new THREE.PlaneGeometry(320, 320, 8, 8), '#c4d6ff', [0, -0.12, -90], [-Math.PI / 2, 0, 0])], clay, false, true));
+    s.add(mesh([part(new THREE.PlaneGeometry(320, 320, 8, 8), L.ground, [0, -0.12, -90], [-Math.PI / 2, 0, 0])], clay, false, true));
     const r = rng(3);
     for (let i = 0; i < 74 * n; i++) {
       const z = 4 - r() * (LEN + 19), side = i % 2 ? 1 : -1, x = xs[(i >> 1) % n] + side * (W / 2 + 1.9 + r() * (n === 2 ? 2.8 : 9)), k = 0.7 + r() * 0.8;
-      deco.push(part(G.cyl, '#6b3f2a', [x, 0.3 * k, z], [0, 0, 0], [0.13 * k, 0.8 * k, 0.13 * k]));
-      for (let j = 0; j < 3; j++) deco.push(part(G.cone, '#2b7f6d', [x, (0.9 + j * 0.55) * k, z], [0, 0, 0], [(0.8 - j * 0.2) * k, k, (0.8 - j * 0.2) * k]), part(G.cone, '#f4faff', [x, (1.12 + j * 0.55) * k, z], [0, 0, 0], [(0.6 - j * 0.17) * k, 0.62 * k, (0.6 - j * 0.17) * k]));
+      deco.push(...tree(L, x, z, k, r()));
     }
     s.add(mesh(deco, clay, true, true));
     const lamps = [];
     for (let i = 0; i < 12; i++) for (const k of [-1, 1]) for (const c of xs) lamps.push([c + k * (W / 2 + 0.9), 1 - i * (LEN / 11.6)]);
     s.add(mesh(lamps.flatMap(([x, z]) => [part(G.cyl, '#4a2f4f', [x, 0.7, z], [0, 0, 0], [0.05, 1.5, 0.05]), part(G.cone, '#4a2f4f', [x, 1.86, z], [0, 0, 0], [0.24, 0.2, 0.24])]), clay));
     s.add(mesh(lamps.map(([x, z]) => part(G.lowBall, '#ffc35a', [x, 1.6, z], [0, 0, 0], [0.16, 0.18, 0.16])), glow, false));
-    this.crystals = mesh(xs.flatMap((x) => Array.from({ length: 12 }, (_, i) => i).flatMap((i) => { const k = i % 2 ? 1 : -1, z = -5 - i * 5.2 - (i % 3), h = 0.9 + (i % 4) * 0.35; const c = i % 3 ? '#4fc8ff' : '#c98aff'; return [[0, h, 0.2, k * -0.2], [k * 0.34, h * 0.6, 0.15, k * -0.55], [k * -0.1, h * 0.5, 0.13, k * 0.3]].flatMap(([dx, q, w, a]) => { const at = (d) => [x + k * (W / 2 + 1.45) + dx - Math.sin(a) * d, d * Math.cos(a) - 0.1, z + dx * 0.4]; return [part(G.hex, c, at(q * 0.36), [0, 0, a], [w, q * 0.72, w]), part(G.tip, '#e6fbff', at(q * 0.86), [0, 0, a], [w, q * 0.28, w])]; }); })), shiny, false); s.add(this.crystals);
+    this.crystals = mesh(xs.flatMap((x) => Array.from({ length: 12 }, (_, i) => i).flatMap((i) => { const k = i % 2 ? 1 : -1, z = -5 - i * 5.2 - (i % 3), h = 0.9 + (i % 4) * 0.35; const c = L.gems[i % 3 ? 0 : 1]; return [[0, h, 0.2, k * -0.2], [k * 0.34, h * 0.6, 0.15, k * -0.55], [k * -0.1, h * 0.5, 0.13, k * 0.3]].flatMap(([dx, q, w, a]) => { const at = (d) => [x + k * (W / 2 + 1.45) + dx - Math.sin(a) * d, d * Math.cos(a) - 0.1, z + dx * 0.4]; return [part(G.hex, c, at(q * 0.36), [0, 0, a], [w, q * 0.72, w]), part(G.tip, '#e6fbff', at(q * 0.86), [0, 0, a], [w, q * 0.28, w])]; }); })), shiny, false); s.add(this.crystals);
     xs.forEach((x) => { const p = new THREE.PointLight('#ffb85c', 9, 11); p.position.set(x, 2.3, -LEN + 3.6); s.add(p); });
     this.fx = new Confetti(s, 320); this.air = 0;
     this.lanes = xs.map((x, i) => new Lane(this, i, x)); this.views = this.lanes;
     this.lanes.forEach((l) => app.ui.frames(l.i, 1, ROUNDS));
   }
-  // Jeder Aufstieg bringt für beide eine Runde mehr
-  longer() {
-    this.rounds = Math.min(MOST, Math.max(...this.lanes.map((l) => l.level.gained)) + ROUNDS);
-    this.lanes.forEach((l) => this.app.ui.frames(l.i, Math.min(l.round + 1, this.rounds), this.rounds));
-  }
   update(dt, playing) {
-    this.t += dt; if (this.t > 0.3 && Math.random() < dt * 12) { const v = this.views[Math.floor(Math.random() * this.views.length)]; this.fx.sparks.one(v.x + (Math.random() - 0.5) * 10, 4 + Math.random() * 2, v.camP.z - 3 - Math.random() * 14, 0.3, -0.7, 0, '#dff0ff', 0.09, 4, 0); } // sanfter Schneefall
+    this.t += dt; const L = this.land.snow; if (this.t > 0.3 && Math.random() < dt * 12) { const v = this.views[Math.floor(Math.random() * this.views.length)]; this.fx.sparks.one(v.x + (Math.random() - 0.5) * 10, (L[1] < 0 ? 4 : 0.5) + Math.random() * 2, v.camP.z - 3 - Math.random() * 14, 0.3, L[1], 0, L[0], 0.09, 4, 0); } // Schnee, Blasen, Funken
     this.acc = Math.min(this.acc + dt, 0.1);
     while (this.acc >= STEP) { this.world.step(); this.acc -= STEP; }
     this.lanes.forEach((l) => l.update(dt, this.t, playing)); this.fx.update(dt);
     if (this.lanes.every((l) => l.state === 'done')) { this.end = (this.end || 0) + dt; if (this.end > 2) this.over = true; }
   }
   result() {
-    const [a, b] = this.lanes, w = b ? (a.total === b.total ? -1 : a.total > b.total ? 0 : 1) : 0;
-    return { title: !b ? 'Geschafft!' : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, level: l.level, unit: 'Punkte', extra: `${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
+    const [a, b] = this.lanes, w = b ? (a.total === b.total ? -1 : a.total > b.total ? 0 : 1) : 0, r = outcome(this.app, 'bowling', this.n, STAGES.length, Math.max(...this.lanes.map((l) => l.level.stars)));
+    return { title: !b ? r.title : w < 0 ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: b ? null : r.say, next: r.next, winner: w, rows: this.lanes.map((l) => ({ i: l.i, value: l.total, level: l.level, stars: l.level.stars, unit: 'Punkte', extra: `${missingText(l.level, l.total)}${l.strikes} ${l.strikes === 1 ? 'Strike' : 'Strikes'}` })) };
   }
   dispose() { dispose(this.scene); this.world.free(); }
 }
+unlockable(BowlingGame, STAGES, { ask: 'Welche Bahn?' });

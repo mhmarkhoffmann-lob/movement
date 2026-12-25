@@ -1,13 +1,13 @@
 // Ansagen als fertige Sprachaufnahmen in assets/stimme/<name>.mp3. Hier steht, welcher Satz zu welcher Datei gehört.
 const NUMBERS = ['', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
-const MONSTERS = ['Plüschi', 'Zottel', 'Rumpel', 'Knurps', 'Donnerbauch', 'Grollo', 'König Wummbo', 'Kapitän Krächz'];
+const MONSTERS = ['Plüschi', 'Zottel', 'Rumpel', 'Knurps', 'Donnerbauch', 'Grollo', 'König Wummbo', 'Kapitän Krächz', 'Wuschel', 'Blubb', 'Frostzahn', 'Magmaro'];
 export const LINES = {
   frage: 'Allein oder zu zweit?', eins: 'Eins!', zwei: 'Zwei!', drei: 'Drei!', los: 'Los!',
   geschafft: 'Geschafft!', zeit: 'Zeit um!', ziel: 'Im Ziel!', gleich: 'Unentschieden!', sieg: 'Und das ist der Sieg!', rekord: 'Neuer Rekord!',
   huepf: 'Hüpf!', ducken: 'Ducken!', links: 'Nach links!', rechts: 'Nach rechts!', seite: 'Zur Seite!',
   lawine: 'Lawine! Lauf schneller!', lava: 'Die Lava kommt! Lauf schneller!', schaum: 'Der Schaum kommt! Lauf schneller!', asteroiden: 'Asteroiden! Lauf schneller!', steine: 'Die Steine rollen! Lauf schneller!',
   kraechz: 'Achtung, Kapitän Krächz kommt!', wummbo: 'Achtung, der Endgegner! König Wummbo!', feuerfaeuste: 'Feuerfäuste!',
-  koenig: 'Der König kommt!', feuerkugel: 'Feuerkugel!', strike: 'Strike!', alle: 'Alle umgeworfen!',
+  koenig: 'Der König kommt!', koenige: 'Drei Könige kommen!', feuerkugel: 'Feuerkugel!', strike: 'Strike!', alle: 'Alle umgeworfen!',
   schild: 'Schild!', doppelt: 'Doppelte Punkte!', blitz: 'Blitz!', klecks: 'Klecks!', turbo: 'Turbo!', mega: 'Mega-Turbo!', endspurt: 'Endspurt! Doppelte Punkte!',
   box: 'Box im Takt!', boxt: 'Boxt im Takt!', hoch: 'Arme hoch!', breit: 'Arme zur Seite!', disco: 'Disco-Pose!', bein: 'Auf ein Bein!', halten: 'Halten!', gehalten: 'Super gehalten!',
   wieviele: 'Wie viele seid ihr?', orange: 'Orange!', gruen: 'Grün!', pink: 'Pink!', blau: 'Blau!', gelb: 'Gelb!', lila: 'Lila!', weiss: 'Weiß!',

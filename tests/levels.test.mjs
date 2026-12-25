@@ -13,7 +13,7 @@ test('Minuspunkte nehmen kein Level weg, ein großer Sprung überspringt sauber'
 });
 test('Möwen: höhere Level sind schneller, kleiner und voller, aber begrenzt', () => {
   let busy = 0;
-  for (const level of [1, 4, 8]) {
+  for (const level of [1, 4, 6]) {
     let s = { ...newRound(Math.random), level }, sum = 0, n = 0; for (let i = 0; i < 1500; i++) { s = tick(s, 33, Math.random); if (i > 200) { sum += s.targets.length; n++; } }
     assert.ok(sum / n > busy, `Level ${level}: ${sum / n} Ziele`); busy = sum / n;
   }
@@ -29,7 +29,7 @@ test('Ohne Leben und in Möwenjagd und Bowling verliert niemand ein Level', () =
 test('Neuer Versuch beginnt im erreichten Level', () => { const a = app(); a.start = [{ n: 3, tries: 2 }]; const l = new Level(a, 0, 'gulls'); assert.deepEqual([l.n, l.base, l.tries, l.gained, l.missing(1200)], [3, 850, 2, 0, 450]); });
 test('Bowling: Sterne sind mit träger Lenkung erreichbar, Schneemänner stehen nie auf der Sternenlinie', async () => {
   const { layout } = await import('../src/games/bowling-rules.js');
-  for (let level = 1; level < 12; level++) for (let k = 0; k < 20; k++) { const { stars, blocks } = layout(level); for (const [x, d] of blocks) { for (const [sx, sd] of stars) assert.ok(Math.hypot(sx - x, sd - d) > 0.7, `Level ${level}`); } for (let i = 1; i < stars.length; i++) assert.ok(Math.abs(stars[i][0] - stars[i - 1][0]) / (stars[i][1] - stars[i - 1][1]) < 0.22); }
+  for (let level = 1; level <= 10; level++) for (let k = 0; k < 20; k++) { const { stars, blocks } = layout(level); for (const [x, d] of blocks) { for (const [sx, sd] of stars) assert.ok(Math.hypot(sx - x, sd - d) > 0.7, `Level ${level}`); } for (let i = 1; i < stars.length; i++) assert.ok(Math.abs(stars[i][0] - stars[i - 1][0]) / (stars[i][1] - stars[i - 1][1]) < 0.22); }
 });
 test('Bowling: der gehobene Arm lenkt in seine Richtung, hängende Arme lenken nicht', async () => {
   const { steering } = await import('../src/games/bowling-rules.js'), { play } = await import('./sim.mjs'), { Motion } = await import('../src/motion.js');
