@@ -219,3 +219,6 @@ body:is([data-rows='3'], [data-rows='4']) .row .score { font-size: calc(var(--u)
 
 /* Zurück unter die Kacheln, nicht darauf */
 body:has(#posters[data-n='4']) #back { top: 57vh; } body:has(#posters[data-n='3']) #back { top: 63vh; }
+/* Zu viert: Sterne der Gruppe unter dem Spielstand */
+#team { flex-direction: column; gap: .15em; padding-bottom: .4em; border-radius: 1.2em; } .aim { position: relative; display: flex; justify-content: space-between; width: calc(var(--u) * 20); padding-left: calc(var(--u) * 5.2); height: 1em; border-radius: 1em; background: #4a3f70; overflow: visible; }
+.aim i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--k, 0) * 100%); border-radius: 1em; background: linear-gradient(90deg, #35d46a, #ffd21f); } .aim b { position: relative; font-size: 1.25em; line-height: .75; color: #8a80b0; -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; } .aim b.got { color: #ffd21f; transform: scale(1.25); }
