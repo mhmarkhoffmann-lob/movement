@@ -2,8 +2,8 @@
 // Der Gleiter bleibt bei z = 0, die Strecke kommt auf ihn zu. Tore laufen nach Zeit, nicht nach Metern. So bleibt die Reaktionszeit auch im Turbo gleich.
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti, backdrop, clamp, damp, mix, dispose } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
-import { Level } from '../levels.js';
-import { Answer, BLINK, CRASH, Course, FINAL, FLIP, GUARD, HIT, Orb, ROUND, STAGES, STEAL, Steer, TWICE, lead, measure, offer, opened, points, stars } from './glide-rules.js';
+import { Goal, missingText, outcome, unlockable } from '../stages.js';
+import { Answer, BLINK, CRASH, Course, FINAL, FLIP, GUARD, HIT, Orb, ROUND, STAGES, STEAL, Steer, TWICE, lead, measure, offer, points } from './glide-rules.js';
 import { CHUNK, LANDS, terrain } from './glide-lands.js';
 
 const X = 4.4, Y = 3.1, HW = 7.4, HH = 5.2; // Ausschlag des Gleiters und halbe Größe der Tore
@@ -112,22 +112,9 @@ class Arc {
 const glove = (i) => { const g = mesh([part(G.ball, HEROES[i].color, [0, 0, 0], [0, 0, 0], [0.5, 0.52, 0.42]), part(G.ball, HEROES[i].color, [0.4, -0.05, 0.1], [0, 0, 0.5], [0.17, 0.3, 0.18]), part(G.torus, '#ffffff', [0, -0.5, 0], [Math.PI / 2, 0, 0], [0.32, 0.32, 0.5]), part(G.star, '#ffffff', [0, 0.05, 0.42], [0, 0, 0], 0.2)], shiny, false); g.visible = false; return g; };
 
 // Fortschritt auf einer Strecke: Der Balken läuft bis zum nächsten Stern. Einmal erreichte Sterne bleiben.
-class Goal extends Level {
-  constructor(app, i, n) { super(app, i, 'glide'); this.first = this.n = n; this.stars = 0; }
-  get base() { return 0; }
-  update(points) {
-    const { goal } = STAGES[this.n - 1], at = [0, 1, 1.5, 2].map((k) => k * goal), was = this.stars; this.stars = Math.max(was, stars(this.n, points));
-    const k = this.stars > 2 ? 1 : (points - at[this.stars]) / (at[this.stars + 1] - at[this.stars]);
-    this.app.ui.level(this.i, this.n, clamp(k, 0, 1), this.stars); this.app.ui.hearts(this.i, this.hearts, this.max);
-    if (this.stars === was) return false;
-    const S = this.app.sound; this.app.ui.star(this.i, this.stars); S.play('level'); S.play('cheer'); S.play('star', this.stars); if (!was) { this.hearts = this.max; S.say('Geschafft!'); }
-    return true;
-  }
-}
-
 class Flight {
   constructor(app, i, seed, n) {
-    this.app = app; this.i = i; this.motion = app.tracker.players[i]; this.level = new Goal(app, i, n); const land = (this.land = LANDS[n - 1]), made = (this.made = terrain(n)); const s = (this.scene = new THREE.Scene());
+    this.app = app; this.i = i; this.motion = app.tracker.players[i]; this.level = new Goal(app, i, 'glide', n, STAGES[n - 1].goal); const land = (this.land = LANDS[n - 1]), made = (this.made = terrain(n)); const s = (this.scene = new THREE.Scene());
     this.fog = new THREE.Color(land.fog); s.background = this.fog; s.fog = new THREE.Fog(land.fog, land.far ? 20 : 70, land.far || 430); s.fog.color = this.fog;
     this.light = sun(s, { sky: land.sky, ground: land.ground, color: land.sun, power: 2.3, ambient: 1.6 }); this.light.d.castShadow = false;
     this.back = land.img && backdrop(s, `assets/sky-${land.img}.jpg`, { radius: 600, height: 900, y: 30, arc: Math.PI * 1.25 });
@@ -305,14 +292,6 @@ class Flight {
 
 export default class GlideGame {
   static id = 'glide'; static title = 'Blitzgleiter'; static song = 'glide';
-  static stages = true; static ask = 'Welche Strecke?'; static variants = LANDS.map((l, k) => ({ id: `s${k + 1}`, title: `Level ${k + 1}: ${l.name}` }));
-  static get note() { return 'Zehn Level'; }
-  // Kacheln der Levelauswahl: offene mit Sternen, die übrigen mit Schloss
-  static tiles(app) {
-    const got = app.store.get('glide.stars', {});
-    return LANDS.map((l, k) => { const n = k + 1, open = !!app.set.open || opened(n, got); return { id: `s${n}`, img: `glide-${n}`, n, title: l.name, locked: !open, stars: open ? got[n] || 0 : null, note: open ? '' : `Erst Level ${k} schaffen` }; });
-  }
-  static hints(id) { const n = +id.slice(1); return n === 1 ? this.how : [STAGES[n - 1].new, this.how[3]]; }
   static how = [['side', 'Lehn dich nach links oder rechts'], ['up', 'Hüpf oder Arme hoch'], ['duck', 'Duck dich'], ['smash', 'Hau auf die Kugeln: Extras!']];
   constructor(app, id = 's1') {
     this.app = app; this.n = +id.slice(1); this.song = `glide${this.n}`; app.sound.heat = (this.n - 1) / 14; const seed = 1 + Math.floor(Math.random() * 1e6); this.flights = Array.from({ length: app.count }, (_, i) => new Flight(app, i, seed, this.n)); this.flights.forEach((f, i, l) => { f.foe = l[1 - i]; }); this.views = this.flights; this.t = 0; this.left = ROUND; this.end = 0; this.over = false;
@@ -330,11 +309,11 @@ export default class GlideGame {
     const l = this.flights.filter((f) => f.times.length >= 4).map((f) => f.delay); if (l.length) { this.app.set.delay = Math.round(l.reduce((a, b) => a + b) / l.length * 100) / 100; this.app.apply(); }
   }
   result() {
-    const F = this.flights, one = F.length === 1, tie = !one && F[0].points === F[1].points, w = !one && F[1].points > F[0].points ? 1 : 0, n = this.n, best = Math.max(...F.map((f) => f.level.stars)), { goal } = STAGES[n - 1];
+    const F = this.flights, one = F.length === 1, tie = !one && F[0].points === F[1].points, w = !one && F[1].points > F[0].points ? 1 : 0, n = this.n, best = Math.max(...F.map((f) => f.level.stars));
     // Zu zweit genügt es, wenn einer das Ziel erreicht
-    const got = this.app.store.get('glide.stars', {}), fresh = best > 0 && !got[n]; if (best > (got[n] || 0)) { got[n] = best; this.app.store.set('glide.stars', got); }
-    const next = n < STAGES.length && (best > 0 || got[n] || this.app.set.open) ? { id: `s${n + 1}`, text: fresh ? `Neu: Level ${n + 1}` : `Weiter: Level ${n + 1}` } : null;
-    return { title: one ? (!best ? 'Fast geschafft!' : n === STAGES.length ? 'Alle zehn geschafft!' : `Level ${n} geschafft!`) : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: one ? (best ? 'Geschafft!' : 'Zeit um!') : null, next, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, stars: f.level.stars, unit: 'Punkte', extra: `${f.level.stars ? '' : `Noch ${goal - f.points} Punkte bis zum Ziel. `}${f.passed} Tore, ${f.extras} Extras, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
+    const r = outcome(this.app, 'glide', n, STAGES.length, best);
+    return { title: one ? r.title : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: one ? r.say : null, next: r.next, winner: tie ? -1 : w, rows: F.map((f) => ({ i: f.i, value: f.points, level: f.level, stars: f.level.stars, unit: 'Punkte', extra: `${missingText(f.level, f.points)}${f.passed} Tore, ${f.extras} Extras, ${f.crashes}-mal Peng${f.best ? `, Reaktion ${f.best.toFixed(2).replace('.', ',')}\u00a0s` : ''}` })) };
   }
   dispose() { this.flights.forEach((f) => dispose(f.scene)); }
 }
+unlockable(GlideGame, LANDS.map((l, k) => ({ name: l.name, ...STAGES[k] })), { ask: 'Welche Strecke?', hints: (id) => (id === 's1' ? GlideGame.how : [STAGES[+id.slice(1) - 1].new, GlideGame.how[3]]) });

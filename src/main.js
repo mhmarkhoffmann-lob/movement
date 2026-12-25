@@ -7,7 +7,6 @@ import { framing } from './motion.js';
 import { Sound } from './audio.js';
 import { UI, ICON } from './ui.js';
 import RunGame from './games/run.js';
-import { WORLDS } from './games/worlds.js';
 import BowlingGame from './games/bowling.js';
 import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
@@ -87,7 +86,7 @@ class App {
   get count() { return this.round ?? 2; } // im Menü sind immer beide dabei
   get easy() { return !!this.set.easy; }
   get lag() { return this.set.wireless ? 0.25 : 0; }
-  get names() { const cast = this.kind?.id === 'run' && WORLDS[this.variant]?.cast; return HEROES.map((h, i) => this.set.names[i] || (cast && i < 2 ? CAST[cast[i]].name : h.name)); }
+  get names() { const cast = this.kind?.cast?.(this.variant); return HEROES.map((h, i) => this.set.names[i] || (cast && i < 2 ? CAST[cast[i]].name : h.name)); }
 
   apply() {
     if (this.stage && this.fancy !== this.set.fancy) { this.fancy = this.set.fancy; this.stage.set(this.fancy ? 2 : 0); this.scale = 1; if (this.w) this.resize(); }
@@ -208,7 +207,7 @@ class App {
       return;
     }
     if (!n) {
-      const cast = (K.variants && WORLDS[variant]?.cast) || ['fox', 'dragon'];
+      const cast = K.cast?.(variant) || ['fox', 'dragon'];
       this.sound.play('select'); this.ask = 'Allein oder zu zweit?'; this.sound.say(this.ask); $('#back').hidden = false;
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
@@ -254,7 +253,7 @@ class App {
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
     this.step = r.next; $('#menuB').textContent = this.kind.stages ? 'Alle Level' : 'Anderes Spiel';
     if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
-    const cast = (this.kind.variants && WORLDS[this.variant]?.cast) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
+    const cast = this.kind.cast?.(this.variant) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
     this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }
 
