@@ -157,14 +157,7 @@ export class Tracker {
   }
 
   // Dauert die Erkennung zu lange, lieber schneller als genauer
-  async lighter() {
-    this.model = 'lite'; this.onLighter?.();
-    const opts = this.opts();
-    if (this.worker) { try { await this.spawn(opts); } catch (e) { console.warn('Schnelles Modell:', e.message); } return; }
-    const old = this.local; this.ready = false;
-    try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); }
-    this.ready = true;
-  }
+  lighter() { this.model = 'lite'; this.onLighter?.(); this.many = null; this.tune(); }
 
   measureLight() {
     const c = this.lc ||= Object.assign(document.createElement('canvas'), { width: 16, height: 9 });

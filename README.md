@@ -2,9 +2,9 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Sieben Bewegungsspiele für ein oder zwei Kinder, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Elf Bewegungsspiele, sieben für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-*Seven webcam motion games for kids that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
+*Eleven webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
 ## Spielen
 
@@ -46,6 +46,23 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 | Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn das grüne Schuh-Schild im grünen Rahmen ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
 | Wolkenjäger | einen Schritt nach links oder rechts gehen steuert das Flugzeug, es schießt von selbst; boxen startet eine Rakete, hüpfen zündet die Superbombe | je Gegner verschieden, Stern 10, Serien 50, Endgegner 300; ein Treffer kostet 30 und ein Herz |
+
+### Zu viert
+
+Hinter der Kachel „Zu viert“ warten vier Spiele. Farbalarm, Monster-Stopp und Drachenboot gehen auch zu zweit und zu dritt, das Staffel-Rennen braucht vier.
+
+| Spiel | So geht es | Punkte |
+| --- | --- | --- |
+| Farbalarm | Wer aufgerufen wird, rennt nach vorne zum Buzzer und zurück: eine Farbe, zwei Farben, alle, Rätsel („Wer hat Flügel?“) und falsche Farben, bei denen niemand rennen darf | je schneller, desto mehr |
+| Staffel-Rennen | Zwei gegen zwei: Einer läuft auf der Stelle und hüpft über Hürden, bei „Wechsel!“ geht er zurück und der andere rennt nach vorne | Wechsel, Hürden und Platz |
+| Monster-Stopp | Auf der Stelle zur Torte rennen, bei „Stopp!“ einfrieren. Am Ende wacht das Monster auf und alle rennen weg | Torte 150, eingefroren 15, erwischt kostet 20 |
+| Drachenboot | Alle paddeln im selben Takt, lehnen sich zum Lenken und ducken sich unter Brücken, am Ende wartet die Riesenkrake | gemeinsamer Takt, Laternen, Ducken |
+
+- Stellt euch nebeneinander, etwa drei bis vier Meter von der Kamera, alle ganz im Bild und jeder mit freiem Platz neben sich.
+- Der Platz gehört zur Farbe, von links nach rechts: Orange, Grün, Pink, Blau. Rennt gerade nach vorne, nicht quer vor den anderen vorbei.
+- Nach vorne heißt gut einen Meter. Haltet Abstand zu Fernseher und Tisch.
+
+Die Regeln stehen in `src/games/party-rules.js`, die Zuordnung der Personen in `src/crew.js`.
 
 Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
@@ -129,9 +146,9 @@ Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände g
 
 ## Tasten
 
-`1` bis `7` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `8` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
-Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`.
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
 
 ## iPhone als Kamera
 
@@ -143,7 +160,7 @@ Das Spiel schaltet von selbst Auflösung und Lichteffekte herunter. Bleibt es z�
 
 ## Technik
 
-Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf dem eigenen Rechner aus. Körpererkennung: MediaPipe Pose Landmarker (genaues Modell, auf langsamen Rechnern automatisch das schnelle). Grafik: three.js. Physik: Rapier.
+Reines HTML und JavaScript ohne Bauschritt. `server.py` liefert die Dateien nur auf dem eigenen Rechner aus. Körpererkennung: MediaPipe Pose Landmarker (genaues Modell, auf langsamen Rechnern automatisch das schnelle; zu viert das schnelle auf zwei überlappenden Bildhälften). Grafik: three.js. Physik: Rapier.
 
 ## Mitmachen
 

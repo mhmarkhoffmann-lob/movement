@@ -216,3 +216,6 @@ body.two:not(.split) .half[data-i='0'] .edge { -webkit-mask: linear-gradient(90d
 body[data-rows='3'] .row, body[data-rows='4'] .row { top: calc(4vh + var(--u) * 7); right: auto; width: calc(var(--u) * 21); font-size: calc(var(--u) * 1.15); left: calc(50% + (var(--k) - (var(--rows) - 1) / 2) * var(--u) * 23.5); transform: translateX(-50%); animation: none; }
 body[data-rows='3'] { --rows: 3; } body[data-rows='4'] { --rows: 4; } .row:nth-child(1) { --k: 0; } .row:nth-child(2) { --k: 1; } .row:nth-child(3) { --k: 2; } .row:nth-child(4) { --k: 3; }
 body:is([data-rows='3'], [data-rows='4']) .row .score { font-size: calc(var(--u) * 4.4); } body:is([data-rows='3'], [data-rows='4']) .stars svg { width: calc(var(--u) * 3.6); }
+
+/* Zurück unter die Kacheln, nicht darauf */
+body:has(#posters[data-n='4']) #back { top: 57vh; } body:has(#posters[data-n='3']) #back { top: 63vh; }

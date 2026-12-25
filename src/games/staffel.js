@@ -62,6 +62,7 @@ export default class RelayGame extends Party {
     // Die Kamera zeigt beide Teams. Liegt eins weit zurück, fährt sie höher und weiter weg.
     const gap = Math.min(26, lead - low), z = -(lead - gap); this.camZ = damp(this.camZ, z, 5, dt); this.wide = damp(this.wide ?? 0, gap / 26, 2, dt);
     this.road.forEach((m, k) => { const base = Math.floor((-this.camZ - 14) / CH); m.position.z = -(base + k) * CH; }); this.sky.position.z = this.camZ; this.light.follow(0, this.camZ - 6);
+    this.gates.forEach((g, k) => { g.visible = k === LEGS - 1 || g.position.z < this.camZ + 2 + this.wide * 3; }); // Tore direkt vor der Kamera verdecken sonst die Bahn
     this.look(dt, [0, 4.6 + this.wide * 3.4, this.camZ + 8.4 + this.wide * 3], [0, 1.2, this.camZ - 6 - this.wide * 8]); this.fx.update(dt);
   }
   result() {
