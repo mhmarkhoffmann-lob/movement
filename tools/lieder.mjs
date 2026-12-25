@@ -1,4 +1,4 @@
-// Rechnet die Lieder von Beat-Party: node tools/lieder.mjs [jungle neon space]. Braucht ffmpeg für die mp3-Dateien in assets/musik.
+// Rechnet die Lieder von Beat-Party: node tools/lieder.mjs [s1 s2 …]. Braucht ffmpeg für die mp3-Dateien in assets/musik.
 // Jeder Klang wird einmal berechnet und dann so oft eingemischt, wie er vorkommt. Ein Lied dauert so nur Sekunden.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,9 @@ const VOICE = {
   chord: (ns, d, bright, side) => { const o = ns.flatMap((n) => [-13, -6, 0, 7, 12].map((c, i) => saw(hz(n + (c + side * (i - 2)) / 100), (i * 0.37 + side * 0.19 + n * 0.11 + 1) % 1))), q = filter(); return fill(d + 0.09, (t) => { let v = 0; for (const s of o) v += s(); const e = Math.min(1, t * 300) * (t < d ? 0.55 + 0.45 * Math.exp(-t * 9) : 0.55 * (1 - (t - d) / 0.09)), w = q((v / o.length) * 2.2, 500 + bright * Math.exp(-t * 7), 0.9); return w[0] * e; }); },
   lead: (n, d, kind, side) => { const f = hz(n), o = [-8, 0, 8].map((c, i) => (kind === 'square' ? square(hz(n + (c + side * 3) / 100), 0.35) : saw(hz(n + (c + side * 4) / 100), i * 0.31))), top = square(f * 2), q = filter(); return drive(fill(d + 0.07, (t) => { let v = 0; for (const s of o) v += s(); const e = Math.min(1, t * 350) * (t < d ? 0.7 + 0.3 * Math.exp(-t * 12) : 0.7 * (1 - (t - d) / 0.07)); return q(v * 0.42 + top() * 0.16, 1500 + 5200 * Math.exp(-t * 5), 1.1)[0] * e; }), 1.5); },
   pluck: (n) => { const a = square(hz(n), 0.3), q = filter(); return fill(0.22, (t) => q(a(), 400 + 5200 * Math.exp(-t * 26), 1.8)[0] * Math.exp(-t * 14) * Math.min(1, t * 900)); },
+  bell: (n) => { const f = hz(n); return fill(0.6, (t) => (Math.sin(TAU * f * t + 2.2 * Math.exp(-t * 9) * Math.sin(TAU * f * 2 * t)) * 0.8 + Math.sin(TAU * f * 4 * t) * 0.14 * Math.exp(-t * 18)) * Math.exp(-t * 6.5) * Math.min(1, t * 1200)); },
+  // Verzerrte Gitarre: Grundton und Quinte, kräftig übersteuert, dann oben gedämpft
+  guitar: (n, d, side) => { const o = [0, 7, 12].map((k, i) => saw(hz(n + k + side * 0.05), i * 0.29)), q = filter(), p = filter(); return fill(d + 0.06, (t) => { let v = 0; for (const s of o) v += s(); const e = Math.min(1, t * 500) * (t < d ? 0.75 + 0.25 * Math.exp(-t * 14) : 0.75 * (1 - (t - d) / 0.06)); return q(Math.tanh(p(v, 140, 0.7)[2] * 3.2), 3600, 0.8)[0] * 0.75 * e; }); },
   marimba: (n) => { const f = hz(n); return fill(0.45, (t) => (Math.sin(TAU * f * t + 1.6 * Math.exp(-t * 34) * Math.sin(TAU * f * 3.93 * t)) * Math.exp(-t * 9) + Math.sin(TAU * f * 2 * t) * 0.2 * Math.exp(-t * 14)) * Math.min(1, t * 1200)); },
 };
 const tone = (ch, i) => ch[0] + ch[1][((i % 3) + 3) % 3] + 12 * Math.floor(i / 3);
@@ -45,9 +48,9 @@ export function renderSong(id) {
   const mix = (to, b, t, v, pan = 0, r = b) => { const o = Math.round(t * RATE), L = v * Math.min(1, 1 - pan), R = v * Math.min(1, 1 + pan), n = Math.min(b.length, N - o); for (let i = 0; i < n; i++) { to[0][o + i] += b[i] * L; to[1][o + i] += r[i] * R; } };
   const hit = (k, t, v, pan) => { mix(drums, take(k, KIT[k]), t, v, pan); if (k === 'kick' && v > 0.6) kicks.push(t); if (k === 'clap') mix(send, cache.clap, t, v * 0.16); };
   const bass = (t, n, d) => mix(music, take(`b${n},${d.toFixed(3)}`, () => VOICE.bass(n, d)), t, 0.3);
-  const chord = (t, ch, d, v, bright = 5200) => { const ns = [ch[0] + 12, ...ch[1].map((k) => ch[0] + 24 + k)], q = [-1, 1].map((x) => take(`c${ns},${d.toFixed(3)},${bright},${x}`, () => VOICE.chord(ns, d, bright, x))); mix(music, q[0], t, v, 0, q[1]); mix(send, q[0], t, v * 0.25, 0, q[1]); };
-  const pluck = (t, n, v, pan) => { const b = take(`p${n}`, () => (s.voice === 'marimba' ? VOICE.marimba(n) : VOICE.pluck(n))); mix(music, b, t, v, pan); mix(send, b, t, v * 0.45, -pan); };
-  const lead = (t, n, d, v = 0.3) => { if (s.voice === 'marimba') { const b = take(`p${n}`, () => VOICE.marimba(n)), c = take(`p${n + 12}`, () => VOICE.marimba(n + 12)); mix(music, b, t, v * 1.5, -0.12); mix(music, c, t, v * 0.6, 0.2); } const q = [-1, 1].map((x) => take(`l${n},${d.toFixed(3)},${x}`, () => VOICE.lead(n, d, s.voice === 'square' ? 'square' : 'saw', x))), g = s.voice === 'marimba' ? v * 0.55 : v; mix(music, q[0], t, g, 0, q[1]); mix(send, q[0], t, g * 0.4, 0, q[1]); };
+  const chord = (t, ch, d, v, bright = 5200) => { if (s.voice === 'guitar' && bright > 3000) { const g = [-1, 1].map((x) => take(`g${ch[0]},${d.toFixed(3)},${x}`, () => VOICE.guitar(ch[0] + 12, d, x))); mix(music, g[0], t, v * 0.95, 0, g[1]); return; } const ns = [ch[0] + 12, ...ch[1].map((k) => ch[0] + 24 + k)], q = [-1, 1].map((x) => take(`c${ns},${d.toFixed(3)},${bright},${x}`, () => VOICE.chord(ns, d, bright, x))); mix(music, q[0], t, v, 0, q[1]); mix(send, q[0], t, v * 0.25, 0, q[1]); };
+  const pluck = (t, n, v, pan) => { const b = take(`p${n}`, () => (VOICE[s.voice] && s.voice !== 'guitar' ? VOICE[s.voice](n) : VOICE.pluck(n))); mix(music, b, t, v, pan); mix(send, b, t, v * 0.45, -pan); };
+  const lead = (t, n, d, v = 0.3) => { const soft = s.voice === 'marimba' || s.voice === 'bell'; if (soft) { const b = take(`p${n}`, () => VOICE[s.voice](n)), c = take(`p${n + 12}`, () => VOICE[s.voice](n + 12)); mix(music, b, t, v * 1.5, -0.12); mix(music, c, t, v * 0.6, 0.2); } const q = [-1, 1].map((x) => take(`l${n},${d.toFixed(3)},${x}`, () => VOICE.lead(n, d, s.voice === 'square' ? 'square' : 'saw', x))), g = soft ? v * 0.5 : v; mix(music, q[0], t, g, 0, q[1]); mix(send, q[0], t, g * 0.4, 0, q[1]); };
   const rise = (t, d, v) => { const f = filter(); mix(drums, fill(d, (x) => { const k = x / d; return f(rnd(), 400 + 7000 * k * k, 2.2)[1] * k * k; }), t, v); };
 
   const all = bars(s), last = all - 1, on = (r, i) => r && r[i] !== '.' && r[i] !== undefined;
@@ -87,7 +90,7 @@ export function renderSong(id) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SONGS)) {
   const [l, r] = renderSong(id), pcm = new Float32Array(l.length * 2); l.forEach((v, i) => { pcm[2 * i] = v; pcm[2 * i + 1] = r[i]; });
-  const out = fileURLToPath(new URL(`../assets/musik/${id}.mp3`, import.meta.url));
-  const p = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', 'pipe:0', '-af', 'highpass=f=32,equalizer=f=3000:width_type=o:w=2:g=2,alimiter=limit=0.89:level=0:attack=2:release=50', '-b:a', '192k', '-map_metadata', '-1', out], { input: Buffer.from(pcm.buffer), maxBuffer: 1e9 });
+  const out = fileURLToPath(new URL(`../assets/musik/beat-${id.slice(1)}.mp3`, import.meta.url));
+  const p = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', 'pipe:0', '-af', 'highpass=f=32,equalizer=f=3000:width_type=o:w=2:g=2,alimiter=limit=0.89:level=0:attack=2:release=50', '-b:a', '160k', '-map_metadata', '-1', out], { input: Buffer.from(pcm.buffer), maxBuffer: 1e9 });
   if (p.status) throw new Error(String(p.stderr)); console.log(id, (l.length / RATE).toFixed(1), 's');
 }

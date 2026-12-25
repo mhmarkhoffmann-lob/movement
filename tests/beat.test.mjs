@@ -1,12 +1,14 @@
 // Prüft Beat-Party: node --test tests/beat.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Chart, Delay, Judge, Limbs, POSES, flip, holds, rate, times } from '../src/games/beat-rules.js';
+import { existsSync } from 'node:fs';
+import { STAGES, GOAL, worth, Chart, Delay, Judge, Limbs, POSES, flip, holds, rate, times } from '../src/games/beat-rules.js';
+import { starsFor } from '../src/stages.js';
 import { SONGS, bars, beat } from '../src/games/beat-music.js';
 import { jog, play } from './sim.mjs';
 
 const rand = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const song = (seed, level, s = SONGS.neon) => { const c = new Chart(rand(seed), bars(s) * 8), l = []; while (!c.done) l.push(...c.next(level)); return l; };
+const song = (seed, n) => { const s = SONGS[`s${n}`], c = new Chart(rand(seed), bars(s) * 8, 16, STAGES[n - 1]), l = []; while (!c.done) l.push(...c.next()); return l; };
 const ramp = (t, at, len) => Math.max(0, Math.min(1, (t - at) / len));
 // Spielt eine Haltung ab und sammelt erkannte Schläge und Tritte
 function moves(pose, sec, opt) {
@@ -15,21 +17,28 @@ function moves(pose, sec, opt) {
   return { out, L, m, hits: out.filter((e) => e.type === 'hit') };
 }
 
-test('Lieder dauern gut eine Minute und enden mit einer Pose', () => {
-  for (const id in SONGS) { const s = SONGS[id], sec = bars(s) * 4 * beat(s); assert.ok(sec > 55 && sec < 72, `${id} ${sec}`); assert.equal(song(5, 1, s).at(-1).pose, 'up'); for (const r of ['kick', 'clap', 'hat', 'bass', 'arp']) assert.equal(s[r].length, 16, `${id} ${r}`); s.lead.forEach((l) => assert.equal(l.length, 16)); }
+test('Zehn Level mit eigenem Lied, jedes schneller, gut eine Minute lang, am Ende eine Pose', () => {
+  assert.equal(STAGES.length, 10); assert.equal(Object.keys(SONGS).length, 10); let was = 0;
+  for (const id in SONGS) { const s = SONGS[id], sec = bars(s) * 4 * beat(s); assert.ok(sec > 55 && sec < 72, `${id} ${sec}`); assert.ok(s.bpm > was, id); was = s.bpm; assert.equal(song(5, +id.slice(1)).at(-1).pose, 'up'); for (const r of ['kick', 'clap', 'hat', 'bass', 'arp', 'stab', ...(s.tom ? ['tom'] : [])]) assert.equal(s[r].length, 16, `${id} ${r}`); s.lead.forEach((l) => assert.equal(l.length, 16)); assert.ok(existsSync(new URL(`../assets/musik/beat-${id.slice(1)}.mp3`, import.meta.url)), id); assert.ok(existsSync(new URL(`../assets/beat-${id.slice(1)}.jpg`, import.meta.url)), `Bild ${id}`); }
 });
-test('Muster sind spielbar: kein Fuß ohne Zeit zum Absetzen, Pausen um jede Pose', () => {
-  for (let k = 1; k < 60; k++) for (let n = 1; n < 8; n++) {
-    const l = song(k * 91, n), notes = l.filter((q) => q.limb), holdsAt = l.filter((q) => q.pose);
+test('Muster sind in jedem Level spielbar: Zeit zum Absetzen, Pausen um Posen und Bomben', () => {
+  for (let k = 1; k < 60; k++) for (let n = 1; n <= 10; n++) {
+    const l = song(k * 91, n), all = l.filter((q) => q.limb), notes = all.filter((q) => !q.bomb), holdsAt = l.filter((q) => q.pose);
     for (const a of notes) {
-      for (const b of notes) if (b !== a && b.at >= a.at) { if (a.limb === b.limb) assert.ok(b.at - a.at >= 2, `${a.at} ${b.at} ${a.limb}`); if (a.limb[1] === 'f' && b.limb === flip(a.limb)) assert.ok(b.at - a.at >= 2); }
+      for (const b of notes) if (b !== a && b.at >= a.at) { if (a.limb === b.limb) assert.ok(b.at - a.at >= 2, `${n}: ${a.at} ${b.at} ${a.limb}`); if (a.limb[1] === 'f' && b.limb === flip(a.limb)) assert.ok(b.at - a.at >= 2); }
       for (const h of holdsAt) assert.ok(a.at <= h.at - 1 || a.at >= h.at + h.len + 2);
     }
-    assert.ok(notes.length > 30); assert.ok(holdsAt.every((h) => POSES.includes(h.pose)));
-    for (const x of ['lh', 'rh', 'lf', 'rf']) assert.ok(notes.some((q) => q.limb === x), x);
+    for (const b of all.filter((q) => q.bomb)) assert.ok(notes.every((q) => q.limb !== b.limb || Math.abs(q.at - b.at) >= 3)); assert.ok(notes.length > 30); assert.ok(holdsAt.every((h) => POSES.includes(h.pose)));
+    for (const x of ['lh', 'rh', 'lf', 'rf']) assert.ok(notes.some((q) => q.limb === x), `${n} ${x}`);
   }
 });
-test('Höhere Level bringen mehr Symbole', () => { const avg = (n) => { let s = 0; for (let k = 1; k < 40; k++) s += song(k * 37, n).length; return s; }; for (let n = 1; n < 5; n++) assert.ok(avg(n + 1) > avg(n), `${n}`); });
+test('Jedes Level ist schwerer: mehr Symbole je Sekunde, weniger Zeit zum Schauen', () => { const rate = (n) => { let s = 0; for (let k = 1; k < 150; k++) s += song(k * 37, n).filter((q) => q.limb).length; const S = SONGS[`s${n}`]; return s / 149 / (bars(S) * 4 * beat(S)); }; for (let n = 1; n < 10; n++) { assert.ok(rate(n + 1) > rate(n) * 1.02, `${n}: ${rate(n)} ${rate(n + 1)}`); assert.ok(STAGES[n].lead < STAGES[n - 1].lead); } });
+test('Besonderheiten kommen in ihren Leveln vor, sonst nicht', () => { for (let n = 1; n <= 10; n++) { const l = Array.from({ length: 30 }, (_, k) => song(k * 53 + 1, n)).flat(), S = STAGES[n - 1]; for (const x of ['pair', 'ghost', 'bomb', 'cross']) assert.equal(l.some((q) => q[x]), !!S[x], `${n} ${x}`); } });
+test('Sterne nach Anteil, eine Bombe kostet nur beim Hauen', () => {
+  assert.deepEqual([0, GOAL - 0.01, GOAL, GOAL * 1.5, GOAL * 2, 1].map((x) => starsFor(GOAL, x)), [0, 0, 1, 2, 3, 3]); assert.equal(worth([{ limb: 'lh' }, { limb: 'lh', warm: true }, { limb: 'rh', bomb: true }, { pose: 'up' }]), 4);
+  const run = (limb, d) => { const J = new Judge(new Delay(0.3), true); J.add({ t: 5, limb: 'lh', bomb: true }); J.add({ t: 5, limb: 'rh' }); const m = J.move({ limb, type: 'hit', t: 5.3 + d }), e = J.expire(9); return { bang: m.some((q) => q.bang), hit: m.some((q) => !q.bang), missed: e.missed.length }; };
+  assert.deepEqual(run('lh', 0.05), { bang: true, hit: false, missed: 1 }); assert.deepEqual(run('rh', 0.05), { bang: false, hit: true, missed: 0 }); assert.equal(run('lh', 0.4).bang, false);
+});
 
 const box = (hz, z = 0) => (t) => { const n = Math.floor(t * hz), f = t * hz - n, k = Math.sin(Math.min(1, f / 0.7) * Math.PI), g = { x: 0.35, y: 0.1 }, a = (s) => ({ x: s * (g.x + k * 0.75 * (1 - z)), y: g.y - k * 0.15, z: 0.2 + k * (0.3 + z) }), r = (s) => ({ x: s * g.x, y: g.y, z: 0.2 }); return n % 2 ? { l: r(-1), r: a(1) } : { l: a(-1), r: r(1) }; };
 test('Abwechselnde Schläge zur Seite werden einzeln und mit der richtigen Hand erkannt', () => {
@@ -47,7 +56,7 @@ test('Posen werden erkannt und unterschieden', () => {
 
 // Ein Kind, das genau im gehörten Takt schlägt, aber alles kommt verspätet an
 function concert(lag, { start = 0.33, jitter = 0.05, easy = true, bpm = 116, wrong = 0 } = {}) {
-  const r = rand(77), D = new Delay(start), J = new Judge(D, easy), eighth = 30 / bpm, l = song(9, 2).filter((n) => n.limb).map((n) => ({ ...n, t: n.at * eighth })), ev = l.map((n) => ({ limb: r() < wrong ? flip(n.limb) : n.limb, type: 'hit', t: n.t + lag + (r() - 0.5) * 2 * jitter })).sort((a, b) => a.t - b.t);
+  const r = rand(77), D = new Delay(start), J = new Judge(D, easy), eighth = 30 / bpm, l = song(9, 2).filter((n) => n.limb && !n.bomb).map((n) => ({ ...n, t: n.at * eighth })), ev = l.map((n) => ({ limb: r() < wrong ? flip(n.limb) : n.limb, type: 'hit', t: n.t + lag + (r() - 0.5) * 2 * jitter })).sort((a, b) => a.t - b.t);
   l.forEach((n) => J.add(n)); const got = []; let miss = 0; for (const e of ev) { miss += J.expire(e.t).missed.length; got.push(...J.move(e)); } miss += J.expire(1e9).missed.length;
   return { D, got: got.filter((g) => !g.note.warm), miss, n: l.length };
 }
