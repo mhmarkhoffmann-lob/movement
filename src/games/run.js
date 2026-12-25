@@ -411,7 +411,7 @@ if (o.power) {
 export default class RunGame {
   static id = 'run'; static title = 'Abenteuerlauf'; static song = 'run';
   static how = [['run', 'Lauf auf der Stelle'], ['jump', 'Hüpf drüber'], ['duck', 'Duck dich drunter'], ['side', 'Schritt zur Seite']];
-  static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title, img: w.img || id }));
+  static cast(id) { return WORLDS[id]?.cast; } static variants = Object.entries(WORLDS).map(([id, w]) => ({ id, title: w.title, img: w.img || id }));
   constructor(app, variant = 'stars') {
     const world = WORLDS[variant];
     this.song = world.song; this.app = app; const seed = Math.floor(Math.random() * 1e6);
