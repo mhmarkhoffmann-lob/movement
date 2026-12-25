@@ -81,7 +81,8 @@ export class Crew {
     if (learn) { const k = s.hx === null ? 1 : ease(dt, 0.4); s.hx = s.hx === null ? o.x : s.hx + (o.x - s.hx) * k; s.hS = s.hS ? s.hS + (o.S - s.hS) * k : o.S; }
     const near = s.hS ? s.S / s.hS : 1; s.near = near;
     // Kinder wandern mit der Zeit etwas, der Platz wandert langsam mit
-    if (!learn && s.hx !== null && near > 0.8 && near < 1.12 && s.move < 0.8) { const k = ease(dt, 9); s.hx += (o.x - s.hx) * k; s.hS += (o.S - s.hS) * k; }
+    if (!learn && s.hx !== null && near > 0.5 && near < 1.12 && s.move < 0.8) { const k = ease(dt, near < 0.88 ? 3 : 9); // stand jemand beim Einmessen zu weit vorne, rückt der Platz nach hinten
+      s.hx += (o.x - s.hx) * k; s.hS += (o.S - s.hS) * k; }
     s.front = near > (s.front ? 1.2 : FRONT);
     // Wie viel bewegt sich der Körper? Gemessen in Rumpflängen je Sekunde, die drei schnellsten Gelenke zählen.
     const q = JOINTS.map((k) => ({ x: o.l[k].x * aspect, y: o.l[k].y, v: (o.l[k].visibility ?? 1) > 0.5 && o.l[k].y < 1 }));

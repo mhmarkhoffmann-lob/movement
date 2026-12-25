@@ -69,3 +69,9 @@ test('Drachenboot: Schläge zählen einmal, zusammen ist mehr wert als durcheina
   const play = (off) => { const b = new Crewbeat(4); let all = 0; for (let f = 0; f < 600; f++) { const t = f / 60; for (let i = 0; i < 4; i++) if (Math.round((t - i * off) * 60) % 60 === 0) b.add(i, t); if (b.take(t)?.all) all++; } return all; }; assert.ok(play(0.05) >= 9); assert.ok(play(0.25) < 2);
 });
 test('Fluss: Hindernisse stehen weit genug auseinander', () => { const l = river(rnd(5)); l.forEach((o, k) => k && assert.ok(o.m - l[k - 1].m >= 28)); assert.ok(new Set(l.map((o) => o.kind)).size === 3); assert.ok(FRONT > 1.25); });
+
+test('Wer beim Einmessen zu weit vorne stand, wird nach ein paar Sekunden trotzdem beim Vorrennen erkannt', () => {
+  // Eingemessen wird mit 0,14, der richtige Platz liegt weiter hinten bei 0,108
+  const r = film({ len: 14, at: (t) => line({ 2: { S: t > 10 && t < 12 ? 0.108 * 1.55 : 0.108 } }) }), at = (s) => r.log.find((l) => l.t > s).front;
+  assert.deepEqual(at(9), [false, false, false, false]); assert.deepEqual(at(11.5), [false, false, true, false]); assert.ok(at(13.5).every((f) => !f));
+});
