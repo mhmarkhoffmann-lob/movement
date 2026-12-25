@@ -2,26 +2,20 @@
 // Boxen startet eine Rakete, Hüpfen zündet die Superbombe. Die Regeln stehen in sky-rules.js, das Aussehen in sky-art.js.
 import { THREE, bend, clamp, clay, Confetti, damp, dispose, fit, G, glow, mesh, part, rng, shiny, sun } from '../kit.js';
 import { HEROES } from '../characters.js';
-import { BASE, H, Helm, MAXBOMBS, MAXGUN, STAGES, Sky, TIME, WAVES, opened } from './sky-rules.js';
-import { CHUNK, Crowd, EXTRAS, FLOOR, LANDS, Orbs, SPEED, TILT, bubble, buddy, chief, chunks, clouds, floor, foe, missile, plane, ray, rock, shell, star } from './sky-art.js';
+import { outcome, stageOf, unlockable } from '../stages.js';
+import { BASE, H, Helm, MAXBOMBS, MAXGUN, STAGES, Sky, TIME, WAVES } from './sky-rules.js';
+import { CHUNK, Crowd, EXTRAS, FLOOR, LANDS, Orbs, SPEED, TILT, bubble, buddy, chief, chunks, clouds, fence, floor, foe, missile, plane, ray, rock, shell, star } from './sky-art.js';
 
 const EYE = 32, FOV = (Math.atan(H / EYE) * 360) / Math.PI; // Abstand der Kamera zur Flugebene, dort ist das Bild genau 18 hoch
-const COLORS = { bat: ['#b58bff', '#7b4dd8'], disc: ['#ff5d7a', '#8ff0ff'], wasp: ['#ffc21f', '#fff3a0'], puff: ['#3fffc8', '#ff8a1f'], bomber: ['#ff8a1f', '#93a7dc'], gold: ['#ffd21f', '#ffffff'], tower: ['#ff6a4a', '#aeb8d6'] };
+const COLORS = { bat: ['#b58bff', '#7b4dd8'], disc: ['#ff5d7a', '#8ff0ff'], wasp: ['#ffc21f', '#fff3a0'], puff: ['#3fffc8', '#ff8a1f'], bomber: ['#ff8a1f', '#93a7dc'], gold: ['#ffd21f', '#ffffff'], tower: ['#ff6a4a', '#aeb8d6'], block: ['#2f9ad8', '#c8f0ff'], chip: ['#2f9ad8', '#c8f0ff'], snake: ['#4fc05a', '#ffd23d'], ghost: ['#2fb87a', '#c8ffe6'] };
 const GOT = { gun: 'FEUERKRAFT!', rocket: 'RAKETEN!', shield: 'SCHILD!', drone: 'BEGLEITER!', bomb: 'SUPERBOMBE!', heart: 'EIN HERZ!' };
 
 export default class SkyGame {
   static id = 'sky'; static title = 'Wolkenjäger'; static song = 'sky1'; static shared = true;
-  static stages = true; static ask = 'Welcher Einsatz?'; static variants = LANDS.map((l, k) => ({ id: `s${k + 1}`, title: `Level ${k + 1}: ${l.name}` }));
-  static get note() { return 'Fünf Level'; }
-  static tiles(app) {
-    const got = app.store.get('sky.stars', {});
-    return LANDS.map((l, k) => { const n = k + 1, open = !!app.set.open || opened(n, got); return { id: `s${n}`, img: `sky-tile-${n}`, n, title: l.name, locked: !open, stars: open ? got[n] || 0 : null, note: open ? '' : `Erst Level ${k} schaffen` }; });
-  }
-  static hints(id) { return [STAGES[+id.slice(1) - 1].new, ...this.how.slice(1)]; }
   static how = [['side', 'Geh nach links und rechts'], ['punch', 'Box: Rakete!'], ['jump', 'Hüpf: Superbombe!']];
 
   constructor(app, id = 's1') {
-    this.app = app; const n = (this.n = +id.slice(1)), L = (this.land = LANDS[n - 1]), s = (this.scene = new THREE.Scene()); this.song = `sky${n}`; app.sound.heat = (n - 1) / 8;
+    this.app = app; const n = (this.n = stageOf(id)), L = (this.land = LANDS[n - 1]), s = (this.scene = new THREE.Scene()); this.song = `sky${n}`; app.sound.heat = (n - 1) / 12;
     this.sky = new Sky(rng(1 + Math.floor(Math.random() * 1e6)), n, { players: app.count, easy: app.easy, lives: app.set.lives });
     s.background = new THREE.Color(L.fog); s.fog = new THREE.Fog(L.fog, 50, 76); this.light = sun(s, { sky: L.sky, ground: L.ground, color: L.sun, power: 2.4, ambient: 1.5 }); this.light.d.castShadow = false; this.light.d.position.set(-9, 12, 16);
     this.land3 = new THREE.Group(); this.land3.rotation.x = -TILT; this.land3.position.set(0, -2, FLOOR); s.add(this.land3); this.floor = floor(L); this.land3.add(this.floor);
@@ -33,7 +27,7 @@ export default class SkyGame {
       return { p, m, g, pal, ball, helm: new Helm(app.count === 2), spin: 0, boxed: 0, bombed: 0, moved: 0, level: { n, tries: 1 } };
     });
     this.figs = new Map(); this.spare = {}; this.orbs = new Orbs(s); this.starsM = new Crowd(s, star(), shiny, 70); this.rocketsM = new Crowd(s, missile(), shiny, 40); this.rocksM = new Crowd(s, rock(), clay, 14); this.shellsM = new Crowd(s, shell(), shiny, 40);
-    this.bubbles = [0, 1, 2, 3].map(() => { const b = bubble(); s.add(b); return b; }); this.ray = ray(); s.add(this.ray); this.fx = new Confetti(s, 220); this.fx.gravity = 6;
+    this.bubbles = [0, 1, 2, 3].map(() => { const b = bubble(); s.add(b); return b; }); this.ray = ray(); s.add(this.ray); this.fences = n > 7 ? [0, 1, 2].map(() => { const f = fence(); s.add(f); return f; }) : []; this.fx = new Confetti(s, 220); this.fx.gravity = 6;
     this.cam = new THREE.PerspectiveCamera(FOV, 1.78, 1, 200); this.t = 0; this.run = 0; this.shake = 0; this.over = false; this.end = 0; this.dark = 0;
   }
 
@@ -80,6 +74,9 @@ export default class SkyGame {
     if (type === 'out') { S.play('retry'); ui.pop(i, 'Reparatur!', '#46e6ff'); } if (type === 'back') { S.play('go'); fx.ring(q.p.x, BASE, 0.6, c, 5, false, 0.6); }
     if (type === 'bomb') { S.play('ko'); S.play('boom'); S.say('Superbombe!'); ui.pop(i, 'SUPERBOMBE!', '#e0c8ff'); this.app.jolt(1); this.shake = 1.2; fx.flash(x, y + 1, 1.5, '#7a3dff', 4, 0.35); for (let k = 0; k < 3; k++) fx.ring(x, y, 1 + k * 0.1, ['#6a4aff', '#a03dff', '#c88a10'][k], 13 + k * 7, false, 0.8 + k * 0.25); if (solo) this.app.stop(0.1); }
     if (type === 'boss') { ui.banner(`${e.name}!`); S.say('Achtung, Endgegner!'); S.play('rumble'); S.play('level'); S.heat = 1; this.shake = 0.7; } if (type === 'rage') { ui.banner('Jetzt wird er wild!'); S.play('growl'); this.app.jolt(0.8); this.shake = 0.8; fx.ring(x, y, 1, '#ff3d6e', 9, false, 0.6); }
+    if (type === 'again') { ui.banner('Er kommt zurück!'); S.play('growl'); S.play('level'); this.app.jolt(1); this.shake = 1.2; fx.ring(x, y, 1, '#ffd21f', 12, false, 0.7); fx.burst(x, y, 1, 50, ['#ff3d6e', '#ffd21f', '#ffffff'], 11, 1.6); }
+    if (type === 'crack') { S.play('splat'); fx.ring(x, y, 0.5, '#7ae0ff', 3, false, 0.4); fx.sparks.burst(x, y, 0.8, 12, ['#7ae0ff', '#ffffff'], 6, 1); } if (type === 'wall') S.play('warn');
+    if (type === 'pass') { ui.pop(i, 'Durch! +20', '#7dff9a'); S.play('sparkle'); fx.ring(x, y, 0.5, '#7dff9a', 3.4, false, 0.4); }
     if (type === 'rain') S.play('warn'); if (type === 'charge') S.play('rise'); if (type === 'laser') { S.play('zap'); this.shake = 0.6; }
     if (type === 'won') { S.play('ko'); S.play('cheer'); ui.banner('Besiegt!'); S.say('Endgegner besiegt!'); this.app.jolt(1); this.shake = 1.4; this.bang = 1.7; if (solo) this.app.stop(0.12); else this.app.slowmo(0.4, 0.5); this.pl.forEach((k) => { ui.pop(k.p.i, 'Bonus +300', '#ffd21f'); ui.edge(k.p.i, '#ffd21f'); }); }
   }
@@ -107,13 +104,13 @@ export default class SkyGame {
 
     // Gegner: Figuren werden wiederverwendet
     const seen = new Set(); for (const f of G0.foes) {
-      seen.add(f.id); let o = this.figs.get(f.id); if (!o) { o = this.spare[f.kind]?.pop() || foe(this.scene, f.kind); this.figs.set(f.id, o); o.g.visible = true; }
-      const g = o.g, grow = Math.min(1, f.t / 0.25), calm = f.warn ? 1 + Math.abs(Math.sin(t * 16)) * 0.22 : 1; let k = grow; g.position.set(f.x, f.y, 0); g.rotation.set(0, 0, 0); o.move(t + f.id, f.kind === 'wasp' ? 2 : f.kind === 'gold' ? 0.6 : 1); o.flash(f.hurt > 0 || (f.warn && Math.sin(t * 26) > 0.55));
+      seen.add(f.id); let o = this.figs.get(f.id); if (!o) { o = this.spare[f.look]?.pop() || foe(this.scene, f.look); this.figs.set(f.id, o); o.g.visible = true; }
+      const g = o.g, grow = Math.min(1, f.t / 0.25), calm = f.warn ? 1 + Math.abs(Math.sin(t * 16)) * 0.22 : 1; let k = grow; g.position.set(f.x, f.y, 0); g.rotation.set(0, 0, 0); o.move(t + f.id, f.kind === 'wasp' ? 2 : f.kind === 'gold' ? 0.6 : 1); if (f.kind === 'ghost') o.fade(!!f.faint); if (!f.faint) o.flash(f.hurt > 0 || (f.warn && Math.sin(t * 26) > 0.55));
       if (f.kind === 'tower') { const [a, b, s] = this.below(f.x, f.y), c = Math.cos(TILT), n = Math.sin(TILT); g.position.set(a, -2 + b * c, FLOOR - b * n); g.rotation.x = -TILT; k = s; const p = G0.aim(f.x, f.y); if (p) o.spin.rotation.z = Math.atan2(p.y - f.y, p.x - f.x) + Math.PI / 2; }
-      else { if (f.kind === 'wasp') { g.rotation.z = (f.a ?? -Math.PI / 2) + Math.PI / 2; k *= calm; } if (f.kind === 'puff') k *= (f.warn ? 1.15 : 0.9) * calm; if (f.kind === 'disc') g.rotation.z = Math.sin(t * 3 + f.id) * 0.22; if (f.kind === 'bat') g.rotation.z = clamp(f.vx * 0.05, -0.4, 0.4); if (f.kind === 'bomber') g.rotation.y = clamp(f.vx * 0.08, -0.4, 0.4); if (f.kind === 'gold') { g.rotation.y = Math.sin(t * 2.4) * 0.5; if (Math.random() < dt * 14) fx.sparks.one(f.x + (Math.random() - 0.5) * 2, f.y + (Math.random() - 0.5) * 2, 0.6, 0, 1, 0, '#ffe14a', 0.3, 0.5, 0); } this.shade(f.x, f.y, f.r); }
+      else { if (f.kind === 'wasp') { g.rotation.z = (f.a ?? -Math.PI / 2) + Math.PI / 2; k *= calm; } if (f.kind === 'puff') k *= (f.warn ? 1.15 : 0.9) * calm; if (f.kind === 'disc') g.rotation.z = Math.sin(t * 3 + f.id) * 0.22; if (f.kind === 'chip') g.rotation.z = t * 3 * f.side; if (f.kind === 'block') g.rotation.set(Math.sin(t * 1.3 + f.id) * 0.2, Math.sin(t + f.id) * 0.4, Math.sin(t * 1.7 + f.id) * 0.2); if (f.kind === 'ghost') g.rotation.z = Math.sin(t * 2.6 + f.id) * 0.16; if (f.kind === 'snake') { g.rotation.z = clamp(f.vx * 0.09, -0.6, 0.6); if (f.look === 'snakehead') g.position.z = 0.3; } if (f.kind === 'bat') g.rotation.z = clamp(f.vx * 0.05, -0.4, 0.4); if (f.kind === 'bomber') g.rotation.y = clamp(f.vx * 0.08, -0.4, 0.4); if (f.kind === 'gold') { g.rotation.y = Math.sin(t * 2.4) * 0.5; if (Math.random() < dt * 14) fx.sparks.one(f.x + (Math.random() - 0.5) * 2, f.y + (Math.random() - 0.5) * 2, 0.6, 0, 1, 0, '#ffe14a', 0.3, 0.5, 0); } this.shade(f.x, f.y, f.r); }
       g.scale.setScalar(k);
     }
-    for (const [id, o] of this.figs) if (!seen.has(id)) { o.g.visible = false; o.flash(false); (this.spare[o.key] ||= []).push(o); this.figs.delete(id); }
+    for (const [id, o] of this.figs) if (!seen.has(id)) { o.g.visible = false; o.fade(false); o.flash(false); (this.spare[o.key] ||= []).push(o); this.figs.delete(id); }
     const b = G0.boss; if (b) {
       this.chief ||= chief(this.scene, this.n); const g = this.chief.g, d = b.dead ? b.gone : 0; this.chief.move(t, 0.5); this.chief.flash(b.hurt > 0 && !b.dead || (b.laser?.warn > 0 && Math.sin(t * 24) > 0.6)); g.position.set(b.x + (b.dead ? Math.sin(t * 60) * 0.3 : 0), b.y - d * d * 0.8, 0); g.rotation.set(0.12, Math.sin(t * 1.1) * 0.22, Math.sin(t * 1.6) * 0.06 + d * 0.35); g.scale.setScalar((b.rage && !b.dead ? 1.04 + Math.sin(t * 9) * 0.03 : 1) * Math.max(0.01, 1 - Math.max(0, d - 1.3) * 1.6)); g.visible = d < 1.9;
       if (g.visible) this.shade(b.x, b.y, 3.3); if (b.rage && !b.dead && Math.random() < dt * 22) fx.sparks.one(b.x + (Math.random() - 0.5) * 5, b.y + 1.5, -0.4, 0, 5, 0, '#ff5a3a', 0.8, 0.7, 0);
@@ -126,8 +123,10 @@ export default class SkyGame {
     for (const s of G0.bullets) {
       if (s.kind === 'rock') { this.rocksM.put(s.x, s.y, 0, t * 4 + s.id, t * 3, 0, 1); if (s.y > 6) { this.orbs.put(s.x, 5.6, 0.75, 0.75, Math.sin(t * 22) > 0 ? '#ff2348' : '#ffb02e'); this.orbs.put(s.x, 0, 0.3, 9, '#ff2348'); } else if (Math.random() < dt * 40) fx.sparks.one(s.x, s.y + 0.7, 0, (Math.random() - 0.5) * 2, 3, 0, '#ff7a1a', 0.7, 0.5, 0); }
       else if (s.kind === 'bomb') { this.orbs.put(s.x, s.y, 1, 1, '#ff5a1f', 0, -0.6); this.shellsM.put(s.x, s.y, 0.4, t * 5, t * 3 + s.id, 0, 1); }
-      else { const k = 0.72 + Math.sin(t * 18 + s.id) * 0.06; this.orbs.put(s.x, s.y, k, k, s.kind === 'spike' ? '#b04aff' : '#ff2d6a'); }
+      else if (s.kind === 'ice') { const k = 1.35 + Math.sin(t * 12) * 0.1; this.orbs.put(s.x, s.y, k, k, '#2fb0ff'); if (Math.random() < dt * 30) fx.sparks.one(s.x, s.y + 0.6, 0.4, (Math.random() - 0.5) * 2, 2, 0, '#c8f0ff', 0.4, 0.5, 0); }
+      else { const k = 0.72 + Math.sin(t * 18 + s.id) * 0.06; this.orbs.put(s.x, s.y, k, k, s.kind === 'spike' ? '#b04aff' : s.kind === 'shard' ? '#1f9aff' : '#ff2d6a'); }
     }
+    this.fences.forEach((f, k) => { const w = G0.walls[k]; f.visible = !!w; if (w) { f.position.set(0, w.y, 0.2); f.userData.set(w.gaps, t); } });
     for (const s of G0.rockets) { this.rocketsM.put(s.x, s.y, 0.4, 0, 0, s.a - Math.PI / 2, 1); fx.sparks.one(s.x - Math.cos(s.a) * 0.6, s.y - Math.sin(s.a) * 0.6, 0.2, 0, -2, 0, '#ff9a3a', 0.4, 0.3, 0); }
     for (const s of G0.stars) this.starsM.put(s.x, s.y, 0.2, 0, t * 4 + s.id, 0, Math.min(1, s.t * 6 + 0.2));
     this.bubbles.forEach((g, k) => { const s = G0.items[k]; g.visible = !!s; if (s) { g.position.set(s.x, s.y, 0.8); g.userData.show(s.kind, t); } });
@@ -137,9 +136,9 @@ export default class SkyGame {
   render(r) { bend.value.set(0, 0); const a = this.cam.aspect; this.cam.fov = fit(FOV, a); this.cam.updateProjectionMatrix(); r.render(this.scene, this.cam); }
 
   result() {
-    const G0 = this.sky, n = this.n, won = G0.state === 'won', best = G0.medals, got = this.app.store.get('sky.stars', {}), fresh = won && !got[n]; if (best > (got[n] || 0)) { got[n] = best; this.app.store.set('sky.stars', got); }
-    const next = n < STAGES.length && (won || got[n] || this.app.set.open) ? { id: `s${n + 1}`, text: fresh ? `Neu: Level ${n + 1}` : `Weiter: Level ${n + 1}` } : null, all = Math.round(G0.rate * 100);
-    return { title: !won ? 'Fast geschafft!' : n === STAGES.length ? 'Alle fünf geschafft!' : `Level ${n} geschafft!`, say: won ? 'Geschafft!' : 'Zeit um!', next, team: true, winner: -1, rows: this.pl.map(({ p, level }) => ({ i: p.i, value: p.points, level, stars: best, extra: `${won ? '' : `${STAGES[n - 1].boss} ist entkommen. `}${p.kills} Abschüsse, ${p.items} Extras, ${p.hits}-mal Peng. ${this.pl.length > 1 ? 'Zusammen ' : ''}${all} % erwischt` })) };
+    const G0 = this.sky, n = this.n, won = G0.state === 'won', best = G0.medals, all = Math.round(G0.rate * 100), { title, say, next } = outcome(this.app, 'sky', n, STAGES.length, best);
+    return { title, say, next, team: true, winner: -1, rows: this.pl.map(({ p, level }) => ({ i: p.i, value: p.points, level, stars: best, extra: `${won ? '' : `${STAGES[n - 1].boss} ist entkommen. `}${p.kills} Abschüsse, ${p.items} Extras, ${p.hits}-mal Peng. ${this.pl.length > 1 ? 'Zusammen ' : ''}${all} % erwischt` })) };
   }
   dispose() { dispose(this.scene); }
 }
+unlockable(SkyGame, LANDS.map((l, k) => ({ name: l.name, img: `sky-tile-${k + 1}`, new: STAGES[k].new })), { ask: 'Welcher Einsatz?', hints: (id) => [STAGES[stageOf(id) - 1].new, ...SkyGame.how.slice(1)] });

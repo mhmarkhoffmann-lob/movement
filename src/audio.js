@@ -19,8 +19,8 @@ const SONGS = {
   const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`glide${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums };
 });
 
-// Musik der fünf Einsätze von Wolkenjäger
-[['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`sky${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums }; });
+// Musik der zehn Einsätze von Wolkenjäger
+[['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158], ['ice', 2, 160], ['jungle', -3, 162], ['lab', 2, 164], ['volcano', -4, 168], ['glide', 5, 176]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`sky${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums }; });
 
 export class Sound {
   constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
