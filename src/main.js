@@ -194,16 +194,16 @@ class App {
       this.sound.play('select'); this.ask = K.ask; $('#back').hidden = false;
       this.posters(K.games.map((g) => ({ img: g.id, title: g.title, note: g.note, pick: () => this.choose(g) }))); return;
     }
-    if (K.crew && !n) {
-      if (K.counts.length === 1) return this.choose(K, variant, K.counts[0]);
-      this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.faces ||= {};
-      this.posters(K.counts.map((k) => ({ src: (this.faces[k] ||= this.menu.portrait(this.r, TEAM.slice(0, k))), title: ['', '', 'Zu zweit', 'Zu dritt', 'Zu viert'][k], note: 'Nebeneinander vor der Kamera', pick: () => this.choose(K, variant, k) })));
-      return;
-    }
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false;
       if (K.tiles) { this.posters(K.tiles(this).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) }))); return; }
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
+      return;
+    }
+    if (K.crew && !n) {
+      if (K.counts.length === 1) return this.choose(K, variant, K.counts[0]);
+      this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.faces ||= {};
+      this.posters(K.counts.map((k) => ({ src: (this.faces[k] ||= this.menu.portrait(this.r, TEAM.slice(0, k))), title: ['', '', 'Zu zweit', 'Zu dritt', 'Zu viert'][k], note: 'Nebeneinander vor der Kamera', pick: () => this.choose(K, variant, k) })));
       return;
     }
     if (!n) {

@@ -103,7 +103,7 @@ class FarbalarmGame extends Party {
   }
   result() {
     const win = this.best(), avg = Math.round(this.mean());
-    return this.stage({ title: this.stars ? '' : 'Fast geschafft!', say: this.stars ? 'Geschafft!' : 'Zeit um!', winner: win, rows: this.pl.map((p) => ({ i: p.i, value: p.points, badge: p.fast < 99 ? `${p.fast.toFixed(1).replace('.', ',')} s` : 'Mitgemacht', extra: `${p.wins} Buzzer. Zusammen ${avg} von ${this.fine[Math.min(2, this.stars)]} im Schnitt` })) });
+    return this.stage({ winner: win, rows: this.pl.map((p) => ({ i: p.i, value: p.points, badge: p.fast < 99 ? `${p.fast.toFixed(1).replace('.', ',')} s` : 'Mitgemacht', extra: `${p.wins} Buzzer. Zusammen ${avg} von ${this.fine[Math.min(2, this.stars)]} im Schnitt` })) });
   }
 }
 

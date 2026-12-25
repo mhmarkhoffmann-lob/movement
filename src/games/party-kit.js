@@ -1,17 +1,12 @@
 // Gemeinsames für die Spiele zu mehreren: Spieler, Bühne, Kulissen
 import { THREE, G, part, mesh, clay, glow, bend, sun, backdrop, Confetti, dispose, fit } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
-import { WORLDS4, opened } from './party-levels.js';
+import { outcome, stageOf, unlockable } from '../stages.js';
+import { WORLDS4 } from './party-levels.js';
 export const PARTYCOL = ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a', '#b58bff', '#ffffff'];
 
-// Macht aus einem Spiel eins mit zehn Leveln zum Freispielen. Sterne gelten für die ganze Gruppe.
-export function staged(K, LEVELS) {
-  return Object.assign(K, {
-    stages: true, ask: 'Welches Level?', levels: LEVELS, variants: LEVELS.map((l, k) => ({ id: `s${k + 1}`, title: `Level ${k + 1}: ${l.name}` })),
-    tiles(app) { const got = app.store.get(`${K.id}.stars`, {}); return LEVELS.map((l, k) => { const n = k + 1, open = !!app.set.open || opened(n, got); return { id: `s${n}`, img: `${K.id}-${n}`, n, title: l.name, locked: !open, stars: open ? got[n] || 0 : null, note: open ? '' : `Erst Level ${k} schaffen` }; }); },
-    hints: (id) => (id === 's1' ? K.how : [LEVELS[+id.slice(1) - 1].new, ...K.how.slice(0, 3)]),
-  });
-}
+// Zehn Level zum Freispielen. Sterne gelten für die ganze Gruppe, die Hinweise nennen zuerst das Neue.
+export function staged(K, list) { const note = K.note; K.levels = list; unlockable(K, list, { hints: (id) => (stageOf(id) === 1 ? K.how : [list[stageOf(id) - 1].new, ...K.how.slice(0, 3)]) }); K.note = note; return K; }
 // Kulisse am Rand, je Welt eine andere
 export function prop(w, x, z, h, i, r) {
   const c = w.tint[i % 3], k = w.prop;
@@ -28,7 +23,7 @@ export function prop(w, x, z, h, i, r) {
 
 export class Party {
   constructor(app, variant, { light = {}, fov = 40, back = {}, near = 30, far = 100 }) {
-    const K = this.constructor; this.lv = +(variant || 's1').slice(1); this.L = K.levels[this.lv - 1]; const w = (this.w = WORLDS4[this.L.world]), sky = w.img, fog = [w.fog, near, far]; light = { sky: w.sky, ground: w.ground, color: w.sun, power: 2.4 * (w.dim || 1), ambient: 1.35 * (w.dim || 1), ...light };
+    const K = this.constructor; this.lv = stageOf(variant); this.L = K.levels[this.lv - 1]; const w = (this.w = WORLDS4[this.L.world]), sky = w.img, fog = [w.fog, near, far]; light = { sky: w.sky, ground: w.ground, color: w.sun, power: 2.4 * (w.dim || 1), ambient: 1.35 * (w.dim || 1), ...light };
     this.stars = 0; this.fine = []; // Sterne der Gruppe, Schwellen dafür
     this.app = app; this.n = app.count; this.t = 0; this.over = false; this.pl = Array.from({ length: this.n }, (_, i) => ({ i, m: app.tracker.players[i], points: 0 }));
     const s = (this.scene = new THREE.Scene()); if (fog) { s.fog = new THREE.Fog(...fog); s.background = new THREE.Color(fog[0]); }
@@ -51,9 +46,7 @@ export class Party {
   }
   // Ergebnis eines Levels: Sterne merken und das nächste anbieten
   stage(r) {
-    const K = this.constructor, n = this.lv, best = this.stars, got = this.app.store.get(`${K.id}.stars`, {}), fresh = best > 0 && !got[n]; if (best > (got[n] || 0)) { got[n] = best; this.app.store.set(`${K.id}.stars`, got); }
-    r.next = n < K.levels.length && (best > 0 || got[n] || this.app.set.open) ? { id: `s${n + 1}`, text: fresh ? `Neu: Level ${n + 1}` : `Weiter: Level ${n + 1}` } : null;
-    if (best && n === K.levels.length) r.title = 'Alle zehn geschafft!'; else if (!r.title) r.title = best ? `Level ${n} geschafft!` : 'Fast geschafft!';
+    const K = this.constructor, best = this.stars, o = outcome(this.app, K.id, this.lv, K.levels.length, best); r.next = o.next; r.say = o.say; if (!r.title || (best && this.lv === K.levels.length)) r.title = o.title;
     r.rows.forEach((x) => { x.stars = best; }); return r;
   }
   best() { const top = Math.max(...this.pl.map((p) => p.points)); return this.pl.filter((p) => p.points === top).map((p) => p.i); }
