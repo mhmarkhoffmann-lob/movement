@@ -1,10 +1,10 @@
 # Movement
 
-![Das Menü mit den sechs Spielen](docs/menue.jpg)
+![Das Menü mit den Spielen](docs/menue.jpg)
 
-Sechs Bewegungsspiele für ein oder zwei Kinder, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Sieben Bewegungsspiele für ein oder zwei Kinder, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-*Six webcam motion games for kids that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
+*Seven webcam motion games for kids that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
 ## Spielen
 
@@ -45,6 +45,7 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 | Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn das grüne Schuh-Schild im grünen Rahmen ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
+| Wolkenjäger | einen Schritt nach links oder rechts gehen steuert das Flugzeug, es schießt von selbst; boxen startet eine Rakete, hüpfen zündet die Superbombe | je Gegner verschieden, Stern 10, Serien 50, Endgegner 300; ein Treffer kostet 30 und ein Herz |
 
 Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Chaos-Labor, Galaxie-Flucht und Dschungeltempel. In fünf davon rollt zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Welten kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
@@ -78,10 +79,21 @@ Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet 
   | 10 | Sonnenpalast | alles auf einmal | 2400 |
 
   Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
+- **Wolkenjäger:** Fünf Level zum Freispielen, 50 Sekunden Gegner von oben, danach höchstens 45 Sekunden Endgegner. Zu zweit fliegen beide im selben Bild und spielen als Team. Ein Stern für den besiegten Endgegner, zwei und drei Sterne für die Zahl der abgeschossenen Gegner. Sind alle Herzen weg, kostet das 100 Punkte, nach kurzer Reparatur geht es weiter.
+
+  | Level | Welt | Endgegner |
+  |---|---|---|
+  | 1 | Inselmeer | Baron Brumm |
+  | 2 | Dschungelfluss | Käpt'n Käfer |
+  | 3 | Gewitterfront | Donnerqualle |
+  | 4 | Lavafelder | Magmaul |
+  | 5 | Sternenmeer | Kaiser Komet |
+
+  Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen** (suchen ihr Ziel selbst), **Schild**, **Begleiter** (schießt mit), **Superbombe** und **Herz**. Regeln in `src/games/sky-rules.js`, Welten und Figuren in `src/games/sky-art.js`.
 
 Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Computer.
 
-Die Kraft beider Endgegner richtet sich danach, wie gut die Kinder vorher getroffen haben.
+Die Kraft der Endgegner beim Boxen und bei der Möwenjagd richtet sich danach, wie gut die Kinder vorher getroffen haben.
 
 Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Spiel dem Kind, das gewählt hat, auch wenn jemand durchs Bild läuft.
 
@@ -98,6 +110,7 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 | Abenteuerlauf | 500 / 1200 / 2100 | Hindernisse stehen dichter, ab Level 3 auch zwei nacheinander, der Verfolger wird schneller | 180 Meter mehr Strecke |
 | Möwenjagd | 300 / 850 / 1650 | mehr, schnellere und kleinere Ziele | nichts extra, die Runde dauert immer 60 Sekunden |
 | Blitzgleiter | eigene Ziele je Level, siehe oben | Tore öffnen später und folgen dichter, dazu je Level eine Besonderheit, ab Level 3 schweben die Leuchtkugeln | nichts extra, die Runde dauert immer 60 Sekunden |
+| Wolkenjäger | Endgegner besiegen, siehe oben | mehr und schnellere Gegner, die öfter schießen, je Level neue Arten | nichts extra |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
 | Beat-Party | 400 / 1150 / 2250 | mehr Symbole, Schläge zwischen den Zählzeiten, zwei zugleich, neue Posen (Ducken, auf einem Bein) | nichts extra, ein Lied dauert gut eine Minute |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
@@ -106,7 +119,7 @@ Die Punktzahlen stehen in `src/levels.js`.
 
 ### Leben und neuer Versuch
 
-Beim Laufen, Boxen und Gleiten gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen, Gleiten und Fliegen gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
 Am Ende jedes Spiels startet „Level nochmal“ im erreichten Level, „Von vorn“ in Level 1. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
@@ -116,7 +129,7 @@ Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände g
 
 ## Tasten
 
-`1` bis `6` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `7` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
 Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`.
 

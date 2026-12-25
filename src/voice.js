@@ -13,6 +13,7 @@ export const LINES = {
   wieviele: 'Wie viele seid ihr?', orange: 'Orange!', gruen: 'Grün!', pink: 'Pink!', blau: 'Blau!', gelb: 'Gelb!', lila: 'Lila!', weiss: 'Weiß!',
   vorne: 'Alle nach vorne!', 'raetsel-1': 'Wer hat einen buschigen Schwanz?', 'raetsel-2': 'Wer hat Flügel?', 'raetsel-3': 'Wer hat lange Ohren?', 'raetsel-4': 'Wer hat einen Rüssel?',
   wechsel: 'Wechsel!', stopp: 'Stopp! Nicht bewegen!', wacht: 'Das Monster wacht auf! Rennt!', entkommen: 'Entkommen!', krake: 'Die Riesenkrake!',
+  feuerkraft: 'Mehr Feuerkraft!', raketen: 'Raketen!', begleiter: 'Dein Begleiter ist da!', superbombe: 'Superbombe!', herz: 'Ein Herz für dich!', endgegner: 'Achtung, Endgegner!', 'endgegner-besiegt': 'Endgegner besiegt!',
   ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
   ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',
   ...Object.fromEntries(NUMBERS.slice(1).map((n, i) => [`nochmal-${i + 1}`, `Nochmal Level ${n}!`])), 'nochmal-weiter': 'Nochmal dieses Level!',

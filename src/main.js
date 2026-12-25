@@ -13,10 +13,11 @@ import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
 import GlideGame from './games/glide.js';
 import BeatGame from './games/beat.js';
+import SkyGame from './games/sky.js';
 import { PARTY } from './games/party.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, PARTY];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, SkyGame, PARTY];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
@@ -179,7 +180,7 @@ class App {
   }
   // Plakate im Menü: Spiele, oder die Welten eines Spiels
   posters(list) {
-    const box = $('#posters'); box.dataset.n = list.length; this.dwell.clear(); this.st = 0;
+    const box = $('#posters'); box.dataset.n = list.length; box.classList.toggle('many', !this.kind && !this.ask && list.length > 6); box.style.setProperty('--cols', Math.ceil(list.length / 2)); this.dwell.clear(); this.st = 0;
     box.replaceChildren(...list.map((p) => {
       const b = document.createElement('button'), best = p.score && store.get('scores.' + p.score, [])[0]; b.className = `poster${p.locked ? ' locked' : ''}`;
       b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt="">${p.n ? `<i>${p.n}</i>` : ''}<h3>${p.title}</h3><small></small>`;
