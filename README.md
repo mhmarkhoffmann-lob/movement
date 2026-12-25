@@ -111,15 +111,20 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
   | 10 | Sonnenpalast | alles auf einmal | 2400 |
 
   Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
-- **Wolkenjäger:** Fünf Level zum Freispielen, 50 Sekunden Gegner von oben, danach höchstens 45 Sekunden Endgegner. Zu zweit fliegen beide im selben Bild und spielen als Team. Ein Stern für den besiegten Endgegner, zwei und drei Sterne für die Zahl der abgeschossenen Gegner. Sind alle Herzen weg, kostet das 100 Punkte, nach kurzer Reparatur geht es weiter.
+- **Wolkenjäger:** Zehn Level zum Freispielen, jedes schwerer als das davor, 50 Sekunden Gegner von oben, danach höchstens 45 Sekunden Endgegner. Zu zweit fliegen beide im selben Bild und spielen als Team. Ein Stern für den besiegten Endgegner, zwei und drei Sterne für die Zahl der abgeschossenen Gegner. Sind alle Herzen weg, kostet das 100 Punkte, nach kurzer Reparatur geht es weiter.
 
-  | Level | Welt | Endgegner |
-  |---|---|---|
-  | 1 | Inselmeer | Baron Brumm |
-  | 2 | Dschungelfluss | Käpt'n Käfer |
-  | 3 | Gewitterfront | Donnerqualle |
-  | 4 | Lavafelder | Magmaul |
-  | 5 | Sternenmeer | Kaiser Komet |
+  | Level | Welt | Endgegner | Neu |
+  |---|---|---|---|
+  | 1 | Inselmeer | Baron Brumm | Schwärme und Untertassen |
+  | 2 | Dschungelfluss | Käpt’n Käfer | Geschütztürme am Boden |
+  | 3 | Gewitterfront | Donnerqualle | Stachelkugeln platzen |
+  | 4 | Lavafelder | Magmaul | schwere Brocken halten viel aus |
+  | 5 | Sternenmeer | Kaiser Komet | alles schneller, Strahlen und Ringe |
+  | 6 | Eisgipfel | Yeti Zapfen | Eisblöcke zerspringen in zwei Splitter |
+  | 7 | Wüstensand | Sultan Skorpion | lange Sandschlangen |
+  | 8 | Lichterstadt | Direktor Blinker | Lichtschranken mit Lücke, durchfliegen bringt 20 Punkte |
+  | 9 | Geisterschloss | Graf Flatterzahn | Gespenster sind nur zu treffen, wenn sie sichtbar sind |
+  | 10 | Himmelsfestung | Admiral Donnerbart | von allem etwas, der Admiral kommt zweimal |
 
   Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen** (suchen ihr Ziel selbst), **Schild**, **Begleiter** (schießt mit), **Superbombe** und **Herz**. Regeln in `src/games/sky-rules.js`, Welten und Figuren in `src/games/sky-art.js`.
 
