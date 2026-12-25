@@ -56,7 +56,7 @@ export const RELAY = [
   { name: 'Schneebahn', world: 'snow', legs: 6, len: 52, set: ['B', 'HB', 'BH'], par: 67, new: ['duck', 'Neu: Duck dich unter den Balken'] },
   { name: 'Eisbahn', world: 'aurora', legs: 6, len: 52, set: ['H', 'HB'], ice: 0.42, par: 69, new: ['run', 'Neu: Eis! Es rutscht und dauert, bis du schnell bist'] },
   { name: 'Neonpiste', world: 'neon', legs: 6, len: 60, set: ['HT', 'TB', 'THT'], par: 66, new: ['run', 'Neu: Turbo-Streifen, renn dort volle Kraft'] },
-  { name: 'Kristallpfad', world: 'canyon', legs: 7, len: 50, vary: 22, set: ['HB', 'H', 'BHT'], par: 70, new: ['front', 'Neu: Jeder Abschnitt ist anders lang. Seid bereit!'] },
+  { name: 'Kristallpfad', world: 'canyon', legs: 7, len: 50, vary: 16, set: ['HB', 'H', 'BHT'], par: 70, new: ['front', 'Neu: Jeder Abschnitt ist anders lang. Seid bereit!'] },
   { name: 'Vulkanlauf', world: 'volcano', legs: 6, len: 56, set: ['HB', 'HH', 'BT'], ball: 5.6, par: 63, new: ['fast', 'Neu: Eine Lavakugel rollt hinter euch her'] },
   { name: 'Schneesturm', world: 'storm', legs: 6, len: 54, set: ['HB', 'BH'], wind: 0.55, par: 62, new: ['fast', 'Neu: Gegenwind! Dann hilft nur schneller rennen'] },
   { name: 'Lavaschmiede', world: 'forge', legs: 8, len: 48, set: ['HBH', 'BHB', 'HHB'], par: 69, new: ['jump', 'Neu: Dreierserien, acht Abschnitte'] },

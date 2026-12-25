@@ -19,7 +19,7 @@ test('Farbalarm: In jedem Level kommt jeder gleich oft dran, das Ziel ist erreic
 test('Staffel: Hindernisse liegen im Abschnitt und lassen Platz, jedes Team kommt ins Ziel', () => {
   RELAY.forEach((l, k) => {
     const e = ends(l, rnd(k * 17 + 3)), h = hurdles(e, l.set); assert.equal(e.length, l.legs);
-    h.forEach((o, i) => { const leg = e.findIndex((q) => q > o.at), from = leg ? e[leg - 1] : 0; assert.ok(o.at - from >= 14 && e[leg] - o.at >= 8, `${l.name} ${o.at}`); if (i) assert.ok(o.at - h[i - 1].at >= 4.5, `${l.name}: ${o.at - h[i - 1].at}`); });
+    h.forEach((o, i) => { const leg = e.findIndex((q) => q > o.at), from = leg ? e[leg - 1] : 0; assert.ok(o.at - from >= 14 && e[leg] - o.at >= 8, `${l.name} ${o.at}`); if (i) assert.ok(o.at - h[i - 1].at >= 8.9, `${l.name}: ${o.at - h[i - 1].at}`); });
     const T = new Team([0, 1], { end: e, ice: l.ice }); let t = 0; while (!T.done && t < 300) { t += 1 / 30; T.step(1 / 30, t, (i) => i === (T.state === 'change' ? T.mate : T.runner), () => 0.7, l.wind || 0); } assert.ok(T.done, l.name);
   });
 });

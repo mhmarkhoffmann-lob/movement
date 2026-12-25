@@ -58,6 +58,23 @@ Hinter der Kachel „Zu viert“ warten vier Spiele. Farbalarm, Monster-Stopp un
 | Monster-Stopp | Auf der Stelle zur Torte rennen, bei „Stopp!“ einfrieren. Am Ende wacht das Monster auf und alle rennen weg | Torte 150, eingefroren 15, erwischt kostet 20 |
 | Drachenboot | Alle paddeln im selben Takt, lehnen sich zum Lenken und ducken sich unter Brücken, am Ende wartet die Riesenkrake | gemeinsamer Takt, Laternen, Ducken |
 
+Jedes dieser Spiele hat zehn Level zum Freispielen, jedes mit eigener Welt und einer neuen Aufgabe. Die Sterne holt die Gruppe zusammen: Es zählt der Durchschnitt aller Punkte, beim Staffel-Rennen die Zeit des schnelleren Teams, beim Drachenboot muss die Krake besiegt sein.
+
+| Level | Farbalarm | Monster-Stopp | Staffel-Rennen | Drachenboot |
+| --- | --- | --- | --- | --- |
+| 1 | eine Farbe | Rennen und einfrieren | Hürden | Laternen |
+| 2 | Rätsel | es blinzelt nur | sechs Abschnitte | Felsen |
+| 3 | zwei Farben | es schaut zweimal | Balken zum Ducken | Brücken |
+| 4 | falsche Farben | klein machen | Eis | Strömung |
+| 5 | der Reihe nach | über Marmelade hüpfen | Turbo-Streifen | Riesen-Enten |
+| 6 | das Wort zählt, nicht die Farbe | das Monsterkind passt auf | ungleiche Abschnitte | Wellen |
+| 7 | „Alle außer …“ | Nacht | Lavakugel | Nebel |
+| 8 | nur hören | leise rennen | Gegenwind | nicht paddeln |
+| 9 | merken, dann rennen | Torte zurückbringen | Dreierserien | enge Felsentore |
+| 10 | alles auf einmal | alles auf einmal | alles auf einmal | alles auf einmal |
+
+Ziele und Besonderheiten stehen in `src/games/party-levels.js`.
+
 - Stellt euch nebeneinander, etwa drei bis vier Meter von der Kamera, alle ganz im Bild und jeder mit freiem Platz neben sich.
 - Der Platz gehört zur Farbe, von links nach rechts: Orange, Grün, Pink, Blau. Rennt gerade nach vorne, nicht quer vor den anderen vorbei.
 - Nach vorne heißt gut einen Meter. Haltet Abstand zu Fernseher und Tisch.

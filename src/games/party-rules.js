@@ -36,7 +36,7 @@ export const LEGS = 6, LEG = 58;
 // Enden der Abschnitte in Metern
 export function ends({ legs, len, vary = 0 }, r = Math.random) { let d = 0; return range(legs).map(() => (d += Math.round(len + (r() - 0.5) * 2 * vary))); }
 // Hindernisse aller Abschnitte, für beide Teams gleich. Zwischen zweien ist immer Platz zum Aufrichten.
-export function hurdles(end, set) { return end.flatMap((e, k) => { const from = k ? end[k - 1] : 0, s = set[k % set.length], room = e - from - 26; return [...s].map((type, j) => ({ type, at: from + 15 + (s.length > 1 ? (room / (s.length - 1)) * j : room / 2) })); }); }
+export function hurdles(end, set) { return end.flatMap((e, k) => { const from = k ? end[k - 1] : 0, room = e - from - 26, s = set[k % set.length].slice(0, 1 + Math.floor(room / 9)); return [...s].map((type, j) => ({ type, at: from + 15 + (s.length > 1 ? (room / (s.length - 1)) * j : room / 2) })); }); }
 export const changePoints = (sec) => Math.round(clamp(100 - sec * 14, 10, 100) / 5) * 5;
 // Ein Team: Wer vorne steht und rennt, bringt die Figur voran. Am Ende des Abschnitts muss der andere nach vorne.
 export class Team {
