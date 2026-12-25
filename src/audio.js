@@ -19,6 +19,9 @@ const SONGS = {
   const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`glide${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums };
 });
 
+// Musik der fünf Einsätze von Wolkenjäger
+[['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`sky${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums }; });
+
 export class Sound {
   constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
@@ -112,6 +115,13 @@ export class Sound {
       splat: () => { T(420, t, 0.22, { type: 'sine', vol: 0.5, to: 80 }); H(t + 0.05, 0.3, { f: 1100, to: 250, type: 'lowpass', vol: 0.7 }); },
       fire: () => { H(t, 0.8, { f: 400, to: 1600, vol: 0.5, type: 'lowpass' }); T(140, t, 0.6, { type: 'sawtooth', vol: 0.12, to: 420 }); },
       gate: () => { const b = N([64, 71, 74, 83][k]); T(b, t, 0.12, { type: 'square', vol: 0.16 }); T(b * 1.5, t + 0.06, 0.16, { type: 'triangle', vol: 0.24 }); },
+      pew: () => T(760 + k * 260, t, 0.07, { type: 'square', vol: 0.035, to: 240 }),
+      tock: () => T(300, t, 0.05, { type: 'square', vol: 0.09, to: 150 }),
+      blast: () => { T(210, t, 0.2, { type: 'sine', vol: 0.5, to: 45 }); H(t, 0.22, { f: 1500, to: 260, vol: 0.42, type: 'lowpass' }); },
+      spit: () => T(420, t, 0.12, { type: 'triangle', vol: 0.12, to: 180 }),
+      fire2: () => { T(260, t, 0.2, { type: 'sawtooth', vol: 0.13, to: 90 }); H(t, 0.15, { f: 900, vol: 0.18 }); },
+      launch: () => { H(t, 0.4, { f: 700, to: 3200, vol: 0.28 }); T(180, t, 0.3, { type: 'sawtooth', vol: 0.09, to: 620 }); },
+      thunder: () => { H(t, 0.08, { f: 3600, vol: 0.18 }); H(t + 0.05, 1.5, { f: 260, to: 60, vol: 0.4, type: 'lowpass' }); },
       swing: () => H(t, 0.2, { f: 500, to: 1900, vol: 0.22 }),
       gull: () => { T(190, t + 0.25, 0.12, { type: 'sine', vol: 0.4, to: 90 }); T(1500, t + 0.3, 0.09, { type: 'square', vol: 0.08, to: 900 }); T(1300, t + 0.42, 0.11, { type: 'square', vol: 0.08, to: 700 }); H(t + 0.25, 0.25, { f: 1200, to: 400, vol: 0.3 }); },
       splash: () => H(t + 0.25, 0.45, { f: 1400, to: 300, type: 'lowpass', vol: 0.5 }),

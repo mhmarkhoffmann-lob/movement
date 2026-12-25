@@ -10,6 +10,7 @@ export const LINES = {
   koenig: 'Der König kommt!', feuerkugel: 'Feuerkugel!', strike: 'Strike!', alle: 'Alle umgeworfen!',
   schild: 'Schild!', doppelt: 'Doppelte Punkte!', blitz: 'Blitz!', klecks: 'Klecks!', turbo: 'Turbo!', mega: 'Mega-Turbo!', endspurt: 'Endspurt! Doppelte Punkte!',
   box: 'Box im Takt!', boxt: 'Boxt im Takt!', hoch: 'Arme hoch!', breit: 'Arme zur Seite!', disco: 'Disco-Pose!', bein: 'Auf ein Bein!', halten: 'Halten!', gehalten: 'Super gehalten!',
+  feuerkraft: 'Mehr Feuerkraft!', raketen: 'Raketen!', begleiter: 'Dein Begleiter ist da!', superbombe: 'Superbombe!', herz: 'Ein Herz für dich!', endgegner: 'Achtung, Endgegner!', 'endgegner-besiegt': 'Endgegner besiegt!',
   ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
   ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',
   ...Object.fromEntries(NUMBERS.slice(1).map((n, i) => [`nochmal-${i + 1}`, `Nochmal Level ${n}!`])), 'nochmal-weiter': 'Nochmal dieses Level!',
