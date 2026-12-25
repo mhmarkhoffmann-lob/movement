@@ -164,7 +164,7 @@ export class Figure {
     if (b.arms) this.arms = b.arms.map((x) => { const l = Array.from({ length: 6 }, (_, k) => { const m = mesh([part(G.lowBall, k % 2 ? '#c9a6ff' : '#8a5cf0', [0, 0, 0], [0, 0, 0], 0.32 - k * 0.03)], shiny, false); this.g.add(m); return m; }), tip = mesh([part(G.lowBall, '#ffe14a', [0, 0, 0], [0, 0, 0], 0.24)], glow, false); this.g.add(tip); return { x, l: [...l, tip] }; });
     if (b.ring) { this.ring = new THREE.Group(); this.ring.add(mesh([part(new THREE.TorusGeometry(3.6, 0.13, 8, 48), '#46e6ff'), part(new THREE.TorusGeometry(4, 0.06, 6, 48), '#ff5ad0')], glow, false), mesh(Array.from({ length: 10 }, (_, k) => part(G.lowBall, '#cfe8ff', [Math.cos(k * 0.628) * 3.8, Math.sin(k * 0.628) * 3.8, 0], [k, k, 0], [0.34, 0.26, 0.28])), shiny, false)); this.g.add(this.ring); }
   }
-  flash(on) { if (this.lit === on) return; this.lit = on; const m = this.key.startsWith('boss') ? warm : lit; this.body.material = on ? m : shiny; if (this.wing) this.wing.material = on ? m : clay; }
+  flash(on) { if (this.lit === on) return; this.lit = on; const m = this.key.startsWith('boss') || this.key === 'ghost' ? warm : lit; this.body.material = on ? m : shiny; if (this.wing) this.wing.material = on ? m : clay; }
   fade(on) { if (this.faint === on) return; this.faint = on; this.lit = null; this.body.material = on ? pale : shiny; }
   move(t, speed = 1) {
     if (this.wing) { const s = Math.sin(t * 16 * speed); this.wing.scale.set(1, 1 + s * 0.35, 1); this.wing.rotation.x = s * 0.55; }

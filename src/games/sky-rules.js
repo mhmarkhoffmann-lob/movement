@@ -35,7 +35,7 @@ export const DOWN = [[0.7, 0.87], [0.8, 0.94]]; // Anteil abgeschossener Gegner 
 // Ab dem vierten Level kommen mehr Gegner durch, dafür genügt für die Sterne etwas weniger
 export const goals = (n, two) => DOWN[+two].map((d) => d * (1 - Math.max(0, n - 3) * 0.022));
 // Kraft der Gegner je Level, so abgestimmt, dass jedes Level schwerer ist als das davor
-const TOUGH = [1, 1.2, 1.4, 1.7, 2.1, 2.7, 2.35, 2.8, 3.5, 3.3];
+const TOUGH = [1, 1.2, 1.4, 1.7, 2.1, 2.6, 2.2, 3.2, 3.6, 3.4];
 const ITEMS = ['gun', 'rocket', 'gun', 'shield', 'drone', 'gun', 'bomb', 'gun', 'rocket', 'shield', 'drone', 'bomb'];
 
 // Das Flugzeug steht da, wo das Kind steht. Gemessen wird die Stelle im Kamerabild, nicht die Bewegung: Wer links stehen bleibt, bleibt links.
