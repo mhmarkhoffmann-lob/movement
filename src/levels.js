@@ -6,7 +6,7 @@ const STEPS = { run: [500, 200], gulls: [300, 250], boxing: [600, 450], bowling:
 export function pointsFor(id, n) { const [first, more] = STEPS[id], k = n - 1; return k * first + more * k * (k - 1) / 2; }
 
 // Leben gibt es nur, wo etwas weh tut. Möwenjagd und Bowling enden durch Zeit und Runden.
-const HEARTS = ['run', 'boxing', 'glide'];
+const HEARTS = ['run', 'boxing', 'glide', 'klotz'];
 
 export class Level {
   // app.start: Ein neuer Versuch beginnt im erreichten Level, mit den Punkten vom Anfang dieses Levels

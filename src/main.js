@@ -13,10 +13,11 @@ import GullGame from './games/gulls.js';
 import GlideGame from './games/glide.js';
 import BeatGame from './games/beat.js';
 import SkyGame from './games/sky.js';
+import KlotzGame from './games/klotz.js';
 import { PARTY } from './games/party.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, SkyGame, PARTY];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, SkyGame, KlotzGame, PARTY];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
