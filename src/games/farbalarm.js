@@ -42,7 +42,7 @@ export default class FarbalarmGame extends Party {
     this.app.ui.call(`${a.who.map((i) => HEROES[i].word.toUpperCase()).join(' + ')}!`, HEROES[a.who[0]].color, a.who.map((i) => face(this.app, i)), a.who.map((i) => names[i]).join(' und ')); S.say(a.who.map((i) => `${HEROES[i].word}!`).join(' '));
   }
   hit(i) {
-    const p = this.pl[i], a = this.alarm, sec = Math.max(0.3, this.st - this.app.lag - (a.kind === 'riddle' ? 0.9 : 0)), pts = speedPoints(sec) + (a.kind === 'riddle' ? 20 : 0); this.left.delete(i); p.lit = false; p.bump = 1; p.wins++; p.fast = Math.min(p.fast, sec); this.hits++;
+    const p = this.pl[i], a = this.alarm, sec = Math.max(0.3, this.st - this.app.lag - (a.kind === 'riddle' ? 0.9 : 0)), pts = speedPoints(sec) + (a.kind === 'riddle' ? 20 : 0); this.left.delete(i); p.lit = false; p.bump = 1; p.wins++; if (a.kind !== 'riddle') p.fast = Math.min(p.fast, sec); this.hits++;
     this.add(i, pts, `${sec < 1.5 ? 'BLITZSCHNELL' : sec < 2.4 ? 'Super' : 'Geschafft'}! +${pts}`, sec < 1.5 ? '#ffd21f' : '#ffffff');
     const c = HEROES[i].color; this.app.sound.play('punch', 1); this.app.sound.play('level'); this.app.jolt(0.9); this.shake = 0.7; this.app.stop(0.05); this.app.ui.edge(i, c);
     this.fx.flash(p.x, 0.9, HIT + 0.4, '#ffffff', 2.6, 0.3); this.fx.ring(p.x, 0.3, HIT, c, 5, true, 0.8); this.fx.burst(p.x, 0.8, HIT, 70, [c, '#ffffff', '#ffd21f'], 8, 1.3);

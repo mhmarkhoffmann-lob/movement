@@ -10,6 +10,9 @@ export const LINES = {
   koenig: 'Der König kommt!', feuerkugel: 'Feuerkugel!', strike: 'Strike!', alle: 'Alle umgeworfen!',
   schild: 'Schild!', doppelt: 'Doppelte Punkte!', blitz: 'Blitz!', klecks: 'Klecks!', turbo: 'Turbo!', mega: 'Mega-Turbo!', endspurt: 'Endspurt! Doppelte Punkte!',
   box: 'Box im Takt!', boxt: 'Boxt im Takt!', hoch: 'Arme hoch!', breit: 'Arme zur Seite!', disco: 'Disco-Pose!', bein: 'Auf ein Bein!', halten: 'Halten!', gehalten: 'Super gehalten!',
+  wieviele: 'Wie viele seid ihr?', orange: 'Orange!', gruen: 'Grün!', pink: 'Pink!', blau: 'Blau!', gelb: 'Gelb!', lila: 'Lila!', weiss: 'Weiß!',
+  vorne: 'Alle nach vorne!', 'raetsel-1': 'Wer hat einen buschigen Schwanz?', 'raetsel-2': 'Wer hat Flügel?', 'raetsel-3': 'Wer hat lange Ohren?', 'raetsel-4': 'Wer hat einen Rüssel?',
+  wechsel: 'Wechsel!', stopp: 'Stopp! Nicht bewegen!', wacht: 'Das Monster wacht auf! Rennt!', entkommen: 'Entkommen!', krake: 'Die Riesenkrake!',
   ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
   ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',
   ...Object.fromEntries(NUMBERS.slice(1).map((n, i) => [`nochmal-${i + 1}`, `Nochmal Level ${n}!`])), 'nochmal-weiter': 'Nochmal dieses Level!',
@@ -23,5 +26,6 @@ export function clips(text) {
   const level = /^(Nochmal )?Level (\d+)!$/.exec(text); if (level) { const id = level[1] ? 'nochmal' : 'level'; return [LINES[`${id}-${level[2]}`] ? `${id}-${level[2]}` : `${id}-weiter`]; }
   if (text.endsWith(' gewinnt!')) return ['sieg'];
   if (text.endsWith(' ist im Ziel!')) return ['ziel'];
+  const row = text.match(/[^ !]+!/g); if (row?.length > 1 && row.join(' ') === text) { const all = row.map((w) => BY_TEXT[w]); if (all.every(Boolean)) return all; } // "Orange! Blau!"
   return null;
 }

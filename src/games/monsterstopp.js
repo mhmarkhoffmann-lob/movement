@@ -33,7 +33,7 @@ export default class FreezeGame extends Party {
     this.turn = 1; this.next();
   }
   next() { this.mode = 'sleep'; this.now = this.nap(); this.left = this.now.sleep; this.watch = null; }
-  say(text, color, small) { this.app.ui.call(text, color, [], small); }
+  card(text, color, small) { this.app.ui.call(text, color, [], small); }
   update(dt, playing) {
     this.t += dt; const t = this.t, ui = this.app.ui, S = this.app.sound, app = this.app, easy = app.easy;
     if (playing && !this.over) {
@@ -42,11 +42,11 @@ export default class FreezeGame extends Party {
         if (this.time <= 0) this.wake();
         else if (this.left <= 0) { this.mode = 'stir'; this.left = this.now.stir; S.play('growl'); S.pump(0.2, this.now.stir + 0.6); }
       } else if (this.mode === 'stir') {
-        if (this.left <= 0) { if (this.now.fake) { S.play('squeak', 0.2); this.next(); } else { this.mode = 'look'; this.left = this.now.look; this.watch = new Watch(easy ? STILL.easy : STILL.hard, 0.75 + app.lag); S.play('warn'); S.say('Stopp! Nicht bewegen!'); this.say('STOPP!', '#ff3d6e'); app.jolt(0.6); this.quiet = 0; } }
+        if (this.left <= 0) { if (this.now.fake) { S.play('squeak', 0.2); this.next(); } else { this.mode = 'look'; this.left = this.now.look; this.watch = new Watch(easy ? STILL.easy : STILL.hard, 0.75 + app.lag); S.play('warn'); S.say('Stopp! Nicht bewegen!'); this.card('STOPP!', '#ff3d6e'); app.jolt(0.6); this.quiet = 0; } }
       } else if (this.mode === 'look') {
         S.pump(0.06, 0.4); this.watch.t += dt;
         for (const p of this.pl) if (!p.happy && this.crew.here(p.i, 0.3) && this.watch.step(dt, p.i, this.slot(p.i).move)) { p.fall = 1; p.oops++; this.caught++; p.d = Math.max(0, p.d - 0.3); this.add(p.i, -20); ui.pop(p.i, 'Erwischt! −20', '#ff3d6e'); ui.edge(p.i, '#ff3d6e'); S.play('peng'); this.shake = 0.5; this.fx.burst(p.x, 1, p.h.root.position.z, 24, ['#ff3d6e', '#ffffff'], 5, 0.9); }
-        if (this.left <= 0) { this.pl.forEach((p) => { if (!this.watch.out.has(p.i) && !p.happy) { p.froze++; this.add(p.i, 15, 'Eingefroren! +15', '#8fe4ff'); } }); S.play('pass'); this.say(''); this.next(); }
+        if (this.left <= 0) { this.pl.forEach((p) => { if (!this.watch.out.has(p.i) && !p.happy) { p.froze++; this.add(p.i, 15, 'Eingefroren! +15', '#8fe4ff'); } }); S.play('pass'); this.card(''); this.next(); }
       } else if (this.mode === 'chase') {
         const e = this.pl.reduce((a, p) => a + p.m.effort, 0) / this.n; this.gap = clamp(this.gap + (e - (easy ? 0.42 : 0.55)) * dt * 0.42, 0, 1); this.pl.forEach((p) => ui.cue(p.i, p.m.effort < 0.35 ? 'fast' : '')); ui.clock(Math.max(0, Math.ceil(this.left)));
         if (Math.floor(t * 2.6) !== Math.floor((t - dt) * 2.6)) { S.play('punch', 0.2); this.shake = 0.35; }
@@ -73,12 +73,12 @@ export default class FreezeGame extends Party {
     M.root.position.z = damp(M.root.position.z, chase ? mix(-9, -21, this.gap) : GOAL - 6.2, chase ? 3 : 6, dt); this.cake.visible = !chase;
     if (!awake && this.mode === 'sleep' && Math.random() < dt * 2.4) this.fx.sparks.one(1.6, 7.6, GOAL - 5.4, 0.5, 1.1, 0.4, '#ffffff', 0.5, 1.6, 0);
     this.rays.forEach((o, k) => { o.visible = this.mode === 'look'; o.rotation.set(-1.32, 0, Math.sin(t * 2.1 + k * 0.4) * 0.35 + (k ? 0.12 : -0.12)); });
-    const c = this.chaseK; this.fx.update(dt); this.look(dt, [Math.sin(t * 0.25) * 0.4, mix(5.6, 3.4, c), mix(11.6, 7.2, c)], [0, mix(1.4, 2.2, c), mix(-6, -8, c)]); this.scores();
+    const c = this.chaseK; this.fx.update(dt); this.look(dt, [Math.sin(t * 0.25) * 0.4, mix(5.6, 3.4, c), mix(11.6, 7.2, c)], [0, mix(2.7, 2.9, c), mix(-6, -8, c)]); this.scores();
   }
   // Schlussjagd: Das Monster ist wach, alle rennen mit der Torte davon
-  wake() { this.mode = 'chase'; this.left = CHASE; this.gap = 0.55; this.app.sound.play('growl'); this.app.sound.play('rumble'); this.app.sound.say('Das Monster wacht auf! Rennt!'); this.app.sound.heat = 1; this.say('RENNT!', '#ffd21f', 'Das Monster ist wach'); setTimeout(() => { if (!this.gone) this.say(''); }, 1500); this.app.jolt(1); this.shake = 1; }
+  wake() { this.mode = 'chase'; this.left = CHASE; this.gap = 0.55; this.app.sound.play('growl'); this.app.sound.play('rumble'); this.app.sound.say('Das Monster wacht auf! Rennt!'); this.app.sound.heat = 1; this.card('RENNT!', '#ffd21f', 'Das Monster ist wach'); setTimeout(() => { if (!this.gone) this.card(''); }, 1500); this.app.jolt(1); this.shake = 1; }
   dispose() { this.gone = true; super.dispose(); }
   result() {
-    const win = this.best(); return { title: this.free ? 'Entkommen!' : 'Das Monster hat euch gekitzelt!', say: this.free ? 'Geschafft!' : 'Zeit um!', winner: win, rows: this.pl.map((p) => ({ i: p.i, value: p.points, stars: starsFor(p.points, 250, 450), badge: `${p.got} ${p.got === 1 ? 'Stück' : 'Stücke'} Torte`, extra: `${p.froze}-mal eingefroren, ${p.oops}-mal erwischt` })) };
+    const win = this.best(); return { title: this.free ? 'Entkommen!' : 'Das Monster hat euch gekitzelt!', say: this.free ? 'Geschafft!' : 'Zeit um!', winner: win, rows: this.pl.map((p) => ({ i: p.i, value: p.points, stars: starsFor(p.points, 350, 650), badge: `${p.got} ${p.got === 1 ? 'Stück' : 'Stücke'} Torte`, extra: `${p.froze}-mal eingefroren, ${p.oops}-mal erwischt` })) };
   }
 }

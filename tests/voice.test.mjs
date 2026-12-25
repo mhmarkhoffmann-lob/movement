@@ -14,3 +14,4 @@ test('Namen, Level und Rekorde finden passende Aufnahmen', () => {
   assert.deepEqual(clips('Level 4!'), ['level-4']); assert.deepEqual(clips('Level 14!'), ['level-weiter']); assert.deepEqual(clips('Nochmal Level 1!'), ['nochmal-1']); assert.deepEqual(clips('Eins'), ['eins']); assert.equal(clips('Irgendwas'), null);
 });
 test('Alle Aufnahmen liegen bereit', () => { const l = readdirSync(new URL('../assets/stimme', import.meta.url)); for (const k in LINES) assert.ok(l.includes(`${k}.mp3`), k); });
+test('Aufgerufene Farben werden nacheinander angesagt', () => { assert.deepEqual(clips('Orange! Blau!'), ['orange', 'blau']); assert.equal(clips('Orange! Quatsch!'), null); });
