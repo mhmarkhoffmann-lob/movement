@@ -42,7 +42,7 @@ class FarbalarmGame extends Party {
     if (kind === 'riddle') { this.cols = ['#ffffff']; ui.call(RIDDLE[a.who[0]], '#ffffff'); this.small(); S.say(RIDDLE[a.who[0]]); return; }
     if (kind === 'order') { S.say('Der Reihe nach!'); this.turn(); return; }
     if (kind === 'not') { this.cols = [col(a.not)]; ui.call(`ALLE AUSSER ${HEROES[a.not].word.toUpperCase()}!`, col(a.not), [face(this.app, a.not)], `${names[a.not]} bleibt stehen`); this.small(); S.say(`Alle außer ${word(a.not)}`); return; }
-    if (kind === 'memo') { this.state = 'memo'; this.hold = 1.9; this.show(a.who, 'Merken! Noch nicht rennen'); S.say(a.who.map(word).join(' ')); return; }
+    if (kind === 'memo') { this.state = 'memo'; this.hold = 1.9; this.show(a.who, 'Merken! Noch nicht rennen'); S.say(`Merken! ${a.who.map(word).join(' ')}`); return; }
     // Das Wort stimmt, gemalt ist es in einer falschen Farbe
     if (kind === 'word') { const c = shuffle(HEROES.slice(0, this.n).map((h, i) => i).filter((i) => i !== a.who[0]), this.r)[0]; this.cols = [col(c)]; ui.call(HEROES[a.who[0]].word.toUpperCase(), col(c), [], 'Das Wort zählt'); S.say(word(a.who[0])); return; }
     if (kind === 'hear' && this.app.set.voice) { this.cols = ['#5a4a98']; ui.call('?', '#ffffff', [], 'Hör zu!'); S.say(word(a.who[0])); return; }

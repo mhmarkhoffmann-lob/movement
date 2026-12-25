@@ -41,7 +41,7 @@ class FreezeGame extends Party {
   update(dt, playing) {
     this.t += dt; const t = this.t, ui = this.app.ui, S = this.app.sound, app = this.app, easy = app.easy;
     if (playing && !this.over) {
-      this.time -= dt; if (this.mode !== 'chase') ui.clock(Math.max(0, Math.ceil(this.time))); this.aim(reach(this.mean(), this.fine)); this.team(this.L.sneak && this.mode === 'sleep' ? `Lärm ${'▮'.repeat(Math.round(this.noise * 8))}${'▯'.repeat(8 - Math.round(this.noise * 8))}` : `${this.cakes} ${this.cakes === 1 ? 'Stück' : 'Stücke'} Torte`); this.left -= dt; this.started ??= t;
+      this.time -= dt; if (this.mode !== 'chase') ui.clock(Math.max(0, Math.ceil(this.time))); this.aim(reach(this.mean(), this.fine)); this.team(this.L.sneak && this.mode === 'sleep' ? `Lärm ${Math.round(this.noise * 10) * 10} %` : `${this.cakes} ${this.cakes === 1 ? 'Stück' : 'Stücke'} Torte`); this.left -= dt; this.started ??= t;
       if (this.mode === 'sleep') {
         if (this.time <= 0) this.wake();
         else if (this.left <= 0) { this.mode = 'stir'; this.left = this.now.stir; S.play(this.now.baby ? 'squeak' : 'growl'); S.pump(0.2, this.now.stir + 0.6); }

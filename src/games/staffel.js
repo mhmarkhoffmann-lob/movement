@@ -36,7 +36,7 @@ class RelayGame extends Party {
   // Hürde zum Hüpfen, Balken zum Ducken, Turbo-Streifen zum Sprinten
   block(type, col) {
     if (type === 'B') return mesh([...[-1, 1].map((q) => part(G.cyl, '#ffffff', [q * 1.75, 1.2, 0], [0, 0, 0], [0.1, 2.4, 0.1])), part(G.box, '#ffd21f', [0, 2.05, 0], [0, 0, 0], [3.5, 0.5, 0.3]), ...[-1.2, -0.4, 0.4, 1.2].map((q) => part(G.box, '#1c1430', [q, 2.05, 0.04], [0, 0, 0.5], [0.22, 0.52, 0.3]))], clay);
-    if (type === 'T') return mesh([part(G.box, '#25e8ff', [0, 0.02, -5], [0, 0, 0], [3.4, 0.05, 10]), ...[0, 1, 2, 3].map((q) => part(G.cone, '#ffffff', [0, 0.06, -1.6 - q * 2.4], [-Math.PI / 2, 0, 0], [1.1, 1.4, 0.04]))], glow, false);
+    if (type === 'T') return mesh([part(G.box, '#0e5a7a', [0, 0.02, -5], [0, 0, 0], [3.4, 0.05, 10]), ...[0, 1, 2, 3].map((q) => part(G.cone, '#25c8e8', [0, 0.06, -1.6 - q * 2.4], [-Math.PI / 2, 0, 0], [1.1, 1.4, 0.04]))], glow, false);
     return mesh([part(G.box, '#ffffff', [0, 0.72, 0], [0, 0, 0], [2.6, 0.24, 0.14]), ...[-1, 0, 1].map((q) => part(G.box, col, [q * 0.8, 0.72, 0.03], [0, 0, 0], [0.4, 0.25, 0.14])), ...[-1, 1].map((q) => part(G.box, '#5a4a9a', [q * 1.15, 0.34, 0], [0, 0, 0], [0.12, 0.7, 0.12]))], clay);
   }
   // Gegenwind kommt in Böen von vier Sekunden

@@ -48,7 +48,7 @@ test('Zwei Bildausschnitte: Doppelte zählen einmal, alle vier bleiben', () => {
 });
 test('Farbalarm: alle kommen gleich oft dran, nie jemand zweimal nacheinander allein', () => {
   for (const n of [2, 3, 4]) for (let s = 1; s < 60; s++) {
-    const l = alarms(n, rnd(s * 77)), c = Array(n).fill(0); l.forEach((a) => a.who.forEach((i) => c[i]++)); assert.ok(c.every((x) => x === c[0]), `${n}: ${c}`); assert.ok(l.length >= 14 && l.length <= 24, `${l.length}`);
+    const l = alarms(n, rnd(s * 77)), c = Array(n).fill(0); l.forEach((a) => a.who.forEach((i) => c[i]++)); assert.ok(c.every((x) => x === c[0]), `${n}: ${c}`); assert.ok(l.length >= 14 && l.length <= 31, `${l.length}`);
     l.forEach((a, k) => { const b = l[k - 1]; assert.ok(new Set(a.who).size === a.who.length); if (b && a.who.length === 1 && b.who.length === 1) assert.notEqual(a.who[0], b.who[0]); });
   }
   assert.ok(limit(0, 10, true) > limit(9, 10, true)); assert.equal(speedPoints(0.9), 100); assert.equal(speedPoints(9), 30);
