@@ -1,8 +1,10 @@
 import { Motion, assign } from './motion.js';
+import { Crew } from './crew.js';
 
 export class Tracker {
   constructor() {
-    this.players = [new Motion(0), new Motion(1)];
+    this.players = [0, 1, 2, 3].map((i) => new Motion(i));
+    this.crew = null; // gesetzt in den Spielen für mehrere, siehe crew.js
     this.count = 2;
     this.video = document.createElement('video');
     this.video.muted = true; this.video.playsInline = true;
@@ -41,7 +43,7 @@ export class Tracker {
     if (this.ready) return;
     // Das genauere Modell zuerst. Ist der Rechner dafür zu langsam, wechselt das Spiel von selbst auf das schnelle.
     this.model = this.model || 'full';
-    const opts = { model: this.model, numPoses: 2 };
+    const opts = this.opts();
     try {
       await this.spawn(opts);
     } catch (e) {
@@ -50,7 +52,21 @@ export class Tracker {
       this.local = await createPose(opts);
       this.stats.delegate = this.local.delegate; this.stats.mode = 'Seite';
     }
-    this.ready = true;
+    this.many = opts.halves; this.ready = true; this.tune();
+  }
+
+  // Für mehrere: schnelles Modell und zwei Bildausschnitte
+  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: many ? 3 : 2, halves: many }; }
+  // Stellt die Erkennung auf ein oder zwei, drei oder vier Kinder um. Bis die neue bereit ist, läuft die alte weiter.
+  async tune() {
+    if (this.tuning || !this.ready) return; this.tuning = true;
+    while (this.many !== !!this.crew) {
+      const opts = this.opts(); this.easier = false; this.slow = 0;
+      if (this.worker) { try { await this.spawn(opts); } catch (e) { console.warn('Erkennung umstellen:', e.message); break; } }
+      else { const old = this.local; this.ready = false; try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); this.ready = true; break; } this.ready = true; }
+      this.many = opts.halves;
+    }
+    this.tuning = false;
   }
 
   // Startet die Erkennung in einem eigenen Worker und ersetzt den alten erst, wenn der neue bereit ist
@@ -74,16 +90,19 @@ export class Tracker {
   }
 
   setCount(n) {
-    this.count = n;
+    this.count = n; this.crew = null; this.tune();
     this.players.forEach((p) => p.reset());
   }
+
+  // Spiele für mehrere: Der Platz gehört zur Farbe, von links nach rechts
+  setCrew(n) { this.count = n; this.crew = new Crew(n); this.players.forEach((p) => p.reset()); this.tune(); }
 
   // Allein spielen: Wer die Auswahl getroffen hat, bleibt dran. Die Erkennung sucht weiter zwei Körper,
   // damit jemand, der durchs Bild läuft, nicht mit dem Kind verwechselt wird.
   solo(i) {
     const P = this.players, near = P.filter((p) => p.present).sort((a, b) => b.S - a.S)[0];
     const me = P[i] || near || P[0];
-    if (me !== P[0]) { P.reverse(); P.forEach((p, k) => { p.index = k; }); }
+    if (me !== P[0]) { const k = P.indexOf(me); [P[0], P[k]] = [P[k], P[0]]; P.forEach((p, k) => { p.index = k; }); }
     this.count = 1; P[1].reset();
   }
 
@@ -108,11 +127,11 @@ export class Tracker {
       try {
         const h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
         const bitmap = await this.shrink(v, w, h);
-        this.worker.postMessage({ type: 'frame', bitmap, ts: now }, [bitmap]);
+        this.worker.postMessage({ type: 'frame', bitmap, ts: now, easier: this.easier }, [bitmap]);
       } catch (e) { this.busy = false; }
     } else {
       const t0 = performance.now();
-      const r = this.local.detect(v, now);
+      const r = this.local.detect(v, now, this.easier);
       this.result({ ...r, ts: now, ms: performance.now() - t0 });
     }
   }
@@ -127,18 +146,20 @@ export class Tracker {
   result({ poses, world, ts, ms }) {
     const t = ts / 1000, aspect = this.video.videoWidth / this.video.videoHeight;
     this.raw = poses;
-    const map = assign(poses, this.players, this.count, t);
+    const map = this.crew ? this.crew.assign(poses, aspect, t) : assign(poses, this.players, this.count, t);
+    if (this.crew?.swapped) { this.crew.swapped = false; this.players.forEach((p) => p.reset()); }
     map.forEach((j, i) => { if (j >= 0) this.players[i].update(poses[j], world[j], aspect, t); });
     this.owner = map;
     this.frames.push(ts); while (this.frames.length && ts - this.frames[0] > 1000) this.frames.shift();
     this.stats.fps = this.frames.length; this.stats.ms += (ms - this.stats.ms) * 0.1; this.stats.poses = poses.length;
+    if (this.many) { this.slow = Math.max(0, (this.slow || 0) + (ms > 48 ? Math.min(ms, 400) : -2 * ms)); if (this.slow > 3000) this.easier = true; return; }
     if (this.model === 'full') { this.slow = Math.max(0, (this.slow || 0) + (ms > 30 ? Math.min(ms, 400) : -3 * ms)); if (this.slow > 3000) this.lighter(); }
   }
 
   // Dauert die Erkennung zu lange, lieber schneller als genauer
   async lighter() {
     this.model = 'lite'; this.onLighter?.();
-    const opts = { model: 'lite', numPoses: 2 };
+    const opts = this.opts();
     if (this.worker) { try { await this.spawn(opts); } catch (e) { console.warn('Schnelles Modell:', e.message); } return; }
     const old = this.local; this.ready = false;
     try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); }
@@ -165,7 +186,20 @@ export class Tracker {
     if (code === 'KeyE') { this.swing = !this.swing; const hand = this.swing ? 'l' : 'r'; b.emit('punch', { hand, power: 0.7 }); b.emit('throw', { hand, power: 0.6, side: 0 }); }
   }
 
+  // Spiele für mehrere ohne Kamera: 1 bis 4 halten = nach vorne rennen, Leertaste = alle laufen, Enter = alle paddeln,
+  // Q W E R = einzeln laufen, Pfeile = lehnen und ducken
+  fakeCrew(t) {
+    const K = this.keys, c = this.crew, x = K.has('ArrowLeft') ? -1 : K.has('ArrowRight') ? 1 : 0; c.t = t; c.count = c.n;
+    this.players.slice(0, c.n).forEach((p, i) => {
+      const s = c.slots[i], go = K.has(`Digit${i + 1}`), run = K.has('Space') || K.has(['KeyQ', 'KeyW', 'KeyE', 'KeyR'][i]), pad = K.has('Enter');
+      p.present = true; p.lastSeen = s.seen = t; p.legsVisible = true; p.camX = (i + 1) / (c.n + 1); p.effort += ((run ? 0.85 : 0) - p.effort) * 0.12; p.duck = K.has('ArrowDown'); p.lift = p.duck ? -0.5 : 0; p.tilt = (p.tilt || 0) + (x * 0.3 - (p.tilt || 0)) * 0.15; p.offset = p.tilt * 2;
+      s.near += ((go ? 1.6 : 1) - s.near) * 0.09; s.front = s.near > (s.front ? 1.2 : 1.32); s.hx = s.x = p.camX; s.move = run || go || pad ? 3 : 0.2;
+      const h = pad ? Math.sin(t * 8) : 0; for (const q of ['l', 'r']) { const m = q === 'l' ? -1 : 1; p.hand[q].rel = { x: m * 0.5, y: pad ? 0.25 + h * 0.45 : 0.85 }; p.hand[q].upper = m * (pad ? 1 - h * 0.5 : 0.35); p.hand[q].fore = p.hand[q].upper; }
+    });
+  }
+
   fake(t) {
+    if (this.crew) return this.fakeCrew(t);
     const K = this.keys;
     const set = (p, run, l, r, d) => {
       p.present = true; p.lastSeen = t; p.effort += ((run ? 0.85 : 0) - p.effort) * 0.08;

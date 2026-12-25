@@ -1,5 +1,5 @@
 import { THREE, mesh, part, G, clay, shiny, glow, Confetti, sun, backdrop, bend, damp, clamp, rng, dispose } from './kit.js';
-import { Hero, HEROES, CAST } from './characters.js';
+import { Hero, HEROES, CAST, TEAM } from './characters.js';
 import { Tracker } from './tracker.js';
 import { Podium } from './podium.js';
 import { Stage } from './stage.js';
@@ -13,9 +13,10 @@ import BoxingGame from './games/boxing.js';
 import GullGame from './games/gulls.js';
 import GlideGame from './games/glide.js';
 import BeatGame from './games/beat.js';
+import { PARTY } from './games/party.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, PARTY];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
@@ -54,8 +55,8 @@ class MenuScene {
   // Bild für die Auswahl: die Figuren der gewählten Welt, allein oder zu zweit
   portrait(r, kinds) {
     const own = this.h, S = 480, o = document.createElement('canvas'), pr = r.getPixelRatio(); own.forEach((h) => { h.root.visible = false; }); this.balloons.forEach((m) => { m.visible = false; });
-    const hs = kinds.map((k, i) => { const h = new Hero(i, k); h.root.position.x = (i - (kinds.length - 1) / 2) * 1.75; for (let n = 0; n < 40; n++) h.cheer(0.03, 0.6 + i * 0.4 + n * 0.03); this.scene.add(h.root); return h; });
-    const cam = new THREE.PerspectiveCamera(30, 0.82, 0.1, 200), w = Math.round(S * 0.82); cam.position.set(0, 1.9, kinds.length === 2 ? 9.4 : 6.6); cam.lookAt(0, kinds.length === 2 ? 1.5 : 1.35, 0);
+    const many = kinds.length, gap = many > 2 ? 1.5 : 1.75, hs = kinds.map((k, i) => { const h = new Hero(i, k); h.root.position.x = (i - (many - 1) / 2) * gap; h.root.position.z = many > 3 && i % 3 ? 0.5 : 0; for (let n = 0; n < 40; n++) h.cheer(0.03, 0.6 + i * 0.4 + n * 0.03); this.scene.add(h.root); return h; });
+    const cam = new THREE.PerspectiveCamera(30, 0.82, 0.1, 200), w = Math.round(S * 0.82); cam.position.set(0, 1.9, [0, 6.6, 9.4, 12, 15][many]); cam.lookAt(0, [0, 1.35, 1.5, 1.7, 1.9][many], 0);
     bend.value.set(0, 0); r.setPixelRatio(1); r.setViewport(0, 0, w, S); r.setScissor(0, 0, w, S); r.render(this.scene, cam);
     o.width = w; o.height = S; o.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - S, w, S, 0, 0, w, S);
     r.setPixelRatio(pr); this.balloons.forEach((m) => { m.visible = true; }); hs.forEach((h) => { this.scene.remove(h.root); dispose(h.root); });
@@ -67,7 +68,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.store = store; this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, open: 0, lives: 3, music: true, voice: true, names: ['', ''], cam: '', ...s };
+    this.store = store; this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, open: 0, lives: 3, music: true, voice: true, names: [], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true); this.stage = new Stage(this.r);
@@ -85,7 +86,7 @@ class App {
   get count() { return this.round ?? 2; } // im Menü sind immer beide dabei
   get easy() { return !!this.set.easy; }
   get lag() { return this.set.wireless ? 0.25 : 0; }
-  get names() { const cast = this.kind?.id === 'run' && WORLDS[this.variant]?.cast; return this.set.names.map((n, i) => n || (cast ? CAST[cast[i]].name : HEROES[i].name)); }
+  get names() { const cast = this.kind?.id === 'run' && WORLDS[this.variant]?.cast; return HEROES.map((h, i) => this.set.names[i] || (cast && i < 2 ? CAST[cast[i]].name : h.name)); }
 
   apply() {
     if (this.stage && this.fancy !== this.set.fancy) { this.fancy = this.set.fancy; this.stage.set(this.fancy ? 2 : 0); this.scale = 1; if (this.w) this.resize(); }
@@ -93,7 +94,7 @@ class App {
     store.set('settings', this.set); $('#delay').textContent = this.set.delay == null ? '' : `Blitzgleiter hat ${this.set.delay.toFixed(2).replace('.', ',')} s Verzögerung gemessen und gleicht sie aus.`;
     document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === +this.set[g.dataset.key])));
     document.querySelectorAll('[type=checkbox][data-key]').forEach((c) => { c.checked = this.set[c.dataset.key]; });
-    [0, 1].forEach((i) => { const n = $('#n' + i); if (document.activeElement !== n) n.value = this.set.names[i]; n.placeholder = HEROES[i].name; });
+    HEROES.forEach((_, i) => { const n = $('#n' + i); if (document.activeElement !== n) n.value = this.set.names[i] || ''; n.placeholder = HEROES[i].name; });
   }
   resize() {
     const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio, Math.sqrt((1920 * 1080) / (w * h))) * this.scale;
@@ -108,7 +109,7 @@ class App {
     dlg.addEventListener('close', () => { $('#preview').srcObject = null; this.apply(); if (this.state === 'menu') this.showMenu(); });
     document.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { this.set[b.parentNode.dataset.key] = +b.value; if (b.parentNode.dataset.key === 'wireless') this.set.delay = null; this.apply(); }; });
     document.querySelectorAll('[type=checkbox][data-key]').forEach((c) => { c.onchange = () => { this.set[c.dataset.key] = c.checked; this.apply(); }; });
-    [0, 1].forEach((i) => { $('#n' + i).oninput = (e) => { this.set.names[i] = e.target.value.trim(); store.set('settings', this.set); }; });
+    HEROES.forEach((_, i) => { $('#n' + i).oninput = (e) => { this.set.names[i] = e.target.value.trim(); store.set('settings', this.set); }; });
     $('#cam').onchange = async (e) => { try { await this.tracker.openCamera(e.target.value); this.set.cam = e.target.value; store.set('settings', this.set); } catch (x) { console.warn(x); } this.fillCameras(); };
     const flat = $('#flat'), spot = (e) => { const k = Math.max(innerWidth / 1600, innerHeight / 900); this.mouse = { x: (e.clientX - innerWidth / 2) / k + 800, y: (e.clientY - innerHeight / 2) / k + 450 }; };
     addEventListener('pointermove', spot); addEventListener('pointerdown', (e) => { spot(e); if (this.tracker.keyboard && this.state === 'play' && !flat.hidden) this.tracker.players[0].emit('punch', { hand: 'l', power: 0.7 }); });
@@ -123,7 +124,7 @@ class App {
       else if (this.state === 'menu' && /^Digit\d$/.test(e.code)) $('#posters').children[(+e.code.at(-1) || 10) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
-    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
+    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); else if (K.crew) this.choose(PARTY); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
     $('#levelB').onclick = $('#levelB').pick = () => (this.step ? this.choose(this.kind, this.step.id, this.round) : this.choose(this.kind, this.variant, this.round, undefined, this.next));
     $('#quit').onclick = () => this.quit();
     // Verlässt der Browser mit Esc den Vollbildmodus, bekommt die Seite die Taste nicht. Dann gilt das Verlassen als Esc.
@@ -164,15 +165,15 @@ class App {
   go(state) { this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
-    const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75);
-    this.up = up ? this.up + dt : Math.max(0, this.up - dt * 3); const q = $('#quit'), k = clamp((this.up - 0.6) / 1.6, 0, 1);
+    const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75), long = this.kind?.crew ? 1.4 : 0; // in der Gruppe jubelt eher mal jemand
+    this.up = up ? this.up + dt : Math.max(0, this.up - dt * 3); const q = $('#quit'), k = clamp((this.up - 0.6 - long) / 1.6, 0, 1);
     q.classList.toggle('hold', k > 0); q.style.setProperty('--k', k); if (k >= 1) this.quit();
   }
   quit() { this.up = 0; this.sound.play('select'); this.showMenu(); }
   end() { this.podium?.dispose(); this.podium = null; if (this.game) { this.game.dispose(); this.game = null; } }
 
   showMenu() {
-    this.end(); this.round = undefined; if (this.tracker.count !== 2) this.tracker.setCount(2);
+    this.end(); this.round = undefined; if (this.tracker.count !== 2 || this.tracker.crew) this.tracker.setCount(2);
     this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = null;
     this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, note: g.note, pick: () => this.choose(g) })));
   }
@@ -189,6 +190,16 @@ class App {
   }
   // Erst die Welt (falls es mehrere gibt), dann allein oder zu zweit, dann geht es los.
   async choose(K, variant, n, by, start) {
+    if (K.games) { // Spiele für mehrere stehen hinter einer gemeinsamen Kachel
+      this.sound.play('select'); this.ask = K.ask; $('#back').hidden = false;
+      this.posters(K.games.map((g) => ({ img: g.id, title: g.title, note: g.note, pick: () => this.choose(g) }))); return;
+    }
+    if (K.crew && !n) {
+      if (K.counts.length === 1) return this.choose(K, variant, K.counts[0]);
+      this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.faces ||= {};
+      this.posters(K.counts.map((k) => ({ src: (this.faces[k] ||= this.menu.portrait(this.r, TEAM.slice(0, k))), title: ['', '', 'Zu zweit', 'Zu dritt', 'Zu viert'][k], note: 'Nebeneinander vor der Kamera', pick: () => this.choose(K, variant, k) })));
+      return;
+    }
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false;
       if (K.tiles) { this.posters(K.tiles(this).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) }))); return; }
@@ -202,7 +213,7 @@ class App {
       return;
     }
     if (this.busy) return; this.busy = true; this.variant = variant; this.start = start; $('#back').hidden = true;
-    this.round = n; if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
+    this.round = n; if (K.crew) this.tracker.setCrew(n); else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
     this.sound.song(this.game.song || K.song); this.sound.play('rise'); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
@@ -216,32 +227,33 @@ class App {
     if (this.cd > 0) {
       const a = Math.ceil(this.cd); this.cd -= dt; const b = Math.ceil(this.cd);
       if (a !== b) { const c = $('#count'); c.textContent = b > 0 ? b : ''; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); this.sound.play(b > 0 ? 'tick' : 'go'); if (b > 0) this.sound.say(['', 'Eins', 'Zwei', 'Drei'][b]); }
-      if (this.cd <= 0) { P.forEach((p) => p.take()); this.go('play'); this.ui.banner('Los!'); this.jolt(1); this.sound.say('Los!'); }
+      if (this.cd <= 0) { P.forEach((p) => p.take()); this.tracker.crew?.home(false); this.go('play'); this.ui.banner('Los!'); this.jolt(1); this.sound.say('Los!'); }
       return;
     }
     if (miss.length) {
       this.ok = 0; this.alone += dt;
-      who.textContent = this.count === 1 ? 'Stell dich vor die Kamera, am besten zwei große Schritte weg.' : miss.length === 2 ? 'Stellt euch vor die Kamera, am besten zwei große Schritte weg.' : `${this.names[miss[0]]} fehlt noch. Stellt euch nebeneinander.`;
-    } else { this.ok += dt; who.textContent = this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.quick = true; } }
+      who.textContent = this.tracker.crew ? `${P.length - miss.length} von ${P.length} sind da. Stellt euch nebeneinander, alle ganz im Bild, etwa drei bis vier Meter weg.` : this.count === 1 ? 'Stell dich vor die Kamera, am besten zwei große Schritte weg.' : miss.length === 2 ? 'Stellt euch vor die Kamera, am besten zwei große Schritte weg.' : `${this.names[miss[0]]} fehlt noch. Stellt euch nebeneinander.`;
+    } else { this.ok += dt; who.textContent = this.tracker.crew ? 'Super! Merkt euch euren Platz: Er gehört zu eurer Farbe.' : this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.quick = true; } }
   }
 
   finish() {
     const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
-    const list = [...store.get('scores.' + id, []), ...r.rows.map((x) => ({ name: this.names[x.i], value: x.value, level: x.level.n, tries: x.level.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
+    r.rows.forEach((x) => { x.name ??= this.names[x.i]; });
+    const list = [...store.get('scores.' + id, []), ...(r.scores || r.rows).map((x) => ({ name: x.name, value: x.value, level: x.level?.n, tries: x.level?.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
     store.set('scores.' + id, list);
     $('#result h2').textContent = r.title;
     const esc = (s) => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
     // Drei Sterne: gespielt, Level 2 erreicht, Level 3 erreicht. Strecken mit eigenem Ziel zählen selbst.
-    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${x.i === r.winner ? 'win' : ''}" style="--c:${HEROES[x.i].color}"><span>${esc(this.names[x.i])}</span><div class="stars">${[1, 2, 3].map((k) => `<svg viewBox="0 0 24 24" class="${(x.stars ?? x.level.n) >= k ? 'got' : ''}"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>`).join('')}</div><div class="score" data-to="${x.value}">0</div><b class="lv">Level ${x.level.n}</b><p>${x.extra}</p></div>`).join('');
+    $('#rows').innerHTML = r.rows.map((x) => `<div class="row ${[r.winner].flat().includes(x.i) ? 'win' : ''}" style="--c:${HEROES[x.i].color}"><span>${esc(x.name)}</span><div class="stars">${[1, 2, 3].map((k) => `<svg viewBox="0 0 24 24" class="${(x.stars ?? x.level?.n) >= k ? 'got' : ''}"><path d="M12 1.800l3.100 6.500 7.100.900-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.900z"/></svg>`).join('')}</div><div class="score" data-to="${x.value}">0</div><b class="lv">${x.badge ?? `Level ${x.level?.n}`}</b><p>${x.extra}</p></div>`).join('');
     this.tally = 0; this.shown = 0;
     $('#scores').innerHTML = '<li>Bestenliste</li>' + list.slice(0, 3).map((s, i) => `<li class="${s.date === date ? 'new' : ''}">${i + 1}. ${esc(s.name)}${s.level ? ` <small>Level ${s.level}${s.tries > 1 ? `, ${s.tries} Versuche` : ''}</small>` : ''}<b>${s.value}</b></li>`).join('');
     // Neuer Versuch im erreichten Level oder ganz von vorn
-    this.next = []; r.rows.forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
-    const ns = r.rows.map((x) => x.level.n), fresh = Math.max(...ns) === 1;
+    document.body.dataset.rows = r.rows.length; this.next = []; r.rows.filter((x) => x.level).forEach((x) => { this.next[x.i] = { n: x.level.n, tries: x.level.tries + 1 }; });
+    const ns = r.rows.map((x) => x.level?.n || 1), fresh = Math.max(...ns) === 1;
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
     this.step = r.next; $('#menuB').textContent = this.kind.stages ? 'Alle Level' : 'Anderes Spiel';
     if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
-    const cast = (this.kind.variants && WORLDS[this.variant]?.cast) || ['fox', 'dragon']; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
+    const cast = (this.kind.variants && WORLDS[this.variant]?.cast) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
     this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }
 
@@ -321,6 +333,11 @@ class App {
     const T = this.tracker, P = T.players.slice(0, this.count), here = P.filter((p) => p.present).length;
     if (T.stats.light < 0.16) return 'Mehr Licht';
     if (!here) return 'Niemand im Bild';
+    if (T.crew) { // Beim Vorrennen ist immer jemand kurz verdeckt oder zu nah, das ist in Ordnung
+      if (this.state !== 'ready') return ''; if (here < P.length) return `${here} von ${P.length} im Bild`;
+      for (const j of T.owner || []) { const l = j >= 0 && T.raw[j]; if (!l) continue; const x = (l[11].x + l[12].x) / 2; if (x < 0.07 || x > 0.93) return 'Rückt zusammen'; if (l[0].y < 0.05 || (l[27].y > 1 && l[28].y > 1)) return 'Alle etwas zurück'; }
+      return '';
+    }
     if (here < P.length && this.state !== 'menu') return 'Einer fehlt im Bild';
     for (const j of T.owner || []) { const a = j >= 0 && T.raw[j] ? framing(T.raw[j]) : ''; if (a) return a; }
     return '';

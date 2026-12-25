@@ -2,9 +2,13 @@ import { THREE, G, part, mesh, clamp, damp } from './kit.js';
 import { BODY, HEAD, LOOKS, TAIL } from './cast.js';
 
 export const HEROES = [
-  { name: 'Fuchs', color: '#ff7a1f', light: '#ffeed2', dark: '#7a2c0a', accent: '#ffc21f' },
-  { name: 'Drache', color: '#1fc8a4', light: '#d9fbe4', dark: '#0a5f5a', accent: '#ffd23d' },
+  { name: 'Fuchs', color: '#ff7a1f', light: '#ffeed2', dark: '#7a2c0a', accent: '#ffc21f', word: 'Orange' },
+  { name: 'Drache', color: '#1fc8a4', light: '#d9fbe4', dark: '#0a5f5a', accent: '#ffd23d', word: 'Grün' },
+  // Nur in den Spielen für mehrere
+  { ...LOOKS.bunny, word: 'Pink' },
+  { ...LOOKS.elephant, word: 'Blau' },
 ];
+export const TEAM = ['fox', 'dragon', 'bunny', 'elephant'];
 // Figuren je Welt. Die Spielerfarben Orange und Türkis bleiben überall gleich.
 export const CAST = {
   fox: { name: 'Fuchs', color: '#ff7a1f', light: '#ffeed2', dark: '#7a2c0a', accent: '#ffc21f' },
@@ -23,7 +27,7 @@ const smile = (y, z, r) => [part(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI *
 
 // Figur schaut nach +z. Ursprung zwischen den Füßen, Höhe etwa 1,9.
 export class Hero {
-  constructor(i, kind = i ? 'dragon' : 'fox') {
+  constructor(i, kind = TEAM[i]) {
     const c = (this.look = CAST[kind]), more = BODY[kind];
     this.root = new THREE.Group();
     this.hips = new THREE.Group(); this.hips.position.y = 0.5; this.root.add(this.hips);

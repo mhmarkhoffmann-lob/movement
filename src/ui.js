@@ -19,6 +19,11 @@ export const ICON = {
 ICON.aim2 = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58, 102]], [[46, 46], [34, 64]], [[46, 46], [80, 40]]], [48, 23], `<circle cx="99" cy="38" r="14" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M99 18V58M79 38H119" stroke="${INK}" stroke-width="5"/>`);
 ICON.ball = `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="38" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M60 22Q30 60 60 98Q50 60 60 22M60 22Q100 50 92 82Q86 50 60 22" fill="#ff3d6e" stroke="${INK}" stroke-width="4"/><path d="M20 100L100 20" stroke="${INK}" stroke-width="18" stroke-linecap="round"/><path d="M20 100L100 20" stroke="#ff3d3d" stroke-width="9" stroke-linecap="round"/></svg>`;
 ICON.fast = ICON.run; ICON.aim = ICON.side; ICON.both = ICON.side;
+ICON.front = figure([[[60, 34], [60, 58]], [[60, 58], [46, 70], [50, 88]], [[60, 58], [76, 72], [70, 92]], [[60, 38], [42, 50], [50, 60]], [[60, 38], [78, 48], [86, 38]]], [60, 18], arrow('M22 66V104M10 92L22 106L34 92M98 66V104M86 92L98 106L110 92'));
+ICON.home = figure([[[60, 34], [60, 58]], [[60, 58], [48, 72], [50, 90]], [[60, 58], [72, 72], [70, 90]], [[60, 38], [44, 52]], [[60, 38], [76, 52]]], [60, 18], arrow('M22 104V66M10 78L22 64L34 78M98 104V66M86 78L98 64L110 78'));
+ICON.still = figure([[[60, 42], [60, 70]], [[60, 70], [50, 104]], [[60, 70], [70, 104]], [[60, 46], [38, 58], [36, 76]], [[60, 46], [82, 58], [84, 76]]], [60, 23], `<path d="M14 20v26M4 33h20M6 24l16 18M22 24L6 42M106 74v26M96 87h20M98 78l16 18M114 78l-16 18" stroke="#46c8ff" stroke-width="5"/>`);
+ICON.paddle = figure([[[56, 42], [54, 70]], [[54, 70], [40, 100]], [[54, 70], [68, 100]], [[56, 46], [76, 56], [90, 50]], [[56, 46], [70, 66], [84, 72]]], [56, 23], `<path d="M92 30L82 104" stroke="${INK}" stroke-width="12"/><path d="M92 30L84 90" stroke="#ffd21f" stroke-width="6"/><ellipse cx="81" cy="100" rx="9" ry="14" fill="#ffd21f" stroke="${INK}" stroke-width="5"/>`);
+ICON.lean = figure([[[70, 42], [58, 70]], [[58, 70], [46, 104]], [[58, 70], [70, 104]], [[70, 46], [50, 56]], [[70, 46], [88, 62]]], [78, 23], arrow('M84 88H112M102 78L114 88L102 98'));
 const pointer = (d) => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="34"/><path d="${d}" stroke="#ffd21f" stroke-width="20"/></svg>`;
 ICON.left = pointer('M98 60H24M52 30L22 60L52 90'); ICON.right = pointer('M22 60H96M68 30L98 60L68 90');
 ICON.fling = figure([[[46, 42], [44, 68]], [[44, 68], [32, 102]], [[44, 68], [58, 102]], [[46, 46], [18, 40]], [[46, 46], [70, 34], [76, 14]]], [48, 23], `<circle cx="77" cy="12" r="11" fill="#ff3d6e" stroke="${INK}" stroke-width="5"/><path d="M100 62V26M86 40l14-16 14 16" fill="none" stroke="#ffd21f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -27,7 +32,7 @@ ICON.ball2 = `<svg viewBox="0 0 120 112"><path d="M34 12l8 17 19 2-14 13 4 19-17
 ICON.up = ICON.jump; ICON.down = ICON.duck;
 ICON.smash = ICON.punch.replace(/<circle cx="93".*?\/>/, `<path d="M100 14L82 46H95L88 76L112 38H98L108 14Z" fill="#ffd21f" stroke="${INK}" stroke-width="5"/>`);
 ICON.smashL = `<span style="display:inline-block;transform:scaleX(-1)">${ICON.smash}</span>`; ICON.smashR = ICON.smash2 = ICON.smash;
-const CUE = { up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Zeig oder lehn dich!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
+const CUE = { front: 'Nach vorne!', home: 'Zurück!', still: 'Nicht bewegen!', paddle: 'Paddeln!', lean: 'Lehnt euch!', up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Zeig oder lehn dich!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {
@@ -40,13 +45,14 @@ export class UI {
       return { h, name: $('.tag span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
     });
     this.dots = [0, 1].map((i) => { const d = document.createElement('i'); d.className = 'dot'; d.style.setProperty('--c', HEROES[i].color); $('#progress').append(d); return d; });
-    this.cur = [0, 1].flatMap((i) => [0, 1].map(() => { const c = document.createElement('div'); c.className = 'cur'; c.hidden = true; c.style.setProperty('--c', HEROES[i].color); c.innerHTML = HAND; $('#cursors').append(c); return c; }));
+    this.cur = HEROES.map((_, i) => i).flatMap((i) => [0, 1].map(() => { const c = document.createElement('div'); c.className = 'cur'; c.hidden = true; c.style.setProperty('--c', HEROES[i].color); c.innerHTML = HAND; $('#cursors').append(c); return c; }));
   }
   begin(id) {
     document.body.dataset.game = id;
-    document.body.classList.toggle('two', this.app.count === 2);
-    document.body.classList.toggle('split', this.app.count === 2 && !this.app.kind.shared);
-    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = !['gulls', 'boxing', 'glide'].includes(id); $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
+    const crew = !!this.app.kind.crew; document.body.classList.toggle('crew', crew); document.body.style.setProperty('--n', this.app.count); this.halves.forEach((h, i) => { h.hidden = i >= this.app.count; h.style.setProperty('--i', i); }); $('#call').hidden = true;
+    document.body.classList.toggle('two', this.app.count === 2 && !crew);
+    document.body.classList.toggle('split', this.app.count === 2 && !crew && !this.app.kind.shared);
+    $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = !['gulls', 'boxing', 'glide'].includes(id) && !this.app.kind.clock; $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
     this.dots[1].hidden = this.app.count !== 2;
     this.p.forEach((p, i) => { p.name.textContent = this.app.names[i]; this.level(i, 1, 0); this.hearts(i, 0, 0); p.sub.className = 'sub'; p.sub.textContent = ''; p.score.textContent = '0'; p.last = 0; this.cue(i, ''); this.badge(i); this.combo(i, 0); p.h.querySelectorAll('.pop, .splat').forEach((x) => x.remove()); });
   }
@@ -83,5 +89,10 @@ export class UI {
   peng(i, minus) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'PENG!', '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
   progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
   boss(name, k) { $('#boss').hidden = false; $('#clock').dataset.game = 'boxing'; $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
+  // Große Karte in der Mitte: Bild und Wort in einer Farbe, ohne Text ausblenden
+  call(text, color = '#ffd21f', pics = [], small = '') {
+    const e = $('#call'); e.hidden = !text; if (!text) return; e.style.setProperty('--c', color);
+    e.innerHTML = `${pics.length ? `<span>${pics.map((p) => `<img src="${p}" alt="">`).join('')}</span>` : ''}<b>${text}</b>${small ? `<small>${small}</small>` : ''}`; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in');
+  }
   banner(t) { const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 }
