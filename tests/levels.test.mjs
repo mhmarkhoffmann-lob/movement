@@ -6,7 +6,7 @@ import { KINDS, newRound, sizeOf, speedFactor, tick } from '../src/games/gulls-r
 
 const app = () => { const log = []; return { log, set: { lives: 3 }, ui: { level() {}, hearts() {}, retry() {}, levelUp: (i, n) => log.push(n) }, sound: { play() {}, say() {} } }; };
 test('Jedes Level kostet mehr als das davor, nach oben offen', () => {
-  for (const id of ['run', 'gulls', 'boxing', 'bowling', 'beat']) for (let n = 2; n < 40; n++) assert.ok(pointsFor(id, n + 1) - pointsFor(id, n) > pointsFor(id, n) - pointsFor(id, n - 1));
+  for (const id of ['run', 'gulls', 'boxing', 'bowling']) for (let n = 2; n < 40; n++) assert.ok(pointsFor(id, n + 1) - pointsFor(id, n) > pointsFor(id, n) - pointsFor(id, n - 1));
 });
 test('Minuspunkte nehmen kein Level weg, ein großer Sprung überspringt sauber', () => {
   const a = app(), l = new Level(a, 0, 'run'); assert.equal(l.update(499), false); assert.equal(l.update(500), true); l.update(470); assert.equal(l.n, 2); assert.equal(l.update(510), false); l.update(2200); assert.equal(l.n, 4); assert.deepEqual(a.log, [2, 4]);

@@ -68,11 +68,26 @@ Der Abenteuerlauf hat sechs Welten: Sternenlauf, Eiszeit-Flucht, Vulkanburg, Cha
 
 ### Beat-Party
 
-Drei eigene Lieder: Dschungel-Trommeln (112 Schläge pro Minute), Neon-Disco (126) und Weltraum-Beat (136). Runde Handschuhe sind für die Hände, links rosa, rechts blau. Grüne Schuh-Schilder sind für die Füße. Als Tritt zählt fast alles: Fuß oder Knie heben, nach vorn oder zur Seite treten, aufstampfen, hüpfen. Auf „Leicht“ ist egal, welcher Fuß es war.
+Zehn Level zum Freispielen, jedes mit eigenem Lied, eigener Bühne und einer neuen Aufgabe. Ein Stern (45 % aller Symbole und Posen) öffnet das nächste Level, zwei Sterne gibt es ab 68 %, drei ab 90 %. Eine gehaltene Pose zählt dabei wie drei Symbole. Zu zweit genügt es, wenn einer das Ziel schafft.
+
+| Level | Lied | Schläge pro Minute | Neu |
+| --- | --- | --- | --- |
+| 1 | Dschungel-Trommeln | 100 | boxen, treten, Pose halten |
+| 2 | Korallen-Groove | 106 | Disco-Pose |
+| 3 | Zuckerwatte-Pop | 112 | beide Hände zugleich |
+| 4 | Neon-Disco | 118 | ducken |
+| 5 | Nordlicht-Beat | 122 | Symbole verschwinden vor dem Ring |
+| 6 | Labor-Techno | 126 | Bomben, nicht hauen (kostet 20 Punkte und die Serie) |
+| 7 | Vulkan-Rock | 130 | auf einem Bein stehen, Hand und Fuß zugleich |
+| 8 | Gewitter-Drums | 134 | Symbole wechseln die Seite |
+| 9 | Weltraum-Beat | 138 | Trommelwirbel |
+| 10 | Mega-Party | 142 | alles auf einmal |
+
+Runde Handschuhe sind für die Hände, links rosa, rechts blau. Grüne Schuh-Schilder sind für die Füße. Als Tritt zählt fast alles: Fuß oder Knie heben, nach vorn oder zur Seite treten, aufstampfen, hüpfen. Auf „Leicht“ ist egal, welcher Fuß es war.
 
 Die ersten acht Schläge jedes Lieds sind zum Einspielen. Daraus misst das Spiel, wie verspätet Fernseher und Kamera sind, und gleicht es aus. Sind die Füße nicht im Bild, kommen nur Handschuhe. Auf „Schwer“ muss die richtige Hand treffen und der Takt genauer sitzen. „Arme hoch“ beendet das Spiel während dieser Pose nicht.
 
-Tempo, Akkorde und Rhythmen stehen in `src/games/beat-music.js`. Daraus rechnet `node tools/lieder.mjs` in wenigen Sekunden die Dateien in `assets/musik` (braucht ffmpeg). Ohne Kamera: Pfeil links und rechts boxen, Komma und Punkt treten, Leertaste hält die Pose; rechts `A` `D`, `Y` `C`, Umschalt links.
+Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo, Akkorde und Rhythmen in `src/games/beat-music.js`. Daraus rechnet `node tools/lieder.mjs` in wenigen Sekunden die Dateien in `assets/musik` (braucht ffmpeg). Ohne Kamera: Pfeil links und rechts boxen, Komma und Punkt treten, Leertaste hält die Pose; rechts `A` `D`, `Y` `C`, Umschalt links.
 
 ### Extras und Endgegner
 
@@ -129,7 +144,7 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 | Blitzgleiter | eigene Ziele je Level, siehe oben | Tore öffnen später und folgen dichter, dazu je Level eine Besonderheit, ab Level 3 schweben die Leuchtkugeln | nichts extra, die Runde dauert immer 60 Sekunden |
 | Wolkenjäger | Endgegner besiegen, siehe oben | mehr und schnellere Gegner, die öfter schießen, je Level neue Arten | nichts extra |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
-| Beat-Party | 400 / 1150 / 2250 | mehr Symbole, Schläge zwischen den Zählzeiten, zwei zugleich, neue Posen (Ducken, auf einem Bein) | nichts extra, ein Lied dauert gut eine Minute |
+| Beat-Party | eigene Ziele je Level, siehe oben | schnellere Lieder, mehr Symbole, die später erscheinen, dazu je Level eine neue Aufgabe | nichts extra, ein Lied dauert gut eine Minute |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
 
 Die Punktzahlen stehen in `src/levels.js`.

@@ -1,21 +1,29 @@
 // Beat-Party: Symbole fliegen im Takt auf Hände und Füße zu. Boxen und treten, wenn sie im Ring ankommen, beim Strahl die Pose halten.
 import { THREE, G, part, mesh, clay, shiny, glow, bend, backdrop, sun, Confetti, clamp, damp, dispose, rng, fit } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
-import { Level, shared } from '../levels.js';
+import { Goal, outcome, unlockable } from '../stages.js';
 import { ICON } from '../ui.js';
 import { clips } from '../voice.js';
-import { Chart, Delay, HELD, HOLD, Judge, LIMBS, Limbs, flip, holds, rate, times } from './beat-rules.js';
+import { BOOM, Chart, Delay, GOAL, HELD, HOLD, Judge, LIMBS, Limbs, POSE as WEIGHT, STAGES, flip, holds, rate, times, worth } from './beat-rules.js';
 import { INTRO, SONGS, bars, beat, loadSong } from './beat-music.js';
 
 const $ = (s) => document.querySelector(s), INK = '#1c1430';
 const LEFT = '#ff3d9a', RIGHT = '#2fc4ff', GOLD = '#ffd21f', FOOT = '#2fc21a', color = (limb) => (limb[1] === 'f' ? FOOT : limb[0] === 'l' ? LEFT : RIGHT); // Hände rosa und blau, Füße immer grün
-const LEAD = 2.7, SPEED = 7; // so viele Sekunden vorher erscheint ein Symbol, und so schnell fliegt es
+const FAR = 19; // aus dieser Entfernung kommen die Symbole
 const HOME = { lh: [-1.55, 2.1], rh: [1.55, 2.1], lf: [-1.4, 0.62], rf: [1.4, 0.62] }, ZT = 0.35, R = 0.54, RF = 0.62; // Ringe um die Figur
-const LOOK = {
-  jungle: { sky: 'assets/sky-jungle.jpg', height: 24, y: 5.6, fog: '#1d4a3a', tiles: ['#1f8f4a', '#d99a1c', '#157a6a', '#c4561c'], beams: ['#ffd27a', '#8affa0', '#ffd27a', '#8affa0'] },
-  neon: { sky: 'assets/sky-arena.jpg', height: 40, y: 7.5, fog: '#2a0f46', tiles: ['#d1208a', '#1a8fd0', '#6a2fd0', '#12b0a0'], beams: ['#ff7ad8', '#6ae0ff', '#ffd27a', '#b48aff'] },
-  space: { sky: 'assets/sky-space.jpg', height: 24, y: 4.6, fog: '#120c34', tiles: ['#4a35d8', '#0f9fc4', '#b0309a', '#2440a8'], beams: ['#8a9aff', '#6affe8', '#ff8ae0', '#8a9aff'] },
-};
+// Bühne je Level: Himmel, Nebel, Bodenfarben, Scheinwerfer
+const LOOK = [
+  { sky: 'jungle', y: 5.6, fog: '#1d4a3a', tiles: ['#1f8f4a', '#d99a1c', '#157a6a', '#c4561c'], beams: ['#ffd27a', '#8affa0', '#ffd27a', '#8affa0'] },
+  { sky: 'glide-reef', y: 6, fog: '#063a5c', tiles: ['#0f7fc0', '#12b0a0', '#0a5a9a', '#e07a4a'], beams: ['#8ae8ff', '#6affd8', '#8ae8ff', '#6affd8'] },
+  { sky: 'glide-candy', y: 5.6, fog: '#c87aa0', tiles: ['#f07ab0', '#5fc8b0', '#b080e0', '#f0a85a'], beams: ['#ffd0f0', '#fff0b0', '#c8ffe8', '#ffd0f0'] },
+  { sky: 'glide-neon', y: 6, fog: '#1a0c3a', tiles: ['#d1208a', '#1a8fd0', '#6a2fd0', '#12b0a0'], beams: ['#ff7ad8', '#6ae0ff', '#ffd27a', '#b48aff'] },
+  { sky: 'aurora', y: 6, fog: '#0a1c3c', tiles: ['#1f9a7a', '#3a55c8', '#7a3ab8', '#1a7ab0'], beams: ['#7affc0', '#c08aff', '#7affc0', '#8ad8ff'] },
+  { sky: 'lab', y: 6, fog: '#2a1c34', tiles: ['#7a3ac0', '#3aa83a', '#b0309a', '#2a7a80'], beams: ['#c08aff', '#8aff8a', '#ff8ae0', '#8affd8'] },
+  { sky: 'glide-forge', y: 5.6, fog: '#3a0c08', tiles: ['#c8301a', '#7a1c30', '#e0701a', '#5a2040'], beams: ['#ff9a4a', '#ff5a3a', '#ffd27a', '#ff5a3a'] },
+  { sky: 'glide-storm', y: 5.6, fog: '#3a5068', tiles: ['#2a6aa8', '#5a7a98', '#3a4a90', '#1a90a8'], beams: ['#d8f0ff', '#8ac8ff', '#d8f0ff', '#b0b8ff'] },
+  { sky: 'space', y: 4.6, fog: '#120c34', tiles: ['#4a35d8', '#0f9fc4', '#b0309a', '#2440a8'], beams: ['#8a9aff', '#6affe8', '#ff8ae0', '#8a9aff'] },
+  { sky: 'arena', height: 40, y: 7.5, fog: '#2a0f46', tiles: ['#e02a7a', '#e0a01a', '#6a2fd0', '#12a0d0'], beams: ['#ff7ad8', '#6ae0ff', '#ffd27a', '#b48aff'], ball: true },
+];
 
 // Posen: Bild, Wort und wo die Strahlen ankommen
 const man = (l) => { const d = l.map((q) => 'M' + q.map((p) => p.join(' ')).join('L')).join(''); return `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${INK}" stroke-width="20"/><circle cx="60" cy="30" r="16" fill="${INK}"/><path d="${d}" stroke="#ff7a1f" stroke-width="11"/><circle cx="60" cy="30" r="11.500" fill="#ff7a1f"/></svg>`; };
@@ -29,7 +37,14 @@ const POSE = {
   legL: { word: 'Auf ein Bein!', icon: man([BODY, LEGS[1], [[60, 78], [36, 78], [38, 100]], [[60, 54], [36, 66]], [[60, 54], [84, 66]]]), at: [[-1.25, 0.7]] },
   legR: { word: 'Auf ein Bein!', icon: man([BODY, LEGS[0], [[60, 78], [84, 78], [82, 100]], [[60, 54], [36, 66]], [[60, 54], [84, 66]]]), at: [[1.25, 0.7]] },
 };
-ICON.beatHand = ICON.punch; ICON.beatFoot = man([BODY, LEGS[1], [[60, 78], [34, 74], [20, 92]], [[60, 54], [40, 66]], [[60, 54], [82, 64]]]).replace('</svg>', `<rect x="5" y="80" width="28" height="28" rx="6" stroke="${INK}" stroke-width="12"/><rect x="5" y="80" width="28" height="28" rx="6" stroke="${FOOT}" stroke-width="6"/></svg>`); ICON.beatHold = POSE.up.icon;
+ICON.beatHand = ICON.punch; ICON.beatFoot = man([BODY, LEGS[1], [[60, 78], [34, 74], [20, 92]], [[60, 54], [40, 66]], [[60, 54], [82, 64]]]).replace('</svg>', `<rect x="5" y="80" width="28" height="28" rx="6" stroke="${INK}" stroke-width="12"/><rect x="5" y="80" width="28" height="28" rx="6" stroke="${FOOT}" stroke-width="6"/></svg>`); ICON.beatHold = POSE.up.icon; ICON.beatDisco = POSE.discoR.icon; ICON.beatLeg = POSE.legR.icon;
+// Bilder für die neuen Aufgaben der Level
+const badge = (d) => `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`, dot = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${INK}" stroke-width="6" ${more}/>`, way = (d, c, w = 9) => `<path d="${d}" stroke="${INK}" stroke-width="${w + 9}"/><path d="${d}" stroke="${c}" stroke-width="${w}"/>`;
+ICON.beatPair = man([BODY, ...LEGS, [[60, 54], [28, 44]], [[60, 54], [92, 44]]]).replace('</svg>', dot(20, 42, 14, LEFT) + dot(100, 42, 14, RIGHT) + '</svg>');
+ICON.beatGhost = badge(dot(28, 60, 20, RIGHT) + dot(66, 60, 16, RIGHT, 'opacity=".45"') + `<circle cx="98" cy="60" r="15" stroke="${INK}" stroke-width="5" stroke-dasharray="7 9"/>`);
+ICON.beatBomb = badge(way('M78 40C86 22 98 24 104 32', '#ffd21f', 5) + dot(56, 70, 36, '#3a3050') + `<path d="M42 56l28 28M70 56L42 84" stroke="#ff3d3d" stroke-width="10"/>`);
+ICON.beatCross = badge(way('M24 24C24 66 96 54 96 96', LEFT) + way('M96 24C96 66 24 54 24 96', RIGHT) + dot(24, 98, 13, RIGHT) + dot(96, 98, 13, LEFT));
+ICON.beatRoll = badge(dot(22, 78, 14, LEFT) + dot(48, 46, 14, RIGHT) + dot(74, 78, 14, LEFT) + dot(100, 46, 14, RIGHT));
 
 const square = new THREE.TorusGeometry(1.14, 0.1, 8, 4); square.rotateZ(Math.PI / 4); const round = new THREE.TorusGeometry(1, 0.09, 10, 40);
 const thin = [new THREE.TorusGeometry(1.14, 0.035, 6, 4).rotateZ(Math.PI / 4), new THREE.TorusGeometry(1, 0.035, 6, 40)];
@@ -49,12 +64,21 @@ function shoe(limb) {
   g.strokeStyle = INK; g.lineWidth = 16; g.stroke(p); g.stroke(sole); g.fillStyle = '#ffffff'; g.fill(p); g.fillStyle = GOLD; g.fill(sole); g.lineWidth = 9; g.beginPath(); for (const k of [0, 1, 2]) { g.moveTo(112 + k * 20, 116 + k * 8); g.lineTo(126 + k * 20, 96 + k * 9); } g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false });
 }
+// Bombe: rundes rotes Schild mit dunkler Bombe, flach gemalt wie das Schuh-Schild
+function mine() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), disc = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }; g.lineCap = 'round';
+  disc(128, 128, 126, INK); disc(128, 128, 117, '#ffffff'); disc(128, 128, 103, '#e0201a'); disc(120, 142, 60, INK);
+  for (const [w, col] of [[20, INK], [9, GOLD]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(154, 96); g.quadraticCurveTo(170, 58, 196, 74); g.stroke(); }
+  g.strokeStyle = '#ffffff'; g.lineWidth = 17; g.beginPath(); g.moveTo(96, 118); g.lineTo(144, 166); g.moveTo(144, 118); g.lineTo(96, 166); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false });
+}
 const light = (c, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c), transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
 
 class Player {
   constructor(game, i) {
     const app = game.app, n = app.count; Object.assign(this, { game, app, i, m: app.tracker.players[i], cx: n === 2 ? (i ? 2.6 : -2.6) : 0, wide: n === 2 ? 0.035 : 0.075 });
-    this.level = new Level(app, i, 'beat'); this.points = this.level.base; this.combo = this.best = this.perfect = this.hitsN = this.heldN = this.holdsN = 0;
+    this.level = new Goal(app, i, 'beat', game.n, GOAL); // Ziel ist ein Anteil aller Symbole und Posen
+    this.points = this.got = this.lost = this.bangs = 0; this.combo = this.best = this.perfect = this.hitsN = this.heldN = this.holdsN = 0;
     this.limbs = new Limbs(); this.delay = new Delay(game.startDelay); this.judge = new Judge(this.delay, app.easy); this.holds = []; this.keys = {};
     const s = game.scene; this.root = new THREE.Group(); this.root.position.x = this.cx; s.add(this.root);
     this.hero = new Hero(i); this.hero.root.rotation.y = Math.PI; this.hero.root.scale.setScalar(1.12); this.hero.arms.forEach((a) => a.a.scale.setScalar(1.3)); this.root.add(this.hero.root);
@@ -71,6 +95,7 @@ class Player {
       const geo = foot ? new THREE.PlaneGeometry(1.3, 1.3) : mesh([...sign(l)], shiny, false).geometry, look = foot ? shoe(l) : shiny, rim = foot ? null : mesh([part(round, c, [0, 0, 0], [0, 0, 0], R)], glow, false).geometry;
       this.pool[l] = Array.from({ length: 9 }, () => { const q = new THREE.Group(); q.add(new THREE.Mesh(geo, look)); if (rim) q.add(new THREE.Mesh(rim, glow)); q.children[0].renderOrder = foot ? 4 : 0; q.visible = false; this.root.add(q); return q; });
     }
+    this.bombs = STAGES[game.n - 1].bomb ? Array.from({ length: 5 }, () => { const q = new THREE.Mesh(game.disc ??= new THREE.PlaneGeometry(1.35, 1.35), game.mine ??= mine()); q.renderOrder = 5; q.visible = false; this.root.add(q); return q; }) : [];
     this.beams = [0, 1].map(() => { const q = new THREE.Group(); const o = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }); q.add(new THREE.Mesh(game.tube, o), new THREE.Mesh(game.tube, light('#fff0b0', 0.4))); q.children[1].scale.set(0.5, 0.5, 1); q.children.forEach((c, k) => { c.renderOrder = 2 + k; }); q.visible = false; this.root.add(q); return q; });
   }
   // Weg eines Symbols: d Einheiten vor dem Ring. In der Ferne liegen die Bahnen weiter außen und höher, damit die Figur nichts verdeckt.
@@ -78,13 +103,15 @@ class Player {
 
   // Strahlen fallen schräg von oben ein, so sieht man ihre ganze Länge
   ray(x, y, d) { return new THREE.Vector3(x * (1 + d * this.wide * 1.7), y + d * (y > 1.4 ? 0.24 : 0.15), ZT - d); }
+  // Anteil von allem, was in diesem Lied zu holen ist
+  get share() { return clamp(this.got / Math.max(1, this.game.total - this.lost), 0, 1); }
   // Vier neue Takte. Sind die Füße nicht im Bild, übernehmen die Hände.
   take(list, e) {
     const legs = this.limbs.legs || this.app.tracker.keyboard, mine = [];
     for (const q of list) {
       if (q.pose) { const pose = !legs && q.pose.startsWith('leg') ? 'wide' : q.pose; this.holds.push({ pose, t: q.at * e, end: (q.at + q.len) * e, ok: 0, all: 0, acc: 0 }); continue; }
-      let limb = q.limb; if (!legs && limb[1] === 'f') { limb = limb[0] + 'h'; if (list.some((o) => o !== q && Math.abs(o.at - q.at) < 2 && o.limb === limb)) limb = flip(limb); if ([...list, ...mine].some((o) => o !== q && Math.abs(o.at - q.at) < 2 && o.limb === limb)) continue; }
-      const n = { limb, t: q.at * e, warm: q.warm, at: q.at }; mine.push(n); this.judge.add(n);
+      let limb = q.limb; if (!legs && limb[1] === 'f') { limb = limb[0] + 'h'; if (list.some((o) => o !== q && Math.abs(o.at - q.at) < 2 && o.limb === limb)) limb = flip(limb); if ([...list, ...mine].some((o) => o !== q && Math.abs(o.at - q.at) < (o.bomb ? 3 : 2) && o.limb === limb)) { this.lost++; continue; } }
+      const n = { limb, t: q.at * e, warm: q.warm, at: q.at, bomb: q.bomb, ghost: q.ghost, cross: q.cross }; mine.push(n); this.judge.add(n);
     }
   }
   // Tastatur zum Ausprobieren
@@ -93,9 +120,14 @@ class Player {
     for (const k in map) { if (K.has(k) && !this.keys[k]) out.push({ limb: map[k], type: 'hit', t }); this.keys[k] = K.has(k); if (map[k][1] === 'f') { const s = map[k][0]; if (K.has(k)) this.limbs.lift[s] = 0.4; else if (!Object.keys(map).some((q) => map[q] === map[k] && K.has(q))) this.limbs.lift[s] = 0; } }
     return out;
   }
-  hit({ note, err }) {
+  bang(note) {
+    const g = this.game, ui = this.app.ui, [x, y] = HOME[note.limb], X = this.cx + x; this.combo = 0; this.bangs++; this.got = Math.max(0, this.got - 1); this.points = Math.max(0, this.points - BOOM); ui.combo(this.i, 0); ui.pop(this.i, `Bumm! −${BOOM}`, '#ff5a3a');
+    this.app.sound.play('boom'); g.fx.flash(X, y, ZT + 0.1, '#ff7a1f', 1.6, 0.3); g.fx.burst(X, y, ZT, 22, ['#ff3020', '#2a2038', GOLD], 6, 1);
+  }
+  hit({ note, err, bang }) {
+    if (bang) return this.bang(note); if (!note.warm) this.got++;
     const g = this.game, ui = this.app.ui, r = note.warm ? { pts: 10, word: 'Ja!', k: 1 } : rate(err, this.app.easy, note.limb[1] === 'f'), many = times(this.combo + 1) * (g.final ? 2 : 1), pts = r.pts * many;
-    this.combo++; this.best = Math.max(this.best, this.combo); this.hitsN++; if (r.k === 2) this.perfect++; this.points += pts; this.bump[note.limb] = 1;
+    this.combo++; this.best = Math.max(this.best, this.combo); if (!note.warm) this.hitsN++; if (r.k === 2) this.perfect++; this.points += pts; this.bump[note.limb] = 1;
     ui.combo(this.i, this.combo); ui.pop(this.i, `${r.word} +${pts}`, ['#ffffff', GOLD, '#7dffb0'][r.k]);
     const [x, y] = HOME[note.limb], c = color(note.limb), X = this.cx + x; g.fx.flash(X, y, ZT + 0.1, r.k === 2 ? GOLD : '#ffffff', 0.8 + r.k * 0.3, 0.22); g.fx.ring(X, y, ZT, c, 0.9 + r.k * 0.35, false, 0.4); g.fx.burst(X, y, ZT, 5 + r.k * 6, [c, GOLD, '#ffffff'], 4, 0.75);
     g.chime(r.k); if (this.combo === 12 || this.combo === 30) { const n = times(this.combo); ui.pop(this.i, `Punkte ×${n}!`, '#ffb02e'); ui.edge(this.i, '#ff7a1f'); this.app.sound.play('fire'); }
@@ -112,7 +144,7 @@ class Player {
   }
   hold(dt, adj, typed) {
     const h = this.holds[0], g = this.game, ui = this.app.ui; if (!h) return; const grace = 0.4;
-    if (adj > h.end) { this.holds.shift(); this.holdsN++; if (h.ok > h.all * 0.7) { this.heldN++; const q = HELD * (g.final ? 2 : 1); this.points += q; ui.pop(this.i, `Stark gehalten! +${q}`, GOLD); ui.edge(this.i, GOLD); g.app.sound.play('sparkle'); if (!g.final && g.praised !== h.t) { g.praised = h.t; g.tell('Super gehalten!'); } g.fx.burst(this.cx, 2.3, 0.5, 45, [GOLD, '#fff3b0', HEROES[this.i].color], 6, 1); } this.on = false; return; }
+    if (adj > h.end) { this.holds.shift(); this.holdsN++; if (h.ok > h.all * 0.7) { this.heldN++; this.got += WEIGHT; const q = HELD * (g.final ? 2 : 1); this.points += q; ui.pop(this.i, `Stark gehalten! +${q}`, GOLD); ui.edge(this.i, GOLD); g.app.sound.play('sparkle'); if (!g.final && g.praised !== h.t) { g.praised = h.t; g.tell('Super gehalten!'); } g.fx.burst(this.cx, 2.3, 0.5, 45, [GOLD, '#fff3b0', HEROES[this.i].color], 6, 1); } this.on = false; return; }
     if (adj < h.t) { this.on = false; return; }
     const K = this.app.tracker.keys; this.on = typed ? K.has(this.i ? 'ShiftLeft' : 'Space') : this.m.present && holds(h.pose, this.m, this.limbs);
     if (adj > h.t + grace) { h.all += dt; if (this.on) h.ok += dt; }
@@ -127,22 +159,25 @@ class Player {
       h.arms.forEach((a) => { const z = Math.atan2(Math.sin(a.a.rotation.z), Math.cos(a.a.rotation.z)); if (Math.abs(z) > 2.3) { a.a.rotation.z = Math.sign(z) * 2.3; a.b.rotation.z = 0; } });
       if (!g.running) h.hips.position.y += 0.02 * Math.sin(t * 6);
     }
-    const used = { lh: 0, rh: 0, lf: 0, rf: 0 }, next = {};
+    const used = { lh: 0, rh: 0, lf: 0, rf: 0 }, next = {}, LEAD = g.lead, SPEED = FAR / LEAD; let mines = 0;
     for (const n of this.judge.notes) {
-      const left = n.t - s; if (left > LEAD) continue; if (left > -0.05) next[n.limb] = Math.min(next[n.limb] ?? 9, left);
-      const q = this.pool[n.limb][used[n.limb]]; if (!q) continue; used[n.limb]++; q.visible = true; const [x, y] = HOME[n.limb]; // Nach dem Ring gleitet es langsamer weiter, bis der Treffer über die Kamera ankommt. Es bleibt nie ruckartig stehen.
+      const left = n.t - s; if (left > LEAD) continue; if (left > -0.05 && !n.bomb) next[n.limb] = Math.min(next[n.limb] ?? 9, left);
+      if (n.bomb && left < -0.2) continue; const q = n.bomb ? this.bombs[mines++] : this.pool[n.limb][used[n.limb]]; if (!q) continue; if (!n.bomb) used[n.limb]++; q.visible = true; const [x, y] = HOME[n.limb]; // Nach dem Ring gleitet es langsamer weiter, bis der Treffer über die Kamera ankommt. Es bleibt nie ruckartig stehen.
       this.path(x, y, left > 0 ? left * SPEED : (Math.exp(left * 4) - 1) * 0.9, q.position); q.position.z += 0.06;
-      q.scale.setScalar(1.12 * (1 + Math.max(0, left) * 0.55) * clamp((LEAD - left) * 3, 0.01, 1) * (left < 0 ? Math.max(0.35, 1 + left * 1.1) : 1)); if (n.limb[1] === 'h') q.children[0].rotation.y = Math.sin(t * 5 + n.at) * 0.35;
+      // Seitenwechsel: kommt auf der anderen Bahn und schwenkt rechtzeitig herüber. Verschwindendes: weg, bevor es im Ring ist.
+      if (n.cross) { const k = clamp((left - 1.05) / 0.6, 0, 1); q.position.x *= 1 - 2 * k * k * (3 - 2 * k); q.position.y += Math.sin(k * Math.PI) * 0.5; } const gone = n.ghost ? clamp((left - 0.8) / 0.35, 0, 1) : 1; if (gone < 0.02) q.visible = false;
+      q.scale.setScalar(gone * 1.12 * (1 + Math.max(0, left) * 0.55) * clamp((LEAD - left) * 3, 0.01, 1) * (left < 0 ? Math.max(0.35, 1 + left * 1.1) : 1)); if (n.bomb) q.rotation.z = Math.sin(t * 9) * 0.12; else if (n.limb[1] === 'h') q.children[0].rotation.y = Math.sin(t * 5 + n.at) * 0.35;
     }
+    for (let k = mines; k < this.bombs.length; k++) this.bombs[k].visible = false;
     for (const l of LIMBS) {
       for (let k = used[l]; k < 9; k++) this.pool[l][k].visible = false;
       this.bump[l] = Math.max(0, this.bump[l] - dt * 4.5); this.rings[l].scale.setScalar(1 + this.bump[l] * 0.35 + g.pulse * 0.06);
       // Ein weißer Ring zieht sich zusammen und trifft genau im Takt
       const w = this.near[l], left = next[l] ?? 9, on = left < 0.8; w.visible = on; if (on) { const k = clamp(left / 0.8, 0, 1); w.scale.setScalar((l[1] === 'f' ? RF : R) * (1 + k * 1.5)); w.material.opacity = 0.7 * (1 - k); }
     }
-    const b = this.holds[0], show = b && b.t - s < LEAD && s < b.end; const P = show && POSE[b.pose];
+    const b = this.holds[0], show = b && b.t - s < g.lead && s < b.end; const P = show && POSE[b.pose];
     this.beams.forEach((q, k) => {
-      q.visible = !!P && !!P.at[k]; if (!q.visible) return; const [x, y] = P.at[k], d0 = Math.max(0, b.t - s) * SPEED, d1 = Math.min(LEAD * SPEED, (b.end - s) * SPEED); if (d1 <= d0) { q.visible = false; return; }
+      q.visible = !!P && !!P.at[k]; if (!q.visible) return; const [x, y] = P.at[k], d0 = Math.max(0, b.t - s) * SPEED, d1 = Math.min(FAR, (b.end - s) * SPEED); if (d1 <= d0) { q.visible = false; return; }
       const a = this.ray(x, y, d0), z = this.ray(x, y, d1), v = z.clone().sub(a), len = v.length(); q.position.copy(a); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), v.normalize());
       const live = this.on && d0 === 0, fat = (live ? 1.35 : 1) * (1 + Math.sin(t * 22) * 0.05); q.scale.set(P.bar ? 5.6 : fat, fat * (P.bar ? 0.8 : 1), len); q.children[0].material.color.set(live ? '#2fe07a' : '#ffb400'); q.children[0].material.opacity = 0.78;
       if (d0 === 0 && Math.random() < dt * (live ? 70 : 20)) g.fx.sparks.one(this.cx + x + (Math.random() - 0.5) * (P.bar ? 2.6 : 0.3), y, ZT, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, 2, live ? '#7dffb0' : GOLD, 0.26, 0.5, 5);
@@ -151,21 +186,20 @@ class Player {
 }
 
 export default class BeatGame {
-  static id = 'beat'; static title = 'Beat-Party'; static song = 'beat'; static shared = true; static ask = 'Welche Musik?'; static note = 'Drei Lieder';
-  static variants = Object.entries(SONGS).map(([id, s]) => ({ id, title: s.title, img: `beat-${id}` }));
+  static id = 'beat'; static title = 'Beat-Party'; static song = 'beat'; static shared = true;
   static how = [['beatHand', 'Box, wenn der Handschuh im Ring ist'], ['beatFoot', 'Tritt, wenn der Schuh im Ring ist'], ['beatHold', 'Beim Strahl: Pose halten!']];
-  constructor(app, variant = 'neon') {
-    this.app = app; this.id = variant; const s = (this.def = SONGS[variant]), L = LOOK[variant]; this.look = L; this.e = beat(s) / 2; this.length = bars(s) * 8 * this.e;
+  constructor(app, variant = 's1') {
+    this.app = app; this.id = variant; this.n = +variant.slice(1); const s = (this.def = SONGS[variant]), L = LOOK[this.n - 1]; this.look = L; this.e = beat(s) / 2; this.length = bars(s) * 8 * this.e; this.lead = STAGES[this.n - 1].lead;
     Object.assign(this, { s: -0.6, t: 0, running: false, over: false, final: false, ended: 0, pulse: 0, views: [this], accents: [], upTill: 0 });
     const known = app.set.beat; this.startDelay = app.tracker.keyboard ? 0 : known && known.wireless === app.set.wireless ? known.v : (app.set.delay ?? app.lag) + 0.08;
-    this.chart = new Chart(rng(1 + Math.floor(Math.random() * 1e6)), bars(s) * 8, INTRO * 8); this.tube = new THREE.CylinderGeometry(0.3, 0.3, 1, 20); this.tube.rotateX(Math.PI / 2); this.tube.translate(0, 0, -0.5);
+    this.chart = new Chart(rng(1 + Math.floor(Math.random() * 1e6)), bars(s) * 8, INTRO * 8, STAGES[this.n - 1]); this.parts = []; while (!this.chart.done) this.parts.push(this.chart.next()); this.total = worth(this.parts.flat()); this.tube = new THREE.CylinderGeometry(0.3, 0.3, 1, 20); this.tube.rotateX(Math.PI / 2); this.tube.translate(0, 0, -0.5);
     this.stage(L); this.pl = Array.from({ length: app.count }, (_, i) => new Player(this, i));
     if (app.stage.quality === 2) { app.stage.set(1); this.lighter = true; } // schlankeres Leuchten, dafür mehr Bilder je Sekunde
     this.hud(); this.prepare(); this.guard = setInterval(() => { if (this.src && performance.now() - this.seen > 450) this.halt(); }, 150);
   }
   stage(L) {
     const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color(L.fog); s.fog = new THREE.Fog(L.fog, 16, 46);
-    this.light = sun(s, { sky: '#f0dcff', ground: '#5a3a88', color: '#fff0d6', power: 2.6, ambient: 1.25, size: 7 }); this.light.d.position.set(-4, 11, 7); backdrop(s, L.sky, { radius: 40, height: L.height, y: L.y, arc: Math.PI * 1.2 });
+    this.light = sun(s, { sky: '#f0dcff', ground: '#5a3a88', color: '#fff0d6', power: 2.6, ambient: 1.25, size: 7 }); this.light.d.position.set(-4, 11, 7); backdrop(s, `assets/sky-${L.sky}.jpg`, { radius: 40, height: L.height || 24, y: L.y, arc: Math.PI * 1.2 });
     // Leuchtender Tanzboden
     this.nx = 18; this.nz = 13; this.floor = new THREE.InstancedMesh(new THREE.BoxGeometry(0.94, 0.1, 0.94), new THREE.MeshBasicMaterial({ fog: true }), this.nx * this.nz); const M = new THREE.Matrix4(); this.pal = L.tiles.map((c) => new THREE.Color(c)); this.tint = new THREE.Color();
     for (let z = 0; z < this.nz; z++) for (let x = 0; x < this.nx; x++) { const k = z * this.nx + x; this.floor.setMatrixAt(k, M.makeTranslation(x - this.nx / 2 + 0.5, -0.12, 3.5 - z)); this.floor.setColorAt(k, this.pal[0]); } s.add(this.floor);
@@ -173,7 +207,7 @@ export default class BeatGame {
     // Lautsprecher, deren Membran im Takt springt
     this.cones = []; for (const q of [-1, 1]) for (const [y, r] of [[1.05, 0.72], [2.75, 0.5]]) { const x = q * 6.7, z = -5; if (y < 2) s.add(mesh([part(G.box, '#2a1c4a', [x, 1.75, z - 0.7], [0, -q * 0.25, 0], [2.1, 3.7, 1.3])], clay, true)); const c = mesh([part(G.torus, q < 0 ? LEFT : RIGHT, [0, 0, 0], [0, 0, 0], [r, r, 0.35])], shiny, false), m = mesh([part(G.ball, '#3a2c60', [0, 0, 0], [0, 0, 0], [r * 0.9, r * 0.9, 0.12]), part(G.ball, '#e8dcff', [0, 0, 0.1], [0, 0, 0], [r * 0.32, r * 0.32, 0.12])], shiny, false), o = new THREE.Group(); o.position.set(x - q * 0.02, y, z + 0.02); o.rotation.y = -q * 0.25; o.add(c, m); s.add(o); this.cones.push(m); }
     this.spots = [-5.2, -1.9, 1.9, 5.2].map((x, i) => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.5, 13, 28, 1, true), light(L.beams[i], 0.1)); m.geometry.translate(0, -6.5, 0); m.position.set(x, 10.4, -8); m.userData.i = i; s.add(m); return m; });
-    if (this.id === 'neon') { this.ball = mesh([...Array.from({ length: 130 }, (_, i) => { const y = 1 - (i / 129) * 2, a = i * 2.39996, r = Math.sqrt(1 - y * y); return part(G.box, ['#ffffff', '#cfe6ff', '#ffd0f0', '#b0a0ff'][i % 4], [Math.cos(a) * r, y, Math.sin(a) * r], [-Math.asin(y), Math.atan2(Math.cos(a), Math.sin(a)), 0], [0.24, 0.24, 0.06]); }), part(G.ball, '#5a5080', [0, 0, 0], [0, 0, 0], 0.98), part(G.cyl, '#8a80b0', [0, 3, 0], [0, 0, 0], [0.03, 4, 0.03])], shiny, false); this.ball.position.set(0, 6.3, -9); s.add(this.ball); }
+    if (L.ball) { this.ball = mesh([...Array.from({ length: 130 }, (_, i) => { const y = 1 - (i / 129) * 2, a = i * 2.39996, r = Math.sqrt(1 - y * y); return part(G.box, ['#ffffff', '#cfe6ff', '#ffd0f0', '#b0a0ff'][i % 4], [Math.cos(a) * r, y, Math.sin(a) * r], [-Math.asin(y), Math.atan2(Math.cos(a), Math.sin(a)), 0], [0.24, 0.24, 0.06]); }), part(G.ball, '#5a5080', [0, 0, 0], [0, 0, 0], 0.98), part(G.cyl, '#8a80b0', [0, 3, 0], [0, 0, 0], [0.03, 4, 0.03])], shiny, false); this.ball.position.set(0, 6.3, -9); s.add(this.ball); }
     this.fx = new Confetti(s, 360); this.cam = new THREE.PerspectiveCamera(46, 1.78, 0.1, 120);
   }
   hud() { document.querySelector('#pose')?.remove(); const d = (this.card = document.createElement('div')); d.id = 'pose'; d.hidden = true; d.className = this.app.count === 1 ? 'one' : ''; d.innerHTML = '<i></i><b></b>'; $('#hud').append(d); }
@@ -214,10 +248,9 @@ export default class BeatGame {
     if (this.running && playing) this.clock(dt); else this.wall = 0;
     const s = this.s, e = this.e, b = Math.floor(s / e / 2), frac = s / e / 2 - b; this.pulse = this.running && s > 0 && !this.ended ? Math.exp(-frac * 4.5) : 0;
     if (this.running && !this.ended) {
-      while (!this.chart.done && this.chart.at * e - s < LEAD + 0.4) {
-        const list = this.chart.next(shared(this.pl.map((p) => p.level))); this.pl.forEach((p) => p.take(list, e)); this.accents.push(...list.filter((q) => q.limb && !q.warm));
-        this.accents.sort((x, y) => x.at - y.at);
-        if (this.chart.k === this.def.phrases - 1) this.finalAt = list[0].at * e;
+      while (this.parts.length && this.parts[0][0].at * e - s < this.lead + 0.4) {
+        const list = this.parts.shift(); this.pl.forEach((p) => p.take(list, e)); this.accents.push(...list.filter((q) => q.limb && !q.warm && !q.bomb));
+        if (!this.parts.length) this.finalAt = list[0].at * e;
       }
       while (this.accents.length && this.accents[0].at * e - s < 0.1) this.accent(this.accents.shift());
       if (this.finalAt && !this.final && s > this.finalAt - 0.2) { this.final = true; ui.banner('Endspurt! ×2'); this.tell('Endspurt! Doppelte Punkte!'); }
@@ -226,7 +259,7 @@ export default class BeatGame {
       if (warm) { const w = this.pl.length === 2 ? 'Boxt im Takt!' : 'Box im Takt!'; if (!this.asked && s > 1) { this.asked = true; this.tell(w); } this.tip(ICON.punch, w); } else if (h && h.t - s < 1.9) { const P = POSE[h.pose]; if (!h.told && h.t - s < 1.75) { h.told = true; this.tell(P.word); } if (!h.kept && s > h.t + 0.1) { h.kept = true; this.tell('Halten!'); } this.tip(P.icon, s >= h.t ? 'Halten!' : P.word, s >= h.t ? Math.ceil(clamp((h.end - s) / (h.end - h.t), 0.01, 1) * 24) / 24 : 0); } else this.tip('', '');
       if (s > this.length - 4 * e) { this.ended = 0.001; this.tip('', ''); ui.banner('Geschafft!'); S.play('cheer'); this.tell('Geschafft!'); this.app.jolt(1); this.pl.forEach((p) => this.fx.burst(p.cx, 2.4, 0, 110, [LEFT, GOLD, RIGHT, '#7dff9a', '#ffffff'], 6, 1)); }
     }
-    this.pl.forEach((p) => { p.update(dt, t, playing); ui.score(p.i, p.points); if (playing && !this.ended && p.level.update(p.points)) this.fx.burst(p.cx, 2.6, 0, 70, [GOLD, '#7b4dff', RIGHT, '#ffffff'], 5, 0.9); ui.cue(p.i, playing && !p.m.present && !this.ended ? 'lost' : ''); });
+    this.pl.forEach((p) => { p.update(dt, t, playing); ui.score(p.i, p.points); if (playing && !this.ended && p.level.update(p.share)) this.fx.burst(p.cx, 2.6, 0, 70, [GOLD, '#7b4dff', RIGHT, '#ffffff'], 5, 0.9); ui.cue(p.i, playing && !p.m.present && !this.ended ? 'lost' : ''); });
     // Beide Arme oben beendet sonst das Spiel. Rund um die Pose „Arme hoch“ und beim Jubeln am Schluss gilt das nicht.
     if (this.ended || this.pl.some((p) => p.holds.some((h) => h.pose === 'up' && s > h.t - 1.5)) || s < this.upTill) this.app.up = 0; this.pl.forEach((p) => p.holds.forEach((h) => { if (h.pose === 'up' && s > h.t) this.upTill = h.end + 1.5; }));
     if (this.ended && playing) { this.ended += dt; if (this.ended > 3) this.done(); }
@@ -251,8 +284,10 @@ export default class BeatGame {
     r.render(this.scene, this.cam);
   }
   result() {
-    const P = this.pl, one = P.length === 1, tie = !one && P[0].points === P[1].points, w = !one && P[1].points > P[0].points ? 1 : 0;
-    return { title: one ? 'Geschafft!' : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, winner: tie ? -1 : w, rows: P.map((p) => ({ i: p.i, value: p.points, level: p.level, unit: 'Punkte', extra: `${p.hitsN} Treffer, ${p.perfect}-mal perfekt, längste Serie ${p.best}, ${p.heldN} von ${p.holdsN} Posen gehalten` })) };
+    const P = this.pl, one = P.length === 1, tie = !one && P[0].points === P[1].points, w = !one && P[1].points > P[0].points ? 1 : 0, n = this.n, r = outcome(this.app, 'beat', n, STAGES.length, Math.max(...P.map((p) => p.level.stars)));
+    const extra = (p) => `${p.level.stars ? '' : `Noch ${Math.ceil((this.total - p.lost) * GOAL - p.got)} Treffer bis zum Ziel. `}${p.hitsN} Treffer, ${p.perfect}-mal perfekt, längste Serie ${p.best}, ${p.heldN} von ${p.holdsN} Posen gehalten${p.bangs ? `, ${p.bangs}-mal Bumm` : ''}`;
+    return { title: one ? r.title : tie ? 'Unentschieden!' : `${this.app.names[w]} gewinnt!`, say: one ? r.say : null, next: r.next, winner: tie ? -1 : w, rows: P.map((p) => ({ i: p.i, value: p.points, level: p.level, stars: p.level.stars, unit: 'Punkte', extra: extra(p) })) };
   }
   dispose() { if (this.lighter && this.app.stage.quality === 1) this.app.stage.set(2); this.gone = true; clearInterval(this.guard); this.halt(); this.card.remove(); dispose(this.scene); }
 }
+unlockable(BeatGame, Object.values(SONGS).map((s, k) => ({ name: s.title, ...STAGES[k] })), { hints: (id) => (id === 's1' ? BeatGame.how : [STAGES[+id.slice(1) - 1].new, BeatGame.how[2]]) });
