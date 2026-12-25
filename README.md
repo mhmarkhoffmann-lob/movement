@@ -2,7 +2,7 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Elf Bewegungsspiele, sieben für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Dreizehn Bewegungsspiele, neun für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
 *Eleven webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
@@ -46,6 +46,7 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 | Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn das grüne Schuh-Schild im grünen Rahmen ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
 | Wolkenjäger | einen Schritt nach links oder rechts gehen steuert das Flugzeug, es schießt von selbst; boxen startet eine Rakete, hüpfen zündet die Superbombe | je Gegner verschieden, Stern 10, Serien 50, Endgegner 300; ein Treffer kostet 30 und ein Herz |
+| Klotz-Wumms | Schritte nach links und rechts schieben den Klotz, er schwebt immer über euch; genau ein Arm hoch dreht ihn (rechter Arm rechtsherum, linker linksherum), ein Sprung schießt ihn nach unten | volle Reihe 100, zwei auf einmal 250, drei 450, Gold 50 extra, Feuerklötze doppelt, Bombe 10 je Feld; kippt der Turm um, kostet das 50 und ein Herz |
 
 ### Zu viert
 
@@ -145,6 +146,23 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 
   Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen** (suchen ihr Ziel selbst), **Schild**, **Begleiter** (schießt mit), **Superbombe** und **Herz**. Regeln in `src/games/sky-rules.js`, Welten und Figuren in `src/games/sky-art.js`.
 
+- **Klotz-Wumms:** Zehn Level zum Freispielen, je 120 Sekunden. Ziel ist eine Zahl voller Reihen, zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Nach je vier Reihen kommt eine Bombe. Der Rahmen unten zeigt, wo der Klotz landet, das runde Fenster zeigt den nächsten. Sind alle Herzen weg, kostet das 100 Punkte und ein neuer Turm beginnt.
+
+  | Level | Welt | Besonderheit | Reihen |
+  |---|---|---|---|
+  | 1 | Blumenwiese | kleine Klötze | 3 |
+  | 2 | Wolkenburg | längere Klötze | 4 |
+  | 3 | Schatzhöhle | Goldklötze | 5 |
+  | 4 | Tempelruine | Mauer mit Lücken | 6 |
+  | 5 | Eisland | Eis taut erst, dann geht es weg | 7 |
+  | 6 | Vulkan | schnelle Feuerklötze | 7 |
+  | 7 | Chaos-Labor | von unten schiebt sich eine Reihe nach | 10 |
+  | 8 | Zuckerland | dicke Klötze aus fünf Teilen | 9 |
+  | 9 | Neonnacht | es ist dunkel | 9 |
+  | 10 | Sternenturm | alles auf einmal | 10 |
+
+  Regeln und Steuerung in `src/games/klotz-rules.js`, Welten und Aussehen in `src/games/klotz-art.js`.
+
 Die Ansagen sind Aufnahmen in `assets/stimme/`, die Sätze dazu stehen in `src/voice.js`. Fehlt eine Aufnahme, spricht der Computer.
 
 Die Kraft der Endgegner beim Boxen und bei der Möwenjagd richtet sich danach, wie gut die Kinder vorher getroffen haben.
@@ -167,13 +185,14 @@ Jedes Spiel beginnt in Level 1. Wer genug Punkte sammelt, steigt auf, nach oben 
 | Wolkenjäger | Endgegner besiegen, siehe oben | mehr und schnellere Gegner, die öfter schießen, je Level neue Arten | nichts extra |
 | Monster-Boxen | 600 / 1650 / 3150 | Monster greifen schneller und öfter an, weichen schneller aus und ducken sich, die Zielscheibe wandert | nichts extra, die Runde dauert immer 90 Sekunden |
 | Beat-Party | eigene Ziele je Level, siehe oben | schnellere Lieder, mehr Symbole, die später erscheinen, dazu je Level eine neue Aufgabe | nichts extra, ein Lied dauert gut eine Minute |
+| Klotz-Wumms | volle Reihen, siehe oben | Klötze fallen schneller, neue Formen und Hindernisse | nichts extra, die Runde dauert immer 120 Sekunden |
 | Pinguin-Bowling | 20 / 52 / 96 | mehr Schneemänner und Kurven auf der Bahn, neue Aufstellungen, ab Level 4 rutschen die Pinguine | eine Runde mehr (höchstens 8) |
 
 Die Punktzahlen stehen in `src/levels.js`.
 
 ### Leben und neuer Versuch
 
-Beim Laufen, Boxen, Gleiten und Fliegen gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen, Gleiten, Fliegen und Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, beginnt dasselbe Level nach kurzer Pause neu, mit den Punkten vom Levelanfang. Das geht beliebig oft. Jeder Aufstieg füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
 Am Ende jedes Spiels startet „Level nochmal“ im erreichten Level, „Von vorn“ in Level 1. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
@@ -185,7 +204,7 @@ Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände g
 
 `1` bis `8` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
-Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
 
 ## iPhone als Kamera
 
