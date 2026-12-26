@@ -27,6 +27,6 @@ const ZU = {
 // Aus "run7" wird Rossini, sieben Level schnell: Jedes Level läuft ein wenig schneller als das davor.
 export function stueck(name = '') {
   if (ZU[name]) return { id: ZU[name], tempo: 1 };
-  const m = /^([a-z]+)-?(\d+)$/.exec(name); return m && ZU[m[1]] ? { id: ZU[m[1]], tempo: 1 + (m[2] - 1) * 0.006 } : null;
+  const m = /^([a-z]+)-?(\d+)$/.exec(name); return m && ZU[m[1]] ? { id: ZU[m[1]], tempo: 1 + Math.min(0.2, (m[2] - 1) * 0.006) } : null;
 }
 export const laden = async (id, c) => { const r = await fetch(`assets/musik/klassik-${id}.mp3`); if (!r.ok) throw new Error(`Stück ${id} fehlt`); return c.decodeAudioData(await r.arrayBuffer()); };
