@@ -143,6 +143,7 @@ body[data-game=sky] .badge { top: calc(var(--u) * 23.6); } body[data-game=sky][d
 #clock[data-game=boxing] { left: 62%; right: 30%; font-size: calc(var(--u) * 6.3); }
 #banner { position: fixed; inset: 0 0 40vh; display: grid; place-items: center; font-size: calc(var(--u) * 11); color: var(--sun); pointer-events: none; }
 #banner.go { animation: pop 1.6s forwards; }
+#banner.small { inset: calc(var(--u) * 13) 0 auto; font-size: calc(var(--u) * 4.4); }
 
 /* Vorbereitung und Ergebnis */
 #ready { position: fixed; inset: 0; text-align: center; padding-top: 10vh; background: radial-gradient(rgb(28 20 48 / .15), rgb(28 20 48 / .6)); }

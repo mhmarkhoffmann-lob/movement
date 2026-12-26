@@ -116,5 +116,5 @@ export class UI {
     const e = $('#call'); e.hidden = !text; if (!text) return; e.style.setProperty('--c', color);
     e.innerHTML = `${pics.length ? `<span>${pics.map((p) => `<img src="${p}" alt="">`).join('')}</span>` : ''}<b>${text}</b>${small ? `<small>${small}</small>` : ''}`; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in');
   }
-  banner(t) { const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  banner(t, small = false) { const b = $('#banner'); b.textContent = t; b.classList.toggle('small', small); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 }

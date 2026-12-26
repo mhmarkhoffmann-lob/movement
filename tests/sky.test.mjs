@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { ELITE, HABIT, MORE as SPECIAL, MOVE, NAMES, PLAN } from '../src/games/sky-foes.js';
 import { BOSS, Helm, KINDS, MORE, SIDE, STAGES, Sky, WAVES, armada, gap, gifts, goals, speed, tough } from '../src/games/sky-rules.js';
 import { CHIEFS, chiefOf } from '../src/games/sky-stages.js';
 import { GEAR, OFFERS, STEPS, buy, buyable, offers, welcome } from '../src/games/sky-gear.js';
@@ -38,7 +39,7 @@ test('Die ganze Reise durch fünfzig Level ist zu schaffen, auch mit ungeschickt
 });
 test('Auch ohne Einkäufe sind die ersten zehn Level zu schaffen', () => { for (let n = 1; n <= 10; n++) { let won = 0; for (let s = 1; s <= 4; s++) won += kid(n, s * 77).state === 'won'; assert.ok(won >= 3, `Level ${n}: ${won} von 4`); } });
 test('Geschickte Kinder holen mehr Punkte und mehr Sterne als ungeschickte', () => {
-  const mean = (skill) => { let p = 0, m = 0; for (let s = 1; s < 13; s++) { const g = kid(1 + s % 5, s * 31, { skill, lag: 0.8 - skill * 0.4 }); p += g.pilots[0].points; m += g.medals; } return [p, m]; };
+  const mean = (skill) => { let p = 0, m = 0; for (let s = 1; s < 37; s++) { const g = kid(1 + s % 6, s * 31, { skill, lag: 0.8 - skill * 0.4 }); p += g.pilots[0].points; m += g.medals; } return [p, m]; };
   const [a, x] = mean(0.1), [b, y] = mean(0.95); assert.ok(b > a * 1.08, `${a} ${b}`); assert.ok(y > x, `${x} ${y}`);
 });
 test('Wer gar nichts tut, bekommt nicht alle Sterne', () => { for (let s = 1; s < 6; s++) assert.ok(kid(1, s * 5, { idle: true }).medals < 3); });
@@ -99,4 +100,24 @@ test('Eisblock zerspringt, blasses Gespenst ist nicht zu treffen, der Admiral ko
   const g = new Sky(rng(6), 6); g.enter({ kind: 'block', x: 0, y: 3 }); g.damage(g.foes[0], 99, 0, 0, 3); assert.equal(g.foes.filter((f) => f.kind === 'chip').length, 2); assert.equal(g.seen, 3);
   const h = new Sky(rng(6), 9); h.enter({ kind: 'ghost', x: 0, y: 3 }); assert.equal(h.targets().length, 1); h.foes[0].faint = true; assert.equal(h.targets().length, 0);
   const a = new Sky(rng(6), 10); a.meet(); a.damage(a.boss, 1e6, 0, 0, 0); assert.ok(a.boss.dead && a.state === 'boss'); for (let k = 0; k < 150; k++) a.step(1 / 60); assert.ok(!a.boss.dead && a.stage === 1); a.damage(a.boss, 1e6, 0, 0, 0); for (let k = 0; k < 150; k++) a.step(1 / 60); assert.equal(a.state, 'won');
+});
+
+// Eine einzelne Welle ohne Schüsse des Flugzeugs
+const lone = (n, kind, sec = 0, look) => { const g = new Sky(rng(5), n); g.plan = g.arms = () => {}; g.wing(kind); for (let k = 0; k < sec * 60; k++) { g.step(1 / 60); look?.(g); } return g; };
+test('Jeder besondere Gegner und jeder Weltbewohner kommt ins Bild, hat einen Namen und verschwindet wieder', () => {
+  assert.deepEqual(Object.keys(PLAN).sort(), Object.keys(SPECIAL).sort()); assert.deepEqual(Object.keys(MOVE).sort(), Object.keys(SPECIAL).sort());
+  const lands = new Map(STAGES.map((s, k) => [s.land.split('.')[0], k + 1])); assert.deepEqual([...lands.keys()].sort(), Object.keys(HABIT).sort());
+  const check = (n, kind, name) => { let seen = false; const g = lone(n, kind, 24, (q) => { for (const f of q.foes) { assert.ok(Number.isFinite(f.x + f.y), name); if (Math.abs(f.x) < 19 && f.y < 11 && f.y > -9) seen = true; } }); assert.ok(seen, name); assert.equal(g.foes.length, 0, `${name} bleibt hängen`); assert.ok(NAMES[name], name); };
+  for (const k in PLAN) if (k !== 'local') check(20, k, k); for (const [land, n] of lands) check(n, 'local', `local-${land}`); for (const s of STAGES) assert.ok(s.foes.includes('local'), s.name);
+});
+test('Kuppel, Sanitäter, Drache, Zug und Wackelpudding verhalten sich wie beschrieben', () => {
+  const g = lone(21, 'dome', 2.5), d = g.foes.find((f) => f.kind === 'dome'), b = g.foes.find((f) => f.kind === 'bat'), hp = b.hp; g.damage(b, 1, 0, b.x, b.y); assert.equal(b.hp, hp); assert.ok(d.hp < d.full); g.damage(d, 1e6, 0, 0, 0); g.damage(b, 1, 0, b.x, b.y); assert.ok(b.hp < hp);
+  const m = new Sky(rng(2), 18); m.plan = m.arms = () => {}; m.enter({ kind: 'medic', x: 0, y: 8 }); m.enter({ kind: 'eye', x: 2, y: 8, stop: 7 }); const e = m.foes[1]; e.hp = e.full * 0.3; for (let k = 0; k < 60; k++) m.step(1 / 60); assert.ok(e.hp > e.full * 0.5);
+  const w = lone(30, 'dragon', 4), head = w.foes.find((f) => f.first); w.damage(head, 1e6, 0, 0, 0); assert.ok(w.foes.every((f) => f.dead)); assert.ok(w.stars.length > 15);
+  const z = lone(7, 'train', 3), loco = z.foes.find((f) => f.first), car = z.foes.find((f) => !f.first); z.damage(loco, 1e6, 0, 0, 0); const x = car.x; z.step(1 / 60); assert.equal(car.x, x);
+  const j = new Sky(rng(3), 12); j.enter({ kind: 'jelly', x: 0, y: 5, size: 3 }); for (let k = 0; k < 7; k++) j.damage(j.foes.find((f) => !f.dead), 1e6, 0, 0, 0); assert.equal(j.foes.length, 7); assert.ok(j.foes.every((f) => f.dead));
+});
+test('Elite kommt ab Level 4, ist stärker und bringt mehr Münzen', () => {
+  const tops = new Set(); for (let n = 1; n <= 50; n++) for (let s = 1; s < 9; s++) { const g = new Sky(rng(s * 13 + n), n); g.wing('bat'); for (const q of g.queue) if (q.elite) { assert.ok(n > 3); tops.add(q.elite); } } assert.equal(tops.size, Object.keys(ELITE).length);
+  const coins = (elite) => { const g = new Sky(rng(1), 10); g.enter({ kind: 'bat', x: 0, y: 5, elite }); const { full } = g.foes[0]; g.damage(g.foes[0], 1e6, 0, 0, 0); return [full, g.stars.length]; }; const [h0, c0] = coins(''), [h1, c1] = coins('riese'); assert.ok(h1 > h0 * 4 && c1 > c0);
 });

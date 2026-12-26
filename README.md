@@ -150,6 +150,8 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 
   Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen**, **Schild**, **Begleiter**, **Superbombe** und **Herz**, in höheren Leveln dazu **Eiszeit** (alles steht still), **Doppelte Münzen**, **Regenbogen** (breiter Strahl), **Riese** (unverwundbar, rammt alles weg) und **Gewitter**.
 
+  **Gegner:** 49 Arten. Jede der fünfzehn Welten hat eigene Bewohner, von Papageien über Donnerwölkchen bis zu Mondhüpfern. Dazu kommen Gegner mit eigenen Tricks: Gänse, die ohne ihren Anführer durcheinanderfliegen, ein Wolkenexpress voller Münzen, Zauberer, die sich wegzaubern, Glückswürfel, Kuppelwächter, Sanitäter, Tintenspritzer und ein Wolkendrache. Ab Level 4 sind einzelne Gegner etwas Besonderes: Riesen mit Krone, Panzer mit Schildring, Schnelle mit Blitzen, glühende Bomben und goldene Schatzträger. Beim ersten Treffen steht der Name im Bild, das Ergebnis zählt die entdeckten Arten. Verhalten in `src/games/sky-foes.js`, Figuren in `src/games/sky-figures.js`.
+
   **Werkstatt:** Münzen von abgeschossenen Gegnern und aus Münzbögen bleiben erhalten, auch wenn der Endgegner entkommt. Reichen sie für etwas, öffnet sich vor dem Start die Werkstatt. Gekauftes bleibt für immer, gehört allen Kindern gemeinsam und wirkt von selbst, jedes Teil lässt sich zweimal ausbauen. Wer schon Level geschafft hat, startet mit Münzen dafür.
 
   | Ausrüstung | Wirkung | ab Level | Münzen je Stufe |
@@ -182,35 +184,35 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
   | Level | Welt | Endgegner | Neu |
   |---|---|---|---|
   | 1 | Inselmeer | Baron Brumm | Geh nach links und rechts, du schießt von selbst |
-  | 2 | Dschungelfluss | Käpt’n Käfer | Geschütztürme am Boden |
-  | 3 | Gewitterfront | Donnerqualle | Stachelkugeln platzen, halte Abstand |
-  | 4 | Lavafelder | Magmaul | Schwere Brocken halten viel aus |
-  | 5 | Sternenmeer | Kaiser Komet | Heb dir Superbomben für den Kaiser auf |
+  | 2 | Dschungelfluss | Käpt’n Käfer | Geschütztürme und Maulwürfe am Boden |
+  | 3 | Gewitterfront | Donnerqualle | Gänse im Keil, erwisch den Anführer |
+  | 4 | Lavafelder | Magmaul | Schwere Brocken und Bombenballons |
+  | 5 | Sternenmeer | Kaiser Komet | Bumerange kommen zurück. Spar dir Superbomben für den Kaiser |
   | 6 | Eisgipfel | Yeti Zapfen | Eisblöcke zerspringen in zwei Splitter |
-  | 7 | Wüstensand | Sultan Skorpion | Sandschlangen, lang und wendig |
+  | 7 | Wüstensand | Sultan Skorpion | Sandschlangen und der Wolkenexpress |
   | 8 | Lichterstadt | Direktor Blinker | Lichtschranken, flieg durch die Lücke |
-  | 9 | Geisterschloss | Graf Flatterzahn | Gespenster, triff sie, wenn sie sichtbar sind |
-  | 10 | Himmelsfestung | Admiral Donnerbart, dann Admiral Donnerbart im Schatten | Der Admiral kommt zweimal |
-  | 11 | Korallenriff | Käpt’n Kraken | Schwärme aus vielen kleinen Fischen |
-  | 12 | Zuckerland | Madame Zuckerguss | Pulverfässer reißen die Nachbarn mit |
-  | 13 | Pilzwald | General Pilzkopf | Panzer-Schildkröten, triff sie, wenn sie offen sind |
+  | 9 | Geisterschloss | Graf Flatterzahn | Gespenster und Zauberer, die sich wegzaubern |
+  | 10 | Himmelsfestung | Admiral Donnerbart, dann Admiral Donnerbart im Schatten | Glückswürfel. Und der Admiral kommt zweimal |
+  | 11 | Korallenriff | Käpt’n Kraken | Fischschwärme und Minenfelder mit Lücke |
+  | 12 | Zuckerland | Madame Zuckerguss | Pulverfässer und Wackelpudding, der sich teilt |
+  | 13 | Pilzwald | General Pilzkopf | Schildkröten, triff sie offen. Trommler machen alle schneller |
   | 14 | Schrottplanet | Schrauben-Rex | Panzer fahren am Boden |
   | 15 | Mondbasis | Mondauge | Diebische Elstern klauen Münzen |
-  | 16 | Nachtinseln | Baron Brumm in Gold | Der Baron ist zurück, stärker als vorher |
+  | 16 | Nachtinseln | Baron Brumm in Gold | Bienenstöcke, je länger sie leben, desto mehr Bienen |
   | 17 | Abendwald | Käpt’n Käfer in Gold | Jäger schießen Raketen, die dir folgen. Schieß sie ab |
-  | 18 | Blitzgebirge | Donnerqualle in Gold | Pass auf: Hier fallen Felsen |
+  | 18 | Blitzgebirge | Donnerqualle in Gold | Sanitäter flicken die anderen, schieß sie zuerst ab |
   | 19 | Glutnacht | Magmaul in Gold | Laseraugen zielen auf dich, geh weg vom roten Strich |
   | 20 | Kaiserreich | Mondauge, dann Kaiser Komet in Gold | Zwei Endgegner hintereinander |
-  | 21 | Polarlicht | Yeti Zapfen in Gold | Neue Waffen warten in der Werkstatt |
+  | 21 | Polarlicht | Yeti Zapfen in Gold | Kuppelwächter schützen ihre Freunde, triff den in der Mitte |
   | 22 | Oasenweg | Sultan Skorpion in Gold | Mutterschiffe schicken immer neue Gegner |
-  | 23 | Neonnacht | Direktor Blinker in Gold | Viele Lichtschranken |
+  | 23 | Neonnacht | Direktor Blinker in Gold | Blitz-Zwillinge, flieg nicht zwischen ihnen durch |
   | 24 | Spukwald | Graf Flatterzahn in Gold | Überall Gespenster |
   | 25 | Münzgewölbe | Madame Zuckerguss in Gold | Schatzflug: Sammle so viele Münzen, wie du kannst |
-  | 26 | Tiefsee | Käpt’n Kraken in Gold | Es wird voll hier unten |
+  | 26 | Tiefsee | Käpt’n Kraken in Gold | Tintenspritzer nehmen dir die Sicht |
   | 27 | Lakritzberge | Madame Zuckerguss im Schatten | Spreng die Fässer |
   | 28 | Roboterwerk | Schrauben-Rex in Gold | Panzer und Laser |
   | 29 | Kraterfeld | Mondauge in Gold | Felsen und Mutterschiffe |
-  | 30 | Admiralsflotte | Schrauben-Rex im Schatten, dann Admiral Donnerbart in Gold | Die ganze Flotte des Admirals |
+  | 30 | Admiralsflotte | Schrauben-Rex im Schatten, dann Admiral Donnerbart in Gold | Der Wolkendrache. Triff seinen Kopf |
   | 31 | Eisinseln | Baron Brumm aus Eis | Der Baron friert |
   | 32 | Feuerdschungel | Käpt’n Käfer im Schatten | Alles brennt |
   | 33 | Traumwolken | Donnerqualle im Schatten | Große Schwärme |

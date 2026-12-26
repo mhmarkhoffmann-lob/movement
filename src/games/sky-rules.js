@@ -1,6 +1,7 @@
 // Regeln für Wolkenjäger ohne Grafik: Steuerung, Gegnerwellen, Waffen, Extras, Endgegner, Münzen und Sterne.
 // Das Bild ist 42 breit und knapp 24 hoch, die Mitte liegt bei 0/0. Die Kinder fliegen unten nach oben, die Gegner kommen von oben.
 import { STAGES, chiefOf } from './sky-stages.js';
+import { ELITE, FALL, MORE as SPECIAL, MOVE, PLAN, elite } from './sky-foes.js';
 export { STAGES };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -21,7 +22,7 @@ export const KINDS = {
   bat: { r: 1, hp: 1, pts: 10 }, disc: { r: 1.15, hp: 2, pts: 20 }, wasp: { r: 0.95, hp: 1.5, pts: 20 }, puff: { r: 1.25, hp: 4, pts: 30 }, bomber: { r: 2.1, hp: 12, pts: 60, coins: 5 }, tower: { r: 1.2, hp: 3, pts: 30, floor: true },
   block: { r: 1.4, hp: 3, pts: 20, coins: 0 }, chip: { r: 0.8, hp: 1, pts: 10 }, snake: { r: 0.95, hp: 1.5, pts: 10 }, ghost: { r: 1.15, hp: 2, pts: 30 }, gold: { r: 1.2, hp: 3, pts: 30, coins: 0 },
   swarm: { r: 0.8, hp: 0.6, pts: 5 }, keg: { r: 1.15, hp: 2, pts: 20 }, turtle: { r: 1.4, hp: 3, pts: 40, coins: 2 }, eye: { r: 1.35, hp: 5, pts: 50, coins: 3 }, thief: { r: 1.05, hp: 2.5, pts: 40, coins: 4 },
-  carrier: { r: 2.3, hp: 15, pts: 80, coins: 7 }, tank: { r: 1.4, hp: 5, pts: 40, coins: 2, floor: true }, hunter: { r: 1.25, hp: 4, pts: 40, coins: 2 }, mini: { r: 2.4, hp: 34, pts: 150, coins: 12 },
+  carrier: { r: 2.3, hp: 15, pts: 80, coins: 7 }, tank: { r: 1.4, hp: 5, pts: 40, coins: 2, floor: true }, hunter: { r: 1.25, hp: 4, pts: 40, coins: 2 }, mini: { r: 2.4, hp: 34, pts: 150, coins: 12 }, ...SPECIAL,
 };
 export const DOWN = [[0.7, 0.87], [0.8, 0.94]]; // Anteil abgeschossener Gegner für den zweiten und dritten Stern, allein und zu zweit
 // Ab dem vierten Level kommen mehr Gegner durch, dafür genügt für die Sterne etwas weniger
@@ -59,7 +60,7 @@ export class Sky {
   constructor(rand, n, { players = 1, easy = true, lives = 3, own = {} } = {}) {
     this.r = rand; this.n = n; this.S = STAGES[n - 1]; this.easy = easy; this.two = players > 1; this.own = own; const g = this.has('gun'); this.base = Math.min(MAXGUN, (n > 3 ? 2 : 1) + g); this.max = lives ? lives + this.has('armor') : 0; this.bags = MAXBOMBS + this.has('bombs');
     this.pace = (easy ? 0.78 : 1) * speed(n); this.tough = tough(n); this.lift = 1 + (this.tough - 1) * 0.5; this.gap = gap(n); this.gifts = gifts(n); this.worth = worth(n); this.line = this.S.bosses.map(chiefOf); this.limit = BOSS + MORE * (this.line.length - 1);
-    this.t = 0; this.id = 0; this.foes = []; this.shots = []; this.rockets = []; this.bullets = []; this.items = []; this.stars = []; this.walls = []; this.arcs = []; this.mines = []; this.events = []; this.queue = [];
+    this.t = 0; this.id = 0; this.foes = []; this.shots = []; this.rockets = []; this.bullets = []; this.items = []; this.stars = []; this.walls = []; this.arcs = []; this.mines = []; this.inks = []; this.bag = []; this.met = new Set(); this.land = this.S.land.split('.')[0]; this.events = []; this.queue = [];
     this.boss = null; this.stage = 0; this.state = 'waves'; this.nextWave = 1.5; this.nextGold = 3.5; this.nextTrail = 6; this.extraT = { meteor: 7, walls: 9, storm: 12, mini: 26 }; this.given = 0; this.seen = 0; this.down = 0; this.last = ''; this.slow = 0; this.coins = 0;
     this.pilots = Array.from({ length: players }, (_, i) => { const home = players > 1 ? (i ? 7.2 : -7.2) : 0, p = { i, low: players > 1 ? (i ? -0.9 : 0.9) : 0, home, x: home, y: -17, vx: 0, in: 0, on: true, hearts: this.max, guard: 2, out: 0, gun: this.base, bombs: 1 + this.has('bombs'), layers: this.has('shield'), wait: 0, bombT: 0, rocketT: 0, stormT: 0, boxT: 0, cd: {}, beams: [], tick: 0, points: 0, coins: 0, kills: 0, combo: 0, best: 0, hits: 0, items: 0 }; for (const k of TIMED) p[k] = 0; return p; });
   }
@@ -78,7 +79,8 @@ export class Sky {
     for (const p of this.pilots) this.fly(p, dt);
     if (this.state === 'waves') this.plan();
     for (const q of this.queue) q.at -= dt * this.pace; for (const q of this.queue.filter((x) => x.at <= 0)) this.enter(q); this.queue = this.queue.filter((x) => x.at > 0);
-    for (const f of this.foes) this.move(f, e);
+    this.drum = this.foes.some((f) => f.kind === 'drummer' && !f.dead && f.y < H); for (const f of this.foes) this.move(f, e * (this.drum && f.kind !== 'drummer' ? 1.3 : 1) * (ELITE[f.elite]?.fast || 1));
+    for (const k of this.inks) { k.t += e; k.x = damp(k.x, k.tx, 1.8, e); k.y = damp(k.y, k.ty, 1.8, e); } this.inks = this.inks.filter((k) => k.t < 4.5);
     if (this.boss) this.rule(this.boss, dt, e);
     for (const p of this.alive()) if (!this.over && p.y > -H) this.arms(p, dt);
     this.shoot(dt); this.fall(e, dt); this.touch(dt);
@@ -103,12 +105,17 @@ export class Sky {
     if (this.t >= WAVES && !this.foes.length || this.t > WAVES + 6) { this.meet(); return; }
     if (this.t < this.nextWave || this.t > WAVES - 2.5) return;
     this.nextWave += this.gap * (this.easy ? 1 : 0.85) * (this.two ? 0.88 : 1);
-    const L = this.S.foes; let kind; if (this.wave === undefined) { this.wave = 0; kind = L[0]; } else do kind = L[Math.floor(this.r() * L.length)]; while (kind === this.last && L.length > 1); this.last = kind; this.wave++;
-    this.wing(kind);
+    const L = this.S.foes, first = this.wave === undefined; if (first) this.wave = 0;
+    if (!this.bag.length) { this.bag = L.map((k) => [this.r(), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k); if (this.bag[0] === this.last) this.bag.push(this.bag.shift()); } // alle kommen dran, bevor sich etwas wiederholt
+    const kind = first ? L[0] : this.bag.shift(); this.last = kind; this.wave++; this.wing(kind);
   }
+  escort(m, x) { for (let k = 0; k < m; k++) this.queue.push({ at: 0.5 + k * 0.4, kind: k % 2 ? 'disc' : 'bat', x: clamp(x + (k - (m - 1) / 2) * 3.4, -SIDE, SIDE), y: H + 1.7, amp: 2, ph: k, gun: k % 4 === 1 }); }
+  ring(x, y) { for (let k = 0; k < 4; k++) this.queue.push({ at: 0.1, kind: 'bat', x: clamp(x + Math.cos(k * TAU / 4) * 2.6, -SIDE, SIDE), y: y + Math.sin(k * TAU / 4) * 2.2, amp: 0.4, ph: k, hug: true }); }
   wing(kind) {
-    const r = this.r, many = Math.round((3.4 + Math.min(2, this.t / 22) + crowd(this.n)) * (this.easy ? 1 : 1.2)), add = (at, x, y, more) => this.queue.push({ at, kind, x: clamp(x, -W - 3, W + 3), y, ...more }), form = Math.floor(r() * 3), s = r() < 0.5 ? -1 : 1, x0 = (r() - 0.5) * 23, top = H + 1.7, any = (w) => (r() - 0.5) * w, few = (d, m = 2) => Math.max(m, many - d);
-    if (kind === 'bat') { const m = many + 1; for (let k = 0; k < m; k++) { const q = k - (m - 1) / 2; add(form === 1 ? Math.abs(q) * 0.3 : form ? 0 : k * 0.45, form === 1 ? x0 * 0.5 + q * 3.2 : form ? q * Math.min(5.2, 38 / m) : x0, top, { ph: form ? 0 : k * 0.5, amp: form ? 0.9 : 3.2 }); } } // Keil, Reihe oder Schlange
+    let setElite = () => {}; const r = this.r, many = Math.round((3.4 + Math.min(2, this.t / 22) + crowd(this.n)) * (this.easy ? 1 : 1.2)), add = (at, x, y, more) => this.queue.push({ at, kind, x: clamp(x, -W - 3, W + 3), y, ...more }), form = Math.floor(r() * 3), s = r() < 0.5 ? -1 : 1, x0 = (r() - 0.5) * 23, top = H + 1.7, any = (w) => (r() - 0.5) * w, few = (d, m = 2) => Math.max(m, many - d);
+    const top1 = elite(this); if (top1 && kind !== 'wall') { const at = this.queue.length; setElite = () => { const l = this.queue.slice(at).filter((q) => !KINDS[q.kind].floor && !['dragon', 'twins', 'mine'].includes(q.kind)); if (l.length) l[Math.floor(this.r() * l.length)].elite = top1; }; }
+    if (PLAN[kind]) PLAN[kind]({ g: this, add, many, few, any, x0, s, top, W });
+    else if (kind === 'bat') { const m = many + 1; for (let k = 0; k < m; k++) { const q = k - (m - 1) / 2; add(form === 1 ? Math.abs(q) * 0.3 : form ? 0 : k * 0.45, form === 1 ? x0 * 0.5 + q * 3.2 : form ? q * Math.min(5.2, 38 / m) : x0, top, { ph: form ? 0 : k * 0.5, amp: form ? 0.9 : 3.2 }); } } // Keil, Reihe oder Schlange
     else if (kind === 'disc') { for (let k = 0; k < many; k++) add(k * 0.55, form ? s * (W + 1.8) : x0, form ? 8.5 : top, { side: form ? -s : 0, amp: 3.8, gun: k % 2 === 0 }); }
     else if (kind === 'wasp') for (let k = 0; k < few(2); k++) add(k * 0.8, any(34), top);
     else if (kind === 'puff') for (let k = 0; k < few(3); k++) add(k, any(31), top + 0.3, { stop: 0.6 + r() * 4.6 });
@@ -126,6 +133,7 @@ export class Sky {
     else if (kind === 'hunter') for (let k = 0; k < Math.min(4, few(4)); k++) add(k * 0.8, clamp(x0 + k * 9 * -Math.sign(x0 || 1), -SIDE, SIDE), top);
     else if (kind === 'carrier') { add(0, x0 * 0.7, H + 3.2); if (this.n > 35) add(3, x0 * -0.7, H + 3.2); }
     else { add(0, x0 * 0.6, H + 3); if (this.n > 4) add(2.5, x0 * -0.6, H + 3); }
+    setElite();
   }
   // Besonderheiten einzelner Level
   special(m) {
@@ -144,10 +152,11 @@ export class Sky {
     this.walls.push({ id: ++this.id, y: H + 1, hit: [], done: false, gaps: this.two ? [[-9.8 + x * 0.35, w - 1.8], [9.8 + x * 0.35, w - 1.8]] : [[x, w]] }); this.say('wall');
   }
   clear(w, x) { return w.gaps.some(([g, d]) => Math.abs(x - g) < d / 2 - 0.3); }
-  enter({ kind, x, y, ph = 0, amp = 0, gun = false, stop = 0, side = 0, look = '', extra = false }) {
+  enter({ kind, x, y, ph = 0, amp = 0, gun = false, stop = 0, side = 0, look = '', extra = false, elite: top = '', size = 0, team, first, hug }) {
     if (kind === 'wall') { this.wall(); return; }
-    const K = KINDS[kind], hp = K.hp * (kind === 'gold' ? 1 : (this.tough + this.t / 90) * (this.two ? (this.n > 5 ? 1.7 : 1.4) : 1)); extra ||= !!this.boss; this.seen += extra ? 0 : 1;
-    this.foes.push({ id: ++this.id, kind, look: kind + look, x, y, y0: y, x0: x, ph, amp, gun, stop, side, r: K.r, hp, full: hp, t: 0, wait: 1.1 + this.r() * 0.8, hurt: 0, vx: 0, vy: 0, loot: 0, turn: 0, extra });
+    const K = KINDS[kind], E = ELITE[top], big = (E?.scale || 1) * (size ? [0, 0.5, 0.72, 1][size] : 1), hp = K.hp * (E?.hp || 1) * (size ? size / 3 : 1) * (kind === 'dragon' && first ? 7 : 1) * (kind === 'gold' ? 1 : (this.tough + this.t / 90) * (this.two ? (this.n > 5 ? 1.7 : 1.4) : 1)); extra ||= !!this.boss; this.seen += extra ? 0 : 1;
+    const name = kind === 'local' ? kind + look : kind; if (!this.met.has(name) && look !== '-bee') { this.met.add(name); this.say('met', { name }); }
+    this.foes.push({ id: ++this.id, kind, look: kind + look, elite: top, big, size, team, first, hug, x, y, y0: y, x0: x, ph, amp, gun, stop, side, r: K.r * big, hp, full: hp, t: 0, wait: 1.1 + this.r() * 0.8, hurt: 0, vx: 0, vy: 0, loot: 0, turn: 0, extra });
   }
   aim(x, y) { let best = null, d = 1e9; for (const p of this.alive()) { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = p; } } return best; }
   spit(x, y, a, v, more = {}) { this.bullets.push({ id: ++this.id, x, y, vx: Math.cos(a) * v * V, vy: Math.sin(a) * v * V, r: 0.36, g: 0, kind: 'ball', ...more }); }
@@ -155,6 +164,8 @@ export class Sky {
 
   move(f, e) {
     f.t += e; f.hurt = Math.max(0, f.hurt - this.dt); f.wait -= e; const ox = f.x, oy = f.y, t = f.t, m = e * V, kind = f.kind;
+    if (MOVE[kind]) MOVE[kind](this, f, e, m);
+    if (f.hug) { const d = (f.host ||= this.foes.find((q) => q.kind === 'dome' && !q.dead)); if (d && !d.dead) { f.x = d.x + Math.cos(t * 2 + f.ph * TAU / 4) * 2.9; f.y = d.y + Math.sin(t * 2 + f.ph * TAU / 4) * 2.6; return; } f.hug = false; f.x0 = f.x; f.t = 0; }
     if (kind === 'bat') { f.y -= 4.8 * m; f.x = f.x0 + Math.sin(t * 2 + f.ph) * f.amp; }
     if (kind === 'disc') { // von oben in Schlangenlinien oder von der Seite im Bogen
       if (f.side) { f.x += f.side * 6.5 * m; f.y = f.y0 - t * 2.2 + Math.sin(t * 2.4); } else { f.y -= 4.2 * m; f.x = f.x0 + Math.sin(t * 1.7) * f.amp; }
@@ -205,6 +216,9 @@ export class Sky {
     }
     f.vx = (f.x - ox) / Math.max(e, 1e-4); f.vy = (f.y - oy) / Math.max(e, 1e-4);
   }
+  // Blitz senkrecht nach unten, erst als dünner Strich
+  glare(f, e, wide) { const b = f.beam; if (!b) return; if (b.warn > 0) { b.warn -= e; if (b.warn <= 0) this.say('snap', { x: f.x, y: f.y }); return; } b.on -= e; for (const p of this.alive()) if (Math.abs(p.x - f.x) < wide / 2 && p.y < f.y) this.hurt(p); if (b.on <= 0) { f.beam = null; f.wait = 2.4; } }
+  bang(f, i, R, w) { this.say('bang', { x: f.x, y: f.y, r: R }); for (const q of this.targets()) if (!q.max && q !== f && reach(q, f.x, f.y) < R + q.r) this.damage(q, w * this.tough, i, q.x, q.y); }
   // Rakete, die einem folgt. Sie lässt sich abschießen und gibt nach einer Weile auf.
   seek(x, y) { this.bullets.push({ id: ++this.id, x, y, vx: 0, vy: -6, r: 0.42, g: 0, kind: 'seek', hp: 1.5 * this.lift, t: 0, a: DOWNWARD }); this.say('fire', { x, y }); }
 
@@ -317,19 +331,20 @@ export class Sky {
       for (const f of T) if (!f.dead && !KINDS[f.kind]?.floor && reach(f, p.x, p.y) < f.r * 0.8 + size) { if (f.kind && f.kind !== 'gold' && !f.max) { f.shut = false; this.damage(f, big ? 40 * this.lift : 6 * this.tough, p.i, f.x, f.y); } if (f.kind !== 'gold') this.hurt(p); }
     }
   }
+  // Die Kuppel eines Wächters fängt alle Treffer für seine Freunde ab.
   damage(f, w, i, x, y) {
-    if (f.dead) return; const p = this.pilots[i]; f.hurt = 0.09;
+    if (f.dead) return; if (!f.max && f.kind !== 'dome' && w < 1e5) { const d = this.foes.find((q) => q.kind === 'dome' && !q.dead && reach(q, f.x, f.y) < 4.4); if (d) { this.say('clank', { x, y }); f = d; w *= 0.6; } } const p = this.pilots[i]; f.hurt = 0.09;
     if (f.max) { // je länger der Kampf dauert, desto stärker wirken Treffer
       this.dealt = (this.dealt || 0) + w; f.hp -= w * (1 + this.has('scan') * 0.3) * (1 + Math.max(0, this.fightT - 18) * 0.09); this.say('hit', { i, x, y, boss: true }); if (f.hp > 0) return;
-      f.hp = 0; f.dead = true; f.gone = 0; f.laser = null; this.walls.length = this.queue.length = 0; for (const b of this.bullets) b.dead = true; for (const q of this.foes) if (!q.dead) { q.dead = true; this.say('boom', { x: q.x, y: q.y, kind: q.kind, i: -1, pts: 0 }); }
+      f.hp = 0; f.dead = true; f.gone = 0; f.laser = null; this.walls.length = this.queue.length = 0; for (const b of this.bullets) b.dead = true; for (const q of this.foes) if (!q.dead) { q.dead = true; this.say('boom', { x: q.x, y: q.y, kind: q.kind, look: q.look, i: -1, pts: 0 }); }
       const last = this.stage + 1 >= this.line.length; for (const q of this.pilots) q.points += last ? WIN : WIN / 2; for (let k = 0; k < 16; k++) this.coin(clamp(f.x + (this.r() - 0.5) * 16, -SIDE, SIDE), f.y + (this.r() - 0.5) * 7); this.say(last ? 'won' : 'fell', { x: f.x, y: f.y, i, name: f.chief.name }); return;
     }
     f.hp -= w; if (f.hp > 0) { this.say('hit', { i, x, y }); return; }
-    f.dead = true; const K = KINDS[f.kind]; if (!f.extra) this.down++; p.kills++; p.combo++; p.best = Math.max(p.best, p.combo); p.points += K.pts; this.say('boom', { x: f.x, y: f.y, kind: f.kind, i, pts: K.pts });
+    f.dead = true; const K = KINDS[f.kind]; if (!f.extra) this.down++; p.kills++; p.combo++; p.best = Math.max(p.best, p.combo); p.points += K.pts; this.say('boom', { x: f.x, y: f.y, kind: f.kind, look: f.look, elite: f.elite, i, pts: K.pts });
     if (p.combo % 10 === 0) { p.points += STREAK; this.say('streak', { i, n: p.combo }); }
     if (f.kind === 'block') for (const d of [-1, 1]) this.enter({ kind: 'chip', x: f.x + d * 0.7, y: f.y, side: d });
-    if (f.kind === 'keg') { this.say('bang', { x: f.x, y: f.y }); for (const q of this.targets()) if (!q.max && reach(q, f.x, f.y) < 5.4 + q.r) this.damage(q, 9 * this.tough, i, q.x, q.y); }
-    if (f.kind === 'gold' || f.kind === 'mini') this.gift(f); const m = (K.coins ?? (f.kind === 'swarm' ? +(f.id % 3 === 0) : 1)) + f.loot; for (let k = 0; k < m; k++) this.coin(clamp(f.x + (k % 2 ? k : -k) * 0.6, -SIDE, SIDE), f.y + (k % 2) * 0.8);
+    if (f.kind === 'keg') this.bang(f, i, 5.4, 9); FALL[f.kind]?.(this, f, i); if (f.elite === 'bombe') { for (let k = 0; k < 8; k++) this.spit(f.x, f.y, (k + 0.5) / 8 * TAU, 5.6, { kind: 'spike' }); this.say('burst', { x: f.x, y: f.y }); }
+    if (f.kind === 'gold' || f.kind === 'mini') this.gift(f); const m = (K.coins ?? (f.kind === 'swarm' ? +(f.id % 3 === 0) : 1)) + f.loot + (ELITE[f.elite]?.coins || 0) + (f.kind === 'dragon' && f.first ? 12 : 0); for (let k = 0; k < m; k++) this.coin(clamp(f.x + (k % 2 ? k : -k) * 0.6, -SIDE, SIDE), f.y + (k % 2) * 0.8);
   }
   gift(f) {
     let kind = this.gifts[this.given++ % this.gifts.length]; const P = this.alive();

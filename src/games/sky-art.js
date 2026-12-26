@@ -1,6 +1,7 @@
 // Aussehen von Wolkenjäger: fünfzehn Welten von oben in sechs Stimmungen, Flugzeuge, Gegner, Endgegner, Geschosse und Extras.
 import { THREE, G, part, fuse, mesh, clay, shiny, glow, rng } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
+import { FIGURES, both, brow, eye } from './sky-figures.js';
 
 const keep = (g) => { g.userData.keep = true; return g; };
 const box = new THREE.BoxGeometry(1, 1, 1), PI = Math.PI;
@@ -131,11 +132,9 @@ export function plane(i) {
   const out = new THREE.Group(); out.add(g); out.rotation.x = 0.95; g.userData = { flame, h }; out.userData = { tilt: g, flame, h }; return out;
 }
 
-const eye = (x, y, z, r, c = '#1c1430') => [part(G.ball, '#ffffff', [x, y, z], [0, 0, 0], [r, r * 1.15, r * 0.6]), part(G.lowBall, c, [x * 0.9, y - r * 0.2, z + r * 0.45], [0, 0, 0], [r * 0.5, r * 0.6, r * 0.35])];
-const brow = (x, y, z, w, c) => part(G.box, c, [x, y, z], [0, 0, x > 0 ? 0.45 : -0.45], [w, w * 0.32, w * 0.4]);
-const both = (f) => [-1, 1].flatMap(f);
 // Gegner schauen zu uns (+z). body: feste Teile, light: leuchtende Teile, wing: schlägt auf und ab, spin: dreht sich
 const FOES = {
+  ...FIGURES,
   bat: () => ({ body: [part(G.ball, '#7b4dd8', [0, 0, 0], [0, 0, 0], [0.62, 0.6, 0.52]), part(G.ball, '#c9a6ff', [0, -0.2, 0.28], [0, 0, 0], [0.36, 0.3, 0.3]), ...both((s) => [part(G.cone, '#5a2fb0', [s * 0.35, 0.62, 0], [0, 0, s * -0.3], [0.2, 0.55, 0.14]), ...eye(s * 0.24, 0.16, 0.46, 0.17), brow(s * 0.25, 0.38, 0.52, 0.3, '#3a1a80'), part(G.cone, '#ffffff', [s * 0.12, -0.36, 0.5], [PI, 0, 0], [0.06, 0.18, 0.06])])], wing: both((s) => [part(G.ball, '#5a2fb0', [s * 1.05, 0.12, -0.05], [0, 0, s * 0.3], [0.66, 0.3, 0.06]), part(G.ball, '#7b4dd8', [s * 1.45, -0.02, -0.03], [0, 0, s * -0.5], [0.42, 0.24, 0.06])]) }),
   disc: () => ({ body: [part(G.ball, '#ff5d7a', [0, -0.1, 0], [0, 0, 0], [1.25, 0.36, 1.1]), part(G.ball, '#ffd6de', [0, -0.28, 0.1], [0, 0, 0], [0.75, 0.26, 0.8]), part(G.ball, '#8ff0ff', [0, 0.26, 0.05], [0, 0, 0], [0.6, 0.55, 0.55]), ...both((s) => eye(s * 0.2, 0.34, 0.55, 0.15)), part(G.cyl, '#5a5f8a', [0, 0.92, 0], [0, 0, 0], [0.04, 0.4, 0.04])], light: [part(G.lowBall, '#ffe14a', [0, 1.15, 0], [0, 0, 0], 0.12), ...[-2, -1, 0, 1, 2].map((k) => part(G.lowBall, k % 2 ? '#46e6ff' : '#ffe14a', [Math.sin(k * 0.55) * 1.14, -0.12, Math.cos(k * 0.55) * 1], [0, 0, 0], 0.12))] }),
   wasp: () => ({ body: [part(G.ball, '#ffc21f', [0, 0, 0], [0, 0, 0], [0.52, 0.85, 0.48]), ...[-0.15, 0.22, 0.52].map((y) => part(G.torus, '#2a2030', [0, y, 0], [PI / 2, 0, 0], [0.49 - Math.max(0, y) * 0.32, 0.46 - Math.max(0, y) * 0.3, 0.42])), part(G.cone, '#2a2030', [0, 1.05, 0], [0, 0, 0], [0.12, 0.5, 0.12]), part(G.ball, '#ffc21f', [0, -0.72, 0.08], [0, 0, 0], [0.42, 0.36, 0.4]), ...both((s) => [...eye(s * 0.2, -0.72, 0.42, 0.15, '#c01030'), brow(s * 0.2, -0.52, 0.48, 0.28, '#2a2030'), part(G.cap(0.03, 0.3), '#2a2030', [s * 0.2, -1.12, 0.1], [0, 0, s * 0.5])])], wing: both((s) => [part(G.ball, '#dff6ff', [s * 0.85, 0.2, -0.1], [0, 0, s * 0.4], [0.62, 0.22, 0.05]), part(G.ball, '#dff6ff', [s * 0.72, -0.12, -0.1], [0, 0, s * -0.2], [0.45, 0.17, 0.05])]) }),
@@ -230,7 +229,15 @@ export class Figure {
 const RANKS = { gold: ['#ffd04a', '#6a3c00'], eis: ['#8ad0ff', '#0a3a6a'], schatten: ['#8a68c8', '#2c0a4a'] }, coats = {};
 function dye([c, glut]) { const coat = (m) => { const o = m.clone(); o.color = new THREE.Color(c).multiplyScalar(1.15); o.emissive = new THREE.Color(glut); return o; }; return (coats[c] ||= { shiny: coat(shiny), clay: coat(clay), warm: Object.assign(warm.clone(), { color: new THREE.Color(c).multiplyScalar(1.3) }) }); }
 export const chief = (scene, key) => { const [id, rank] = key.split(':'); return new Figure(scene, `boss-${id}`, BOSSES[id], RANKS[rank]); };
-export const foe = (scene, look) => { if (!look.startsWith('mini:')) return new Figure(scene, look, FOES[look]); const f = chief(scene, look.slice(5)); f.key = `boss-${look}`; return f; };
+// Elite hat ihren Namen hinter einem Stern: Schatzträger sind golden, Panzer stählern, Bomben glühen.
+const ELITE = { schatz: ['#ffd84a', '#8a5a00'], panzer: ['#b8c8e8', '#10182a'], bombe: ['#ff7a5a', '#6a0a00'] };
+const EXTRA = { // Erkennungszeichen: Krone für Riesen, Schilde für Panzer, Blitze für die Schnellen
+  riese: () => [part(G.cyl, '#ffd21f', [0, 0.95, 0.35], [0.2, 0, 0], [0.42, 0.24, 0.42]), ...[-0.32, 0, 0.32].map((x) => part(G.cone, '#ffd21f', [x, 1.25, 0.4], [0.2, 0, 0], [0.14, 0.4, 0.14])), part(G.lowBall, '#ff3d6e', [0, 0.95, 0.8], [0, 0, 0], 0.11)],
+  panzer: () => [part(new THREE.TorusGeometry(1.45, 0.13, 8, 32), '#9ab4d8'), ...[0, 1, 2, 3, 4, 5].map((k) => part(G.lowBall, '#ffb02e', [Math.cos(k * PI / 3) * 1.45, Math.sin(k * PI / 3) * 1.45, 0.25], [0, 0, 0], 0.17))],
+  blitz: () => both((s) => [part(box, '#ffe14a', [s * 1.35 + 0.1, 0.75, 0.2], [0, 0, -0.5], [0.18, 0.6, 0.12]), part(box, '#ffe14a', [s * 1.35 - 0.02, 0.35, 0.2], [0, 0, 0.5], [0.15, 0.5, 0.1])]),
+};
+const elite = (scene, look) => { const [name, top] = look.split('*'), f = new Figure(scene, name, FOES[name], ELITE[top]); f.key = look; if (EXTRA[top]) f.g.add(mesh(EXTRA[top](), shiny, false)); return f; };
+export const foe = (scene, look) => { if (!look.startsWith('mini:')) return elite(scene, look); const f = chief(scene, look.slice(5)); f.key = `boss-${look}`; return f; };
 
 // Leuchtgeschosse: weißer Kern, farbiger Ring, weicher Schein. Alle in einem Zug gezeichnet.
 export class Orbs {
