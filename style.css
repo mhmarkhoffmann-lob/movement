@@ -163,6 +163,7 @@ body[data-game=sky] .badge { top: calc(var(--u) * 18.2); } body[data-game=sky] .
 
 /* Kamerabild zum Ausrichten: grüner Rahmen heißt, alle sind ganz im Bild */
 #check { position: fixed; z-index: 3; left: 1.2em; bottom: 1em; width: calc(var(--u) * 17); border-radius: calc(var(--u) * 1); overflow: hidden; border: calc(var(--u) * .5) solid var(--sun); background: var(--sun); color: var(--ink); }
+body.guests[data-state=ready]:not(.crew) #check { width: calc(var(--u) * 27); }
 #check.ok { border-color: #35d46a; background: #35d46a; }
 #check p { text-align: center; padding: .1em .3em .35em; font-size: calc(var(--u) * 1.5); line-height: 1.15; }
 #check canvas { display: block; width: 100%; border-radius: calc(var(--u) * .5); }
