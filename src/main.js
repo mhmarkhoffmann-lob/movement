@@ -248,11 +248,11 @@ class App {
   }
 
   finish() {
-    if (this.kind.tiny) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
+    if (this.kind.tiny && !this.kind.points) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
       document.body.dataset.rows = 0; $('#result h2').textContent = 'Super gemacht!'; $('#rows').textContent = $('#scores').textContent = ''; $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`;
       this.next = []; this.step = null; this.tally = this.shown = 9; this.podium = new Podium(this, TEAM, -1); this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say('Super gemacht!'); return;
     }
-    const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
+    const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : r.board ? `.${r.board}` : ''), date = Date.now();
     r.rows.forEach((x) => { x.name ??= this.names[x.i]; });
     const list = [...store.get('scores.' + id, []), ...(r.scores || r.rows).map((x) => ({ name: x.name, value: x.value, level: x.level?.n, tries: x.level?.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
     store.set('scores.' + id, list);
@@ -268,6 +268,7 @@ class App {
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
     this.step = r.next; $('#menuB').textContent = this.kind.stages ? 'Alle Level' : 'Anderes Spiel';
     if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
+    if (this.kind.tiny) { $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`; }
     const cast = this.kind.cast?.(this.variant) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
     this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }

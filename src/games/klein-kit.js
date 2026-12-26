@@ -18,6 +18,15 @@ export const COVER = 'vec2 cover(vec2 p, float pic, float scr) { return (p - 0.5
 export const MIRROR = `uniform sampler2D cam; uniform vec4 lens; uniform float has;
   vec3 mirror(vec2 p) { vec2 q = lens.xy + (vec2(p.x, 1.0 - p.y) - 0.5) * lens.zw; vec3 c = pow(texture2D(cam, vec2(1.0 - q.x, 1.0 - q.y)).rgb, vec3(2.2)); float g = dot(c, vec3(0.3, 0.6, 0.1)); return max(vec3(0.0), mix(vec3(g), c, 1.18)) * 1.12; }\n`;
 
+// In der Mitte das Spiegelbild, am Rand geht es weich in die gemalte Welt über
+export function stagePicture(T, art, L) {
+  return screen({ ...T.eyeU, art: { value: art }, tint: { value: new THREE.Vector3(...(L.tint || [1, 1, 1])) }, edge: { value: new THREE.Color(L.edge) } }, `${COVER}${MIRROR} uniform sampler2D art; uniform float scr, time; uniform vec3 tint, edge;
+    void main() { vec2 q = (v - vec2(0.5, 0.53)) * 2.0; float w = atan(q.y, q.x); float d = pow(pow(abs(q.x), 4.0) + pow(abs(q.y), 4.0), 0.25) + 0.018 * sin(w * 9.0 + time * 0.5) + 0.012 * sin(w * 17.0 - time * 0.7);
+      vec3 a = texture2D(art, cover(v, 2.33, scr)).rgb; float k = smoothstep(0.97, 0.8, d) * has; vec3 c = mix(a, mirror(v) * tint, k); c += edge * exp(-pow((d - 0.9) / 0.035, 2.0)) * 0.55 * has; gl_FragColor = vec4(c, 1.0);
+      #include <colorspace_fragment>
+    }`);
+}
+
 export class Tiny {
   constructor(app, light = {}) {
     this.app = app; this.t = 0; this.over = false; const s = (this.scene = new THREE.Scene()); this.light = sun(s, { sky: '#ffffff', ground: '#a090b8', color: '#fff3dc', power: 2.2, ambient: 1.6, ...light }); this.light.d.castShadow = false; this.light.d.position.set(-8, 16, 20);

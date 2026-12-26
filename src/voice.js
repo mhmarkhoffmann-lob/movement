@@ -21,6 +21,7 @@ export const LINES = {
   'klein-kuh': 'Eine Kuh! Muuuh!', 'klein-schaf': 'Ein Schaf! Määäh!', 'klein-schwein': 'Ein Schwein! Oink, oink!', 'klein-hund': 'Ein Hund! Wuff, wuff!', 'klein-katze': 'Eine Katze! Miau!', 'klein-ente': 'Eine Ente! Quak, quak!',
   'klein-fisch': 'Ein Fisch! Blubb, blubb!', 'klein-krake': 'Ein Krake! Acht lange Arme!', 'klein-krebs': 'Ein Krebs! Zwick, zwick!', 'klein-alien': 'Ein Außerirdischer! Bip, bip!', 'klein-roboter': 'Ein Roboter! Piep, piep!', 'klein-rakete': 'Eine Rakete! Zisch!',
   'klein-fenster': 'Wisch das Fenster sauber!', 'klein-wer': 'Oh, wer ist denn das?', 'klein-du': 'Das bist ja du!', 'klein-blitzblank': 'Blitzblank!', 'klein-matsch': 'Igitt, Matsch!', 'klein-schnee': 'Brrr, Schnee!',
+  'klein-pfuetzen': 'Hüpf in die Pfützen!', 'klein-platsch': 'Platsch!', 'klein-gold': 'Eine goldene Pfütze!', 'klein-ihh': 'Ihh, Matsch!', 'klein-frosch': 'Ein Frosch! Quak, quak!', 'klein-regen': 'Es regnet! Alle hüpfen!', 'klein-nass': 'Ihr seid ja ganz nass!', 'klein-geplatscht': 'Super geplatscht!',
   'klein-bild-1': 'Ein Löwe in der Badewanne!', 'klein-bild-2': 'Ein Elefant auf dem Roller!', 'klein-bild-3': 'Schweine in der Matschpfütze!', 'klein-bild-4': 'Eine Kuh spielt Trompete!', 'klein-bild-5': 'Ein Bär mit Rieseneis!', 'klein-bild-6': 'Eine Katze im Weltall!',
   ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
   ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',

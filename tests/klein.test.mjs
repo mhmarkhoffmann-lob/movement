@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Crowd, Lens, ZOOM } from '../src/crowd.js';
 import { Balloons, GIANT, TIME } from '../src/games/ballons-rules.js';
+import { GOALS, HOP, PARTY, Puddles, RAIN, Stomp, STEP, TIME as WET } from '../src/games/pfuetzen-rules.js';
 import { Pane, sponge, WINDOWS } from '../src/games/fenster-rules.js';
 
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -49,4 +50,23 @@ test('Fenster: Wischen macht sauber, und nach 36 Sekunden ist jedes Fenster gesc
   const p = new Pane(); assert.ok(!p.done); const n = p.wipe({ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }, A); assert.ok(n > 60); assert.equal(p.wipe({ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }, A), 0); assert.ok(!p.done);
   for (let y = 0; y <= 1; y += 0.15) p.wipe({ x: 0, y }, { x: 1, y }, A); assert.equal(p.share, 1); assert.ok(p.done);
   const idle = new Pane(); idle.t = 36; assert.ok(idle.done); assert.equal(WINDOWS, 4);
+});
+
+// Füße als Bildhöhe: 0,9 ist der Boden, S die Rumpflänge
+const feet = (pose, sec = 20) => { const r = rng(9), s = new Stomp(), out = []; for (let t = 0; t < sec; t += dt) { const k = s.update(pose(t).map((up) => 0.9 - up * 0.12 + (r() - 0.5) * 0.008), 0.12, false, dt); if (k) out.push(k); } return out; };
+const now = (t, every, len) => ((t % every) / len < 1 ? Math.sin(((t % every) / len) * Math.PI) : 0);
+test('Pfützen: Kleine Hüpfer und Tritte zählen, Stehen nicht', () => {
+  assert.equal(feet(() => [0, 0]).length, 0); const hop = feet((t) => [0.3 * now(t, 2, 0.3), 0.3 * now(t, 2, 0.3)]); assert.ok(hop.length >= 9 && hop.length <= 10, hop.length); assert.ok(hop.every((k) => k === 'hop'));
+  const step = feet((t) => [0.35 * now(t, 2, 0.35), 0]); assert.ok(step.length >= 9 && step.every((k) => k === 'step'), `${step}`);
+  assert.equal(new Stomp().update([null, null], 0.12, true, dt), 'hop'); // Füße nicht im Bild: der erkannte Sprung genügt
+});
+
+const wade = (stomp, kids = [{ i: 0, x: 0, S: 3 }]) => { const g = new Puddles(rng(3)), log = []; let t = 0; while (!g.done && t < 99) { t += dt; g.update(dt, W, kids, stomp(g, t)); log.push(...g.take().map((e) => ({ ...e, t }))); } return { g, t, log }; };
+test('Pfützen: Die Runde dauert 60 Sekunden, auch ohne einen einzigen Hüpfer', () => {
+  const { g, t, log } = wade(() => []); assert.ok(Math.abs(log.find((e) => e.type === 'end').t - WET) < 0.1 && WET === 60); assert.ok(Math.abs(t - WET - PARTY) < 0.1); assert.equal(g.score, 0); assert.equal(g.stars, 1); assert.ok(Math.abs(log.find((e) => e.type === 'rain').t - (WET - RAIN)) < 0.1);
+});
+test('Pfützen: Wer nur auf der Stelle hüpft, trifft auch, und Hüpfen bringt mehr als Treten', () => {
+  let n = 0; const every = (kind) => (g, t) => (Math.floor(t) > n || t < 0.1 ? ((n = Math.floor(t)), [{ i: 0, x: 0, kind }]) : []), a = wade(every('hop')); n = 0; const b = wade(every('step'));
+  assert.ok(a.g.hits > 25, a.g.hits); assert.equal(a.g.score, b.g.score * (HOP / STEP)); assert.ok(a.g.score > GOALS[0] && a.g.stars >= 2); assert.equal(a.g.score, a.log.filter((e) => e.type === 'splash').reduce((q, e) => q + e.value, 0));
+  assert.ok(a.log.some((e) => e.kind === 'gold') && a.log.some((e) => e.kind === 'frog') && a.log.some((e) => e.kind === 'rain'));
 });
