@@ -42,3 +42,14 @@ test('Lauf: Stehen bringt nichts, schnellere Beine zählen je Meter doppelt und 
     assert.equal(run.gear(max * 0.47, 0.5, easy, 2), 2); assert.equal(run.gear(max * 0.47, 0.5, easy, 1), 1); // kein Flackern an der Grenze
   }
 });
+test('Bowling: seitlich getroffen fliegt der Pinguin zum anderen hinüber, von beiden Seiten', () => {
+  for (const s of [-1, 1]) for (const off of [0.1, 0.25, 0.4]) {
+    const near = { x: s * 0.8, z: 0 }, other = { x: -s * 0.8, z: 0 }, v = bowling.kick(near, { x: near.x + s * off, z: 0.3 }, [near, other], 1, rand(7)), t = (other.x - near.x) / v.x;
+    assert.ok(t > 0 && t < 0.4, `${s} ${off}: ${t}`); assert.ok(Math.abs(v.z * t) < 0.4); const y = v.y * t - (bowling.G / 2) * t * t; assert.ok(y > -0.2 && y < 0.4, `Höhe ${y}`);
+  }
+  assert.equal(bowling.kick({ x: 0.8, z: 0 }, { x: 0.8, z: 0.4 }, [{ x: -0.8, z: 0 }]).to, null); // genau von vorn geht es geradeaus
+});
+test('Bowling: Schanze trägt über die Schneemänner, Felder liegen auf der Bahn', () => {
+  for (let n = 1; n <= 10; n++) for (let k = 1; k < 30; k++) { const { pads, blocks } = bowling.layout(n, rand(k * 53)); assert.equal(pads.length, (bowling.STAGES[n - 1].pads || []).length);
+    for (const [kind, x, d] of pads) { assert.ok(Math.abs(x) < 1.2 && d > 13 && d < bowling.LEN - 8, `${kind} ${x} ${d}`); if (kind === 'ramp') { const row = blocks.filter((b) => Math.abs(b[1] - d - 3.6) < 0.01); assert.equal(row.length, 3); assert.ok(bowling.arc(3.6) > 0.7); } } }
+});

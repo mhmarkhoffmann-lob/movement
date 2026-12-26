@@ -127,7 +127,7 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 ### Extras und Endgegner
 
 - **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte. Wer läuft, sammelt einen halben Punkt je Meter, neben der km/h-Anzeige steht ×2 oder ×3, wenn die Beine schnell genug sind. Wer gegen ein Hindernis läuft oder vom Verfolger erwischt wird, verliert 100 Punkte.
-- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
+- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel. Pinguine fliegen vom Anstoß weg und reißen andere mit: Trifft die Kugel einen von außen, fliegt er quer hinüber und räumt auch den auf der anderen Seite ab („Billard“, 3 extra). Ein geräumter Split bringt 10 extra. Ab Level 4 kommen Felder dazu: Schanze, Turbofeld, Trampolin (die Kugel springt mitten in die Pinguine), Riesenkugel, Flipper-Banden und das Knallfass. Die Physik der Treffer steht in `kick` in `src/games/bowling-rules.js`.
 - **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt der Endgegner des Levels, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
 - **Blitzgleiter:** Zehn Level, jedes mit eigener Welt und eigener Besonderheit, zum Freispielen. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. In den vier Spielen unten gibt es zwei Sterne beim 1,5-Fachen des Ziels und drei beim Doppelten. Die Level der übrigen Spiele stehen oben bei „Spiele“. Sind alle Herzen weg, kostet das 100 Punkte und es geht weiter. In den Einstellungen lassen sich alle Level öffnen.
@@ -216,15 +216,15 @@ Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, m
 | Level | Ort | Neu dazu | Ziel |
 |---|---|---|---|
 | 1 | Polarlicht | zum Kennenlernen | 60 |
-| 2 | Winterwald | Roll durch den Feuerring, dann schmelzen Schneemänner | 68 |
-| 3 | Zuckerbahn | Pinguine in zwei Gruppen | 74 |
-| 4 | Kristallhöhle | Schneemänner laufen hin und her | 78 |
-| 5 | Dschungelbahn | Pinguine rutschen als Zug | 82 |
-| 6 | Korallenriff | Strömung! Lenk dagegen | 85 |
-| 7 | Weltraumbahn | Strudel ziehen die Kugel an | 88 |
-| 8 | Neonstadt | Mauern! Finde die Lücke | 91 |
-| 9 | Lavaschmiede | Pinguine in Schlangenlinie | 94 |
-| 10 | Sonnenpalast | Am Ende kommen drei Könige! | 98 |
+| 2 | Winterwald | Roll durch den Feuerring, dann schmelzen Schneemänner | 70 |
+| 3 | Zuckerbahn | Zwei Gruppen! Triff einen von außen, dann fliegt er hinüber | 80 |
+| 4 | Kristallhöhle | Schanze! Spring über die Schneemänner | 90 |
+| 5 | Dschungelbahn | Turbofeld! Und Pinguine rutschen als Zug | 96 |
+| 6 | Korallenriff | Trampolin! Spring mitten in die Pinguine | 100 |
+| 7 | Weltraumbahn | Riesenkugel! Aber Vorsicht, Strudel | 104 |
+| 8 | Neonstadt | Flipper-Banden! Und Mauern mit Lücke | 108 |
+| 9 | Lavaschmiede | Knallfass! Triff es, dann fliegen alle | 114 |
+| 10 | Sonnenpalast | Alles auf einmal und drei Könige! | 120 |
 
 #### Monster-Boxen
 
