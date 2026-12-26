@@ -94,16 +94,19 @@ export class UI {
   // Serie: wird ab drei Treffern gezeigt und wächst mit
   combo(i, n, label = 'Serie') { const p = this.p[i], e = p.h.querySelector('.combo'); if (p.com === n) return; const up = n > (p.com || 0); p.com = n; e.hidden = n < 3; if (n < 3) return; e.firstChild.textContent = `×${n}`; e.lastChild.textContent = label; e.style.setProperty('--s', Math.min(1.45, 1 + n * 0.025)); e.classList.toggle('hot', n >= 10); if (up) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
-  // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur
-  speed(i, v, k) {
+  // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur, dahinter steht, wie oft jeder Meter zählt
+  speed(i, v, k, gear = 0) {
     const p = this.p[i]; if (!p.sub.classList.contains('speed')) { p.sub.className = 'sub speed'; p.sub.innerHTML = '<i></i><b></b>'; p.spd = ''; }
-    const s = `${Math.round(v * 2)} km/h`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; } p.sub.style.setProperty('--k', k.toFixed(2));
+    const s = `${Math.round(v * 2)} km/h${gear > 1 ? ` ×${gear}` : ''}`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; p.sub.dataset.gear = gear; } p.sub.style.setProperty('--k', k.toFixed(2));
   }
   clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { this.app.sound.play('tick'); if (s <= 3) this.app.sound.say(['', 'Eins', 'Zwei', 'Drei'][s]); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); } }
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
-  peng(i, minus) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'PENG!', '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
+  // Punkte weg: Die Anzeige oben blinkt rot, der Abzug fällt heraus
+  loss(i, minus) { if (!minus) return; const h = this.p[i].h; h.querySelector('.minus')?.remove(); const e = document.createElement('div'); e.className = 'minus'; e.textContent = `−${minus}`; e.onanimationend = () => e.remove(); h.append(e); const c = h.querySelector('.tag').classList; c.remove('ouch'); void h.offsetWidth; c.add('ouch'); }
+  note(i, text) { const m = this.p[i].h.querySelector('.again small'); if (m) m.textContent = text; }
+  peng(i, minus, word = 'PENG!') { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, word, '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
   progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
   boss(name, k) { $('#boss').hidden = false; $('#clock').dataset.game = 'boxing'; $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
   // Große Karte in der Mitte: Bild und Wort in einer Farbe, ohne Text ausblenden

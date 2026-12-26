@@ -117,10 +117,14 @@ body[data-game=sky] #check.play { width: calc(var(--u) * 11); left: .6em; bottom
 body[data-game=sky] .cue { top: 36%; font-size: calc(var(--u) * 3.2); }
 body[data-game=sky] .badge { top: calc(var(--u) * 18.2); } body[data-game=sky] .pop:not(.peng) { top: 56%; font-size: calc(var(--u) * 3.6); }
 .sub.speed { width: calc(var(--u) * 21); height: calc(var(--u) * 3.6); padding: 0; overflow: hidden; border: calc(var(--u) * .35) solid #fff; border-radius: 2em; font-size: calc(var(--u) * 2); }
+.sub.speed[data-gear='2'] { border-color: #ffd21f; } .sub.speed[data-gear='3'] { border-color: #ff9a3d; box-shadow: 0 0 calc(var(--u) * 2) #ff6a1f; }
 .sub.speed i { position: absolute; inset: 0; background: linear-gradient(90deg, #35d46a, #ffd21f 55%, #ff3d6e); clip-path: inset(0 calc(100% - var(--k, 0) * 100%) 0 0); }
 .sub.speed b { position: relative; display: grid; place-items: center; height: 100%; paint-order: stroke fill; -webkit-text-stroke: .22em var(--ink); }
 .pop.peng { top: 30%; font-size: calc(var(--u) * 11); line-height: .95; animation: peng 1.1s forwards; } .two .pop.peng { font-size: calc(var(--u) * 8.5); }
-.pop.peng small { display: block; font-size: .5em; color: #fff; }
+.pop.peng small { display: block; font-size: .5em; color: #fff; } body[data-game=run] .pop.peng:not(.rays) { animation-duration: 1.6s; } body[data-game=run] .pop.peng:not(.rays) small { font-size: .72em; }
+.minus { position: absolute; z-index: 3; top: calc(var(--u) * 6); left: calc(var(--u) * 13); font: 400 calc(var(--u) * 6)/1 Bagel; color: #ff3d6e; paint-order: stroke fill; -webkit-text-stroke: .2em #fff; animation: minus 1.5s ease-in forwards; } .half[data-i='1'] .minus { left: auto; right: calc(var(--u) * 13); }
+@keyframes minus { 0% { transform: scale(.3); opacity: 0; } 12% { transform: scale(1.35); opacity: 1; } 22%, 60% { transform: none; opacity: 1; } 100% { transform: translateY(calc(var(--u) * 12)) rotate(12deg); opacity: 0; } }
+.tag.ouch { animation: ouch .9s; } @keyframes ouch { 0%, 30%, 60% { background: #ff1f4e; transform: scale(1.12) rotate(-3deg); } 15%, 45%, 75% { background: #ff1f4e; transform: scale(1.12) rotate(3deg); } 100% { transform: none; } }
 @keyframes peng { 0% { transform: scale(.2) rotate(-14deg); opacity: 0; } 14% { transform: scale(1.15) rotate(-6deg); opacity: 1; } 24%, 75% { transform: rotate(-6deg); opacity: 1; } 100% { transform: rotate(-6deg); opacity: 0; } }
 .cue { position: absolute; left: 0; right: 0; top: 17%; display: grid; justify-items: center; gap: .1em; font-size: calc(var(--u) * 5.4); color: var(--sun); animation: beat .45s infinite alternate ease-in-out; }
 .two .cue { font-size: calc(var(--u) * 4.2); }

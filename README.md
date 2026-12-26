@@ -39,7 +39,7 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
-| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
+| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | jeder gelaufene Meter, schnell doppelt, mit Vollgas dreifach; Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus; Zusammenstoß minus 100 |
 | Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenken: mit einem Arm zeigen oder sich zur Seite lehnen, die Kugel rollt zu dieser Stelle der Bahn, der Pfeil zeigt sie sofort | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit, Ausweichen 50, ein Treffer des Monsters kostet 30 und ein Herz |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
@@ -124,7 +124,7 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 
 ### Extras und Endgegner
 
-- **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte.
+- **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte. Wer läuft, sammelt einen halben Punkt je Meter, neben der km/h-Anzeige steht ×2 oder ×3, wenn die Beine schnell genug sind. Wer gegen ein Hindernis läuft oder vom Verfolger erwischt wird, verliert 100 Punkte.
 - **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
 - **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt der Endgegner des Levels, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
@@ -196,16 +196,16 @@ Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, m
 
 | Level | Ort | Neu dazu | Ziel |
 |---|---|---|---|
-| 1 | Zuckerwiese | zum Kennenlernen | 700 |
-| 2 | Gletscher | Lawine! Lauf schneller | 900 |
-| 3 | Palmental | zwei Hindernisse kurz nacheinander | 1150 |
-| 4 | Chaos-Labor | Wände, die hin und her wandern | 1250 |
-| 5 | Kristallhöhle | Es ist dunkel. Hindernisse tauchen spät auf | 1450 |
-| 6 | Vulkanburg | drei Hindernisse hintereinander | 1600 |
-| 7 | Pudermond | Riesensprünge! Hol dir die hohen Sterne | 1750 |
-| 8 | Tempelwald | Wächter rollen dir entgegen | 1850 |
-| 9 | Asteroidengürtel | Brocken fallen vom Himmel | 1950 |
-| 10 | Sternengipfel | Alles auf einmal! | 2050 |
+| 1 | Zuckerwiese | zum Kennenlernen | 900 |
+| 2 | Gletscher | Lawine! Lauf schneller | 1150 |
+| 3 | Palmental | zwei Hindernisse kurz nacheinander | 1300 |
+| 4 | Chaos-Labor | Wände, die hin und her wandern | 1450 |
+| 5 | Kristallhöhle | Es ist dunkel. Hindernisse tauchen spät auf | 1600 |
+| 6 | Vulkanburg | drei Hindernisse hintereinander | 1800 |
+| 7 | Pudermond | Riesensprünge! Hol dir die hohen Sterne | 1950 |
+| 8 | Tempelwald | Wächter rollen dir entgegen | 2150 |
+| 9 | Asteroidengürtel | Brocken fallen vom Himmel | 2350 |
+| 10 | Sternengipfel | Alles auf einmal! | 2550 |
 
 #### Pinguin-Bowling
 
@@ -256,7 +256,7 @@ Die Werte stehen in `STAGES` in `src/games/run-rules.js`, `bowling-rules.js`, `b
 
 ### Leben und neuer Versuch
 
-Beim Laufen, Boxen, Gleiten, Fliegen und bei Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, kostet das 100 Punkte, nach kurzer Pause geht es weiter. Das geht beliebig oft. Der erste Stern füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen, Gleiten, Fliegen und bei Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, kostet das 100 Punkte zusätzlich, nach kurzer Pause geht es weiter. Das geht beliebig oft. Der erste Stern füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
 Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sobald es offen ist. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
