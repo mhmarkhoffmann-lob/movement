@@ -161,7 +161,7 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 
   Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen** (suchen ihr Ziel selbst), **Schild**, **Begleiter** (schießt mit), **Superbombe** und **Herz**. Regeln in `src/games/sky-rules.js`, Welten und Figuren in `src/games/sky-art.js`.
 
-- **Klotz-Wumms:** Zehn Level zum Freispielen, je 120 Sekunden. Ziel ist eine Zahl voller Reihen, zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Nach je vier Reihen kommt eine Bombe. Der Rahmen unten zeigt, wo der Klotz landet, das runde Fenster zeigt den nächsten. Sind alle Herzen weg, kostet das 100 Punkte und ein neuer Turm beginnt.
+- **Klotz-Wumms:** Zehn Level zum Freispielen, je 120 Sekunden, das Feld ist 7 Felder breit und 16 hoch. Ziel ist eine Zahl voller Reihen, zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Nach je vier Reihen kommt eine Bombe. Der Rahmen unten zeigt, wo der Klotz landet, das runde Fenster zeigt den nächsten. Sind alle Herzen weg, kostet das 100 Punkte und ein neuer Turm beginnt.
 
   | Level | Welt | Besonderheit | Reihen |
   |---|---|---|---|

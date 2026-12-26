@@ -6,7 +6,7 @@ import { Goal, outcome, stageOf, unlockable } from '../stages.js';
 import { H, PUSH, STAGES, Steer, TIME, Tower, W, size } from './klotz-rules.js';
 import { FIRE, GOLD, JELLY, LANDS, Swarm, asleep, awake, badge, bomb, cube, dash, flake, frame, frost, picture, porthole, scared, stand, trough } from './klotz-art.js';
 
-const C = 1.1, FLOOR = -7.9, EYE = 34, FOV = (Math.atan(9 / EYE) * 360) / Math.PI; // Feldgröße, Boden des Trogs, Kamera: das Bild ist 18 hoch
+const C = 0.98, FLOOR = -8, EYE = 34, FOV = (Math.atan(9 / EYE) * 360) / Math.PI; // Feldgröße, Boden des Trogs, Kamera: das Bild ist 18 hoch
 const WHITE = new THREE.Color('#ffffff'), RED = new THREE.Color('#c01030'), tmp = new THREE.Color();
 const PARTY = ['#ff3f78', '#ffab1f', '#2fcf7c', '#35a8ff', '#9a68ff', '#ffffff'];
 
@@ -22,7 +22,7 @@ export default class KlotzGame {
     this.faces = [awake(), asleep(), scared()].map((g) => new Swarm(s, g, clay, 160)); this.swarms = [this.cubes, this.links, this.frames, this.dashes, this.stars, this.ices, this.flakes, ...this.faces];
     const beam = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending });
     this.pl = Array.from({ length: app.count }, (_, i) => {
-      const cx = two ? (i ? 7.3 : -7.3) : 0, t = trough(L, W, H, C, 7 + i), color = HEROES[i].color, hx = two ? (i ? 1.72 : -1.72) : -8.6, h = new Hero(i), k = two ? 1.55 : 2.3, look = porthole(L, color), nx = two ? (i ? 1.46 : -1.46) : 8.6, ny = two ? 1.2 : 0.4;
+      const cx = two ? (i ? 6.9 : -6.9) : 0, t = trough(L, W, H, C, 7 + i), color = HEROES[i].color, hx = two ? (i ? 1.72 : -1.72) : -8.6, h = new Hero(i), k = two ? 1.55 : 2.3, look = porthole(L, color), nx = two ? (i ? 1.46 : -1.46) : 8.6, ny = two ? 1.2 : 0.4;
       t.g.position.set(cx, FLOOR, 0); s.add(t.g); h.root.position.set(hx, FLOOR + 0.1, 0.5); h.root.scale.setScalar(k); s.add(h.root); const st = stand(L, color); st.position.set(hx, FLOOR, 0.5); st.scale.setScalar(k / 1.6); s.add(st);
       look.position.set(nx, ny, 0); look.scale.setScalar(two ? 0.72 : 1.25); s.add(look); const ray = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), beam.clone()); ray.position.z = -0.4; s.add(ray); const b1 = bomb(), b2 = bomb(); s.add(b1, b2);
       return { i, cx, t, h, look, nx, ny, ns: two ? 0.52 : 0.85, ray, bomb: b1, bomb2: b2, m: app.tracker.players[i], g: new Tower(rng(seed), n, { easy: app.easy, lives: app.set.lives }), steer: new Steer(), level: new Goal(app, i, 'klotz', n, this.S.goal), px: 0, py: 0, ang: 0, thud: 0, col: [0, 0], cheer: 0, moved: false, spun: 0, dropped: 0, lane: 0, rep: 0, far: 0, flash: 0 };
@@ -61,7 +61,7 @@ export default class KlotzGame {
     // Kurze Hinweise, bis jede Bewegung einmal geklappt hat
     const p = g.piece, a = p ? p.t : 0, c = !m.present ? 'lost' : !q.moved && this.t > 1 && a > 1.2 ? 'shove' : q.moved && !q.dropped && a > 2.2 ? 'drop' : q.dropped && !q.spun && a > 1.6 && p.kind !== 'bomb' ? 'spin' : ''; ui.cue(i, c);
     if (c && c !== 'lost' && this.told !== c && this.n < 3) { this.told = c; if (c === 'shove') this.app.sound.say('Arm zur Seite, dann rutscht der Klotz!'); if (c === 'spin') this.app.sound.say('Klatsch über dem Kopf zum Drehen!'); if (c === 'drop') this.app.sound.say('Hüpf, dann saust der Klotz nach unten!'); }
-    const high = g.height > 8; if (high && !q.high && this.left > 3) { this.app.sound.say('Vorsicht, der Turm wird zu hoch!'); this.app.sound.play('warn'); } if (high || g.height < 7) q.high = high;
+    const high = g.height > H - 4; if (high && !q.high && this.left > 3) { this.app.sound.say('Vorsicht, der Turm wird zu hoch!'); this.app.sound.play('warn'); } if (high || g.height < H - 5) q.high = high;
   }
 
   chunk(x, y, color, v = 9, s = 0.5) { if (this.debris.length < 130) this.debris.push({ x, y, z: 0.6, vx: (Math.random() - 0.5) * v, vy: Math.random() * v * 0.9 + 2, vz: Math.random() * 5, a: Math.random() * 6, w: (Math.random() - 0.5) * 14, c: color, s: s * (0.7 + Math.random() * 0.6), life: 1.5 }); }
@@ -108,7 +108,7 @@ export default class KlotzGame {
       if (dark) { q.bolt = (q.bolt ?? 6) - dt; if (q.bolt < 0) { q.bolt = 7 + Math.random() * 4; q.flash = 1; } }
       const pc = p && g.shadow; let cx = 3, cy = 6; if (p) { q.px = damp(q.px, p.x, 26, dt); const down = p.slam ? Math.min(1, p.fall) : g.free(p.cells, p.x, p.y - 1) ? Math.min(1, p.fall) : 0; q.py = p.slam ? p.y - down : damp(q.py, p.y - down, 30, dt); q.ang = damp(q.ang, 0, 17, dt); cx = q.px + (p.w - 1) / 2; cy = q.py; }
       const lit = (x, y) => (!dark ? 1 : clamp(0.09 + Math.exp(-((x - cx) ** 2 + (y - (p ? Math.min(cy, pc + 2) : cy)) ** 2) / 7) * 0.95 + q.flash * 1.1, 0, 1.1));
-      const danger = g.height > 8 ? 0.35 + Math.sin(t * 8) * 0.25 : q.warn > 0 ? 0.15 + Math.sin(t * 14) * 0.12 : 0; q.t.back.color.copy(q.t.base).lerp(RED, danger);
+      const danger = g.height > H - 4 ? 0.35 + Math.sin(t * 8) * 0.25 : q.warn > 0 ? 0.15 + Math.sin(t * 14) * 0.12 : 0; q.t.back.color.copy(q.t.base).lerp(RED, danger);
 
       // Turm
       const wob = q.thud > 0 ? Math.sin(q.thud * 14) * q.thud * 0.13 : 0, G = g.g, clear = g.clear, near = (a, b, c) => { const n = G[b]?.[a]; return n && !c.stone && n.id === c.id && Math.abs((n.sink || 0) - (c.sink || 0)) < 0.05 ? n : null; };
@@ -120,7 +120,7 @@ export default class KlotzGame {
         if (c.haste) light *= 1.1 + Math.sin(t * 9 + c.id) * 0.12;
         this.cubes.put(X, Y, 0, s * (1 + hit), s * (1 - hit), s, col, light);
         if (!clear) { if (near(x + 1, y, c)) this.links.put(X + C / 2, Y, 0, K * 0.6, K * 0.93, K * 0.93, col, (light + lit(x + 1, y)) / 2); if (near(x, y + 1, c)) this.links.put(X, Y + C / 2, 0, K * 0.93, K * 0.6, K * 0.93, col, (light + lit(x, y + 1)) / 2); if (near(x + 1, y, c) && near(x, y + 1, c) && near(x + 1, y + 1, c)) this.links.put(X + C / 2, Y + C / 2, 0, K * 0.6, K * 0.6, K * 0.93, col, light); }
-        if (c.face) this.faces[clear?.rows.includes(y) || g.height > 8 || q.warn > 0 ? 2 : q.thud > 0.3 && Math.abs(y - q.col[2]) < 4 ? 0 : 1].put(X, Y, 0.03, s * 1.15 * (1 + hit), s * 1.15 * (1 - hit), s, WHITE, dark ? clamp(light + 0.25, 0, 1) : 1);
+        if (c.face) this.faces[clear?.rows.includes(y) || g.height > H - 4 || q.warn > 0 ? 2 : q.thud > 0.3 && Math.abs(y - q.col[2]) < 4 ? 0 : 1].put(X, Y, 0.03, s * 1.15 * (1 + hit), s * 1.15 * (1 - hit), s, WHITE, dark ? clamp(light + 0.25, 0, 1) : 1);
         else if (c.gold) this.stars.put(X, Y, 0.05, s, s, s, WHITE, light, Math.sin(t * 2 + x) * 0.2);
         if (c.ice) this.ices.put(X, Y, 0, K * 1.06, K * 1.06, K * 1.08, WHITE), this.flakes.put(X, Y, 0, K, K, K, WHITE, 1.2);
       }

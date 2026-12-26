@@ -1,8 +1,8 @@
 // Regeln für Klotz-Wumms ohne Grafik: Formen, Turm, volle Reihen, Bomben, Steuerung durch Schritte, Arm und Sprung.
-// Das Feld ist 7 breit und 12 hoch, Reihe 0 liegt unten.
+// Das Feld ist 7 breit und 16 hoch, Reihe 0 liegt unten.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export const W = 7, H = 12;
+export const W = 7, H = 16;
 export const TIME = 120; // Sekunden je Runde
 export const ROW = [0, 100, 250, 450, 700], GOLD = 50, COMBO = 50, EMPTY = 300, HURT = 50, FAIL = 100; // Punkte
 const BOMB = 4; // so viele Reihen füllen den Balken, dann kommt eine Bombe
@@ -21,16 +21,16 @@ const SMALL = ['two', 'three', 'corner', 'square'], FOUR = ['three', 'corner', '
 // walls: Reihen mit Lücke am Anfang, ice: davon mit Eis, gold: Anteil goldener Klötze, haste: Anteil eiliger Klötze,
 // rise: alle so viele Sekunden schiebt sich eine Reihe von unten nach, dark: Dunkelheit
 export const STAGES = [
-  { name: 'Blumenwiese', goal: 3, fall: 1.1, help: 0.7, set: SMALL, walls: 2, gap: 2 },
-  { name: 'Wolkenburg', goal: 4, fall: 1, help: 0.6, set: FOUR, walls: 1, gap: 2, new: ['side', 'Neu: längere Klötze'] },
-  { name: 'Schatzhöhle', goal: 5, fall: 0.92, help: 0.55, set: FOUR, walls: 2, gap: 2, gold: 0.3, new: ['gold', 'Neu: Gold bringt 50 Punkte extra'] },
-  { name: 'Tempelruine', goal: 6, fall: 0.85, help: 0.5, set: ALL, walls: 4, gap: 2, gold: 0.15, new: ['wall', 'Neu: eine Mauer mit Lücken'] },
-  { name: 'Eisland', goal: 7, fall: 0.78, help: 0.5, set: ALL, walls: 3, gap: 1, ice: 3, gold: 0.15, new: ['ice', 'Neu: Eis taut erst, dann geht es weg'] },
-  { name: 'Vulkan', goal: 7, fall: 0.7, help: 0.45, set: ALL, walls: 2, gap: 1, haste: 0.3, gold: 0.15, new: ['haste', 'Neu: Feuerklötze fallen schnell und zählen doppelt'] },
-  { name: 'Chaos-Labor', goal: 10, fall: 0.64, help: 0.45, set: ALL, walls: 2, gap: 1, rise: 20, gold: 0.15, new: ['rise', 'Neu: Von unten schiebt sich eine Reihe nach'] },
-  { name: 'Zuckerland', goal: 9, fall: 0.6, help: 0.4, set: FAT, walls: 2, gap: 1, haste: 0.15, gold: 0.2, new: ['side', 'Neu: dicke Klötze aus fünf Teilen'] },
-  { name: 'Neonnacht', goal: 9, fall: 0.58, help: 0.45, set: FAT, walls: 3, gap: 1, haste: 0.15, gold: 0.2, dark: true, new: ['dark', 'Neu: Es ist dunkel, merk dir den Turm'] },
-  { name: 'Sternenturm', goal: 10, fall: 0.56, help: 0.5, set: FAT, walls: 2, gap: 1, ice: 1, haste: 0.18, gold: 0.25, rise: 26, new: ['drop', 'Alles auf einmal!'] },
+  { name: 'Blumenwiese', goal: 3, fall: 0.83, help: 0.7, set: SMALL, walls: 2, gap: 2 },
+  { name: 'Wolkenburg', goal: 4, fall: 0.75, help: 0.6, set: FOUR, walls: 1, gap: 2, new: ['side', 'Neu: längere Klötze'] },
+  { name: 'Schatzhöhle', goal: 5, fall: 0.69, help: 0.55, set: FOUR, walls: 2, gap: 2, gold: 0.3, new: ['gold', 'Neu: Gold bringt 50 Punkte extra'] },
+  { name: 'Tempelruine', goal: 6, fall: 0.64, help: 0.5, set: ALL, walls: 4, gap: 2, gold: 0.15, new: ['wall', 'Neu: eine Mauer mit Lücken'] },
+  { name: 'Eisland', goal: 7, fall: 0.58, help: 0.5, set: ALL, walls: 3, gap: 1, ice: 3, gold: 0.15, new: ['ice', 'Neu: Eis taut erst, dann geht es weg'] },
+  { name: 'Vulkan', goal: 7, fall: 0.53, help: 0.45, set: ALL, walls: 2, gap: 1, haste: 0.3, gold: 0.15, new: ['haste', 'Neu: Feuerklötze fallen schnell und zählen doppelt'] },
+  { name: 'Chaos-Labor', goal: 10, fall: 0.48, help: 0.45, set: ALL, walls: 2, gap: 1, rise: 20, gold: 0.15, new: ['rise', 'Neu: Von unten schiebt sich eine Reihe nach'] },
+  { name: 'Zuckerland', goal: 9, fall: 0.45, help: 0.4, set: FAT, walls: 2, gap: 1, haste: 0.15, gold: 0.2, new: ['side', 'Neu: dicke Klötze aus fünf Teilen'] },
+  { name: 'Neonnacht', goal: 9, fall: 0.435, help: 0.42, set: FAT, walls: 3, gap: 1, haste: 0.15, gold: 0.2, dark: true, new: ['dark', 'Neu: Es ist dunkel, merk dir den Turm'] },
+  { name: 'Sternenturm', goal: 10, fall: 0.42, help: 0.5, set: FAT, walls: 2, gap: 1, ice: 1, haste: 0.18, gold: 0.25, rise: 26, new: ['drop', 'Alles auf einmal!'] },
 ];
 export const goals = (n) => [1, 1.5, 2].map((k) => Math.round(STAGES[n - 1].goal * k)); // Reihen für ein, zwei, drei Sterne
 
@@ -82,7 +82,7 @@ export class Tower {
   get shadow() { const p = this.piece; return p && this.land(p.cells, p.x, p.y); }
 
   spawn() {
-    const q = this.next, [w, h] = size(q.cells), x = this.column(w), y = Math.min(H - 1, H + 2 - h); this.next = this.pick(); this.piece = { ...q, id: ++ids, w, x, y, to: x, t: 0, fall: 0, slide: 0, from: null };
+    const q = this.next, [w, h] = size(q.cells), x = this.column(w); let y = Math.min(H - 1, H + 1 - h); while (y < H - 1 && !this.free(q.cells, x, y)) y++; this.next = this.pick(); this.piece = { ...q, id: ++ids, w, x, y, to: x, t: 0, fall: 0, slide: 0, from: null };
     if (!this.free(q.cells, x, y)) { this.piece = null; this.topple(); return; }
     this.say('spawn', { kind: q.kind, haste: q.haste });
   }

@@ -23,14 +23,14 @@ export function kid(n, seed, { skill = 0.6, easy = true, idle = false, jumps = t
   return g;
 }
 const col = (g, x) => g.g.reduce((a, r, y) => (r[x] ? y : a), 0);
-const mean = (n, o) => { let rows = 0, won = 0, hits = 0; for (let s = 1; s <= 16; s++) { const g = kid(n, s * 97 + n, o); rows += g.rows / 16; won += g.stars > 0; hits += g.hits / 16; } return { rows, won, hits }; };
+const mean = (n, o) => { let rows = 0, won = 0, hits = 0; for (let s = 1; s <= 40; s++) { const g = kid(n, s * 97 + n, o); rows += g.rows / 40; won += g.stars > 0; hits += g.hits / 40; } return { rows, won, hits }; };
 
 test('Jedes Level ist zu schaffen, und jedes ist schwerer als das davor', () => {
   const list = []; let last = 99; for (let n = 1; n <= 10; n++) {
     const good = mean(n, { skill: 0.75 }), weak = mean(n, { skill: 0.3 }), k = good.rows / STAGES[n - 1].goal; if (process.env.SHOW) console.log(n, goals(n), 'gut', good, 'schwach', weak);
-    assert.ok(good.won >= 10, `Level ${n}: ${good.won} von 16`); assert.ok(k < last * 1.1, `Level ${n} ist leichter als ${n - 1}`); last = k;
+    assert.ok(good.won >= 25, `Level ${n}: ${good.won} von 40`); assert.ok(k < last * 1.1, `Level ${n} ist leichter als ${n - 1}`); last = k;
   }
-  assert.ok(mean(1, { skill: 0.2 }).won >= 12, 'Level 1 schaffen auch Kleine');
+  assert.ok(mean(1, { skill: 0.2 }).won >= 30, 'Level 1 schaffen auch Kleine');
 });
 test('Geschickte Kinder holen mehr Reihen, wer nichts tut, holt keinen Stern in höheren Leveln', () => {
   assert.ok(mean(4, { skill: 0.9 }).rows > mean(4, { skill: 0.1 }).rows * 1.3); let lazy = 0; for (let s = 1; s < 9; s++) lazy += kid(5, s * 13, { idle: true }).stars; assert.equal(lazy, 0);
@@ -107,3 +107,7 @@ test('Wer klatscht oder die Hände oben aneinander hält, beendet das Spiel nich
 });
 test('Hüpfen mit Armschwung schießt genau einmal und dreht nicht', () => { const r = drive(hop, 2.5); assert.equal(r.jumps, 1); assert.deepEqual(r.spins, []); });
 test('Schritte und Laufen auf der Stelle drehen und schießen nicht', () => { const r = drive((q) => ({ dx: Math.sin(q * 2) * 1.2, knee: [Math.max(0, Math.sin(q * 6)) * 0.25, Math.max(0, -Math.sin(q * 6)) * 0.25], up: Math.abs(Math.sin(q * 6)) * 0.05 }), 12); assert.equal(r.jumps, 0); assert.deepEqual([...r.spins, ...edges(r.dirs)], []); });
+test('Das Feld ist 16 Reihen hoch, neue Klötze sind gleich ganz zu sehen', () => {
+  assert.equal(H, 16); for (const kind in SHAPES) for (let k = 0; k < 4; k++) { const g = plain(), c = turn(SHAPES[kind], k); give(g, kind, c); assert.ok(g.piece.y + size(c)[1] <= H + 1, kind); }
+  const g = plain(); for (let y = 0; y < H - 2; y++) row(g, y, [0]); g.x = 0.5; give(g, 'four', turn(SHAPES.four)); assert.equal(g.hits, 0, 'auch über einem hohen Turm ist noch Platz');
+});
