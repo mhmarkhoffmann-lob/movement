@@ -19,7 +19,7 @@ function moves(pose, sec, opt) {
 
 test('Zehn Level mit eigenem Lied, jedes schneller, gut eine Minute lang, am Ende eine Pose', () => {
   assert.equal(STAGES.length, 10); assert.equal(Object.keys(SONGS).length, 10); let was = 0;
-  for (const id in SONGS) { const s = SONGS[id], sec = bars(s) * 4 * beat(s); assert.ok(sec > 55 && sec < 72, `${id} ${sec}`); assert.ok(s.bpm > was, id); was = s.bpm; assert.equal(song(5, +id.slice(1)).at(-1).pose, 'up'); for (const r of ['kick', 'clap', 'hat', 'bass', 'arp', 'stab', ...(s.tom ? ['tom'] : [])]) assert.equal(s[r].length, 16, `${id} ${r}`); s.lead.forEach((l) => assert.equal(l.length, 16)); assert.ok(existsSync(new URL(`../assets/musik/beat-${id.slice(1)}.mp3`, import.meta.url)), id); assert.ok(existsSync(new URL(`../assets/beat-${id.slice(1)}.jpg`, import.meta.url)), `Bild ${id}`); }
+  for (const id in SONGS) { const s = SONGS[id], sec = bars(s) * 4 * beat(s); assert.ok(sec > 55 && sec < 72, `${id} ${sec}`); assert.ok(s.bpm > was, id); was = s.bpm; assert.equal(song(5, +id.slice(1)).at(-1).pose, 'up'); if (s.fest) assert.equal(s.chords.length, s.phrases * 4, `${id} Akkorde`); else { for (const r of ['kick', 'clap', 'hat', 'bass', 'arp', 'stab', ...(s.tom ? ['tom'] : [])]) assert.equal(s[r].length, 16, `${id} ${r}`); s.lead.forEach((l) => assert.equal(l.length, 16)); } assert.ok(existsSync(new URL(`../assets/musik/beat-${id.slice(1)}.mp3`, import.meta.url)), id); assert.ok(existsSync(new URL(`../assets/beat-${id.slice(1)}.jpg`, import.meta.url)), `Bild ${id}`); }
 });
 test('Muster sind in jedem Level spielbar: Zeit zum Absetzen, Pausen um Posen und Bomben', () => {
   for (let k = 1; k < 60; k++) for (let n = 1; n <= 10; n++) {

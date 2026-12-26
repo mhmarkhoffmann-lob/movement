@@ -9,7 +9,7 @@ const CH = 40, SEE = 6, GAP = 5.2; // Länge und Zahl der Streckenstücke, Absta
 const COL = ['#ff7a1f', '#ff4fa3'];
 
 class RelayGame extends Party {
-  static id = 'staffel'; static title = 'Staffel-Rennen'; static song = 'run'; static crew = true; static shared = true; static counts = [4]; static note = 'Zwei gegen zwei';
+  static id = 'staffel'; static title = 'Staffel-Rennen'; static song = 'staffel'; static crew = true; static shared = true; static counts = [4]; static note = 'Zwei gegen zwei';
   static how = [['front', 'Einer aus jedem Team steht vorne'], ['run', 'Vorne: Renn auf der Stelle!'], ['jump', 'Hüpf über die Hürden'], ['home', 'Wechsel: Einer zurück, einer vor']];
   constructor(app, variant) {
     super(app, variant, { back: { radius: 200, height: 186, y: 65, arc: Math.PI * 1.25 }, near: 60, far: 190, fov: 46 });

@@ -10,7 +10,7 @@ const NOBODY = [['Gelb', '#ffe14a'], ['Lila', '#a45cff'], ['Weiß', '#ffffff']];
 const BACK = -5.6, HIT = 1.5; // hier stehen die Figuren, hier die Buzzer
 
 class FarbalarmGame extends Party {
-  static id = 'farbalarm'; static title = 'Farbalarm'; static song = 'gulls'; static crew = true; static shared = true; static counts = [2, 3, 4]; static note = 'Wer ist dran? Nach vorne!';
+  static id = 'farbalarm'; static title = 'Farbalarm'; static song = 'farbalarm'; static crew = true; static shared = true; static counts = [2, 3, 4]; static note = 'Wer ist dran? Nach vorne!';
   static how = [['front', 'Deine Farbe? Renn nach vorne!'], ['home', 'Danach zurück auf deinen Platz'], ['still', 'Andere Farbe? Bleib stehen!']];
   constructor(app, variant) {
     super(app, variant, { back: { radius: 40, height: 40, y: 7.5, arc: Math.PI * 1.2 }, near: 26, far: 70 });

@@ -70,7 +70,7 @@ class MenuScene {
 class App {
   constructor() {
     const s = store.get('settings', {});
-    this.store = store; this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, open: 0, lives: 3, music: true, voice: true, names: [], cam: '', ...s };
+    this.store = store; this.freeze = 0; this.slowT = 0; this.slowK = 1; this.set = { fancy: 1, easy: 1, wireless: 1, autofire: 0, wild: 1, open: 0, lives: 3, music: true, klassik: 1, voice: true, names: [], cam: '', ...s };
     this.tracker = new Tracker(); this.tracker.model = this.set.model; this.tracker.onLighter = () => { this.set.model = 'lite'; store.set('settings', this.set); }; this.sound = new Sound(); this.ui = new UI(this);
     this.r = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.setScissorTest(true); this.stage = new Stage(this.r);
@@ -92,7 +92,7 @@ class App {
 
   apply() {
     if (this.stage && this.fancy !== this.set.fancy) { this.fancy = this.set.fancy; this.stage.set(this.fancy ? 2 : 0); this.scale = 1; if (this.w) this.resize(); }
-    this.tracker.setEasy(this.easy); this.sound.music = this.set.music; this.sound.voice = this.set.voice;
+    this.tracker.setEasy(this.easy); this.sound.music = this.set.music; this.sound.klassik = !!this.set.klassik; this.sound.voice = this.set.voice;
     store.set('settings', this.set); $('#delay').textContent = this.set.delay == null ? '' : `Blitzgleiter hat ${this.set.delay.toFixed(2).replace('.', ',')} s Verzögerung gemessen und gleicht sie aus.`;
     document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === +this.set[g.dataset.key])));
     document.querySelectorAll('[type=checkbox][data-key]').forEach((c) => { c.checked = this.set[c.dataset.key]; });

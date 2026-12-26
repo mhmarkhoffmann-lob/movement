@@ -5,7 +5,7 @@ import { Goal, outcome, unlockable } from '../stages.js';
 import { ICON } from '../ui.js';
 import { clips } from '../voice.js';
 import { BOOM, Chart, Delay, GOAL, HELD, HOLD, Judge, LIMBS, Limbs, POSE as WEIGHT, STAGES, flip, holds, rate, times, worth } from './beat-rules.js';
-import { INTRO, SONGS, bars, beat, loadSong } from './beat-music.js';
+import { INTRO, SONGS, bars, beat, chord, loadSong } from './beat-music.js';
 
 const $ = (s) => document.querySelector(s), INK = '#1c1430';
 const LEFT = '#ff3d9a', RIGHT = '#2fc4ff', GOLD = '#ffd21f', FOOT = '#2fc21a', color = (limb) => (limb[1] === 'f' ? FOOT : limb[0] === 'l' ? LEFT : RIGHT); // Hände rosa und blau, Füße immer grün
@@ -234,7 +234,7 @@ export default class BeatGame {
   }
   // Klang für Treffer. Er rastet auf dem nächsten Sechzehntel ein und passt zum Akkord, so klingt er immer im Takt.
   chime(k, soft) {
-    const S = this.app.sound, c = S.c; if (!c || !this.src) return; const q = this.e / 2, now = c.currentTime - this.zero, at = Math.ceil((now + 0.01) / q) * q, ch = this.def.chords[(Math.floor(at / (this.e * 8)) + 4 - INTRO) & 3], n = ch[0] + ch[1][k % 3] + (soft ? 36 : 48);
+    const S = this.app.sound, c = S.c; if (!c || !this.src) return; const q = this.e / 2, now = c.currentTime - this.zero, at = Math.ceil((now + 0.01) / q) * q, ch = chord(this.def, Math.floor(at / (this.e * 8))), n = ch[0] + ch[1][k % 3] + (soft ? 36 : 48);
     S.tone(440 * 2 ** ((n - 69) / 12), this.zero + at, 0.22, { type: 'triangle', vol: soft ? 0.12 : 0.2 }); if (k === 2) S.tone(440 * 2 ** ((n + 12 - 69) / 12), this.zero + at, 0.3, { type: 'sine', vol: 0.12 });
   }
   // Jedes Symbol hat einen eigenen Schlag in der Musik: hell für Hände, tief für Füße

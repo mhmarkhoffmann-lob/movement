@@ -2,7 +2,7 @@
 
 ## Eigenes
 
-- **Code und Musik** (`src`, `tests`, `tools`, `assets/musik`, übrige Dateien im Hauptordner): MIT, siehe [LICENSE](LICENSE).
+- **Code und Musik** (`src`, `tests`, `tools`, `assets/musik`, übrige Dateien im Hauptordner): MIT, siehe [LICENSE](LICENSE). Die klassischen Werke in der Musik sind gemeinfrei, die Fassungen und Aufnahmen sind selbst gerechnet.
 - **Bilder und Ansagerstimme** (`assets/*.jpg`, `docs`, `assets/stimme`): mit KI erzeugt (Higgsfield, Stimme über ElevenLabs). Du darfst sie frei nutzen, verändern und weitergeben, auch in eigenen Versionen des Spiels. Zwei Bedingungen folgen aus den [Nutzungsbedingungen von Higgsfield](https://higgsfield.ai/terms-of-use-agreement): nicht zum Trainieren von KI-Modellen verwenden und nicht als von Menschen gemacht ausgeben.
 
 ## Fremdes in `vendor`

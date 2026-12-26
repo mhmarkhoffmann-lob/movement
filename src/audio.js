@@ -1,4 +1,5 @@
 // Musik und Geräusche werden live erzeugt, nur die Ansagen sind Aufnahmen.
+import { RAND, STUECKE, laden, stueck } from './klassik.js';
 import { LINES, clips } from './voice.js';
 const N = (n) => 440 * 2 ** ((n - 69) / 12);
 const SONGS = {
@@ -39,8 +40,9 @@ for (const [k, bpm] of [[1, 100], [2, 92], [3, 96]]) SONGS[`klein${k}`] = { bpm,
 SONGS.klein5 = { bpm: 126, bass: [43, 0, 50, 0, 43, 0, 50, 0, 48, 0, 55, 0, 50, 0, 45, 0], lead: [67, 0, 71, 0, 74, 0, 71, 0, 72, 0, 76, 0, 74, 0, 0, 0, 67, 0, 71, 0, 74, 0, 79, 0, 78, 0, 74, 0, 67, 0, 0, 0], drums: 'x.h.x.h.x.h.x.hh' };
 SONGS.klein4 = { bpm: 112, bass: [48, 0, 0, 55, 0, 0, 52, 0, 53, 0, 0, 60, 0, 0, 55, 0], lead: [76, 0, 0, 79, 0, 0, 76, 0, 72, 0, 74, 0, 76, 0, 0, 0, 77, 0, 0, 81, 0, 0, 77, 0, 74, 0, 76, 0, 77, 0, 0, 0], drums: 'x...h..hx...h...' };
 
+SONGS.klein6 = SONGS.klein4; SONGS.staffel = SONGS.run; SONGS.farbalarm = SONGS.gulls;
 export class Sound {
-  constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
+  constructor() { this.music = this.klassik = true; this.disc = null; this.shelf = new Map(); this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
     if (this.c) return this.c.resume();
     try { navigator.audioSession.type = 'playback'; } catch { /* nur Safari: Ton auch bei stummgeschaltetem iPad */ }
@@ -77,9 +79,27 @@ export class Sound {
   pump(k = 0.35, len = 0.35) { if (!this.c) return; const g = this.side.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + len); }
   // heat von 0 bis 1: Mit jedem Level wird die Musik schneller und dichter
   song(name) { this.heat = 0; if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; } }
+  // Klassik von der Datei: liefert false, wenn es für diese Musik kein Stück gibt oder es sich nicht laden ließ, dann spielt die elektronische
+  classic() {
+    const c = this.c, w = this.klassik && stueck(this.name), on = w && this.shelf.get(w.id) !== 'fehlt' ? w : null, d = this.disc;
+    if (d && (d.id !== on?.id || !this.music || document.hidden)) { d.gain.gain.setTargetAtTime(0, c.currentTime, 0.08); d.src.stop(c.currentTime + 0.4); this.disc = null; }
+    if (!on) return false; if (!this.music || document.hidden) return true;
+    const rate = on.tempo + this.heat * 0.06, buf = this.shelf.get(on.id), P = STUECKE[on.id];
+    if (this.disc) { this.disc.src.playbackRate.setTargetAtTime(rate, c.currentTime, 0.4); return true; }
+    if (!buf) {
+      // Entpackte Musik braucht viel Speicher, darum bleibt außer dem neuen Stück nur das aus dem Menü liegen
+      for (const [k, v] of this.shelf) if (v !== 'fehlt' && k !== stueck('menu').id) this.shelf.delete(k);
+      this.shelf.set(on.id, 'lädt'); laden(on.id, c).then((b) => { if (this.shelf.has(on.id)) this.shelf.set(on.id, b); }, (e) => { console.warn('Musik:', e); this.shelf.set(on.id, 'fehlt'); });
+    } else if (buf !== 'lädt') {
+      const src = c.createBufferSource(), gain = c.createGain(); src.buffer = buf; src.loop = true; src.playbackRate.value = rate;
+      if (!P.ende) { src.loopStart = RAND; src.loopEnd = RAND + P.sek; }
+      gain.gain.value = 0.55 * (P.laut || 1); src.connect(gain).connect(this.mus); src.start(c.currentTime + 0.05, P.ende ? 0 : RAND); this.disc = { id: on.id, src, gain };
+    }
+    return true;
+  }
   schedule() {
     const s = SONGS[this.name], c = this.c;
-    if (!s || !this.music || document.hidden) { this.next = c.currentTime + 0.1; return; }
+    if (this.classic() || !s || !this.music || document.hidden) { this.next = c.currentTime + 0.1; return; }
     if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
     const heat = this.heat, len = 60 / (s.bpm * (1 + heat * 0.12)) / 2;
     while (this.next < c.currentTime + 0.2) {
