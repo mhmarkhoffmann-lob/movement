@@ -2,7 +2,7 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Dreizehn Bewegungsspiele, neun für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Zwölf Bewegungsspiele, acht für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
 *Eleven webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
@@ -227,15 +227,15 @@ Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, m
 | Level | Ort | Neu dazu | Ziel |
 |---|---|---|---|
 | 1 | Sonnenstrand | zum Kennenlernen | 700 |
-| 2 | Abendbucht | Nicht den Wasserball treffen | 800 |
-| 3 | Zuckerküste | Möwen mit Helm zweimal treffen | 900 |
-| 4 | Eisbucht | Diebe stürzen herab. Triff sie, bevor sie klauen | 1000 |
-| 5 | Dschungelbucht | Achtung, ganze Schwärme! | 1100 |
-| 6 | Feuerinsel | Knallkugeln treffen alles ringsum | 1200 |
-| 7 | Kristallgrotte | Es ist dunkel. Leuchte die Möwen an | 1300 |
-| 8 | Neonhafen | Geistermöwen verschwinden immer wieder | 1400 |
-| 9 | Sturmküste | Der Wind bläst alles davon | 1500 |
-| 10 | Goldküste | Kapitän Krächz bringt seinen Zwilling mit! | 1600 |
+| 2 | Abendbucht | Nicht den Wasserball treffen | 720 |
+| 3 | Zuckerküste | Möwen mit Helm zweimal treffen | 740 |
+| 4 | Eisbucht | Diebe stürzen herab. Triff sie, bevor sie klauen | 760 |
+| 5 | Dschungelbucht | Achtung, ganze Schwärme! | 810 |
+| 6 | Feuerinsel | Knallkugeln treffen alles ringsum | 870 |
+| 7 | Kristallgrotte | Es ist dunkel. Leuchte die Möwen an | 980 |
+| 8 | Neonhafen | Geistermöwen verschwinden immer wieder | 1000 |
+| 9 | Sturmküste | Der Wind bläst alles davon | 1010 |
+| 10 | Goldküste | Kapitän Krächz bringt seinen Zwilling mit! | 1030 |
 
 Die Werte stehen in `STAGES` in `src/games/run-rules.js`, `bowling-rules.js`, `boxing-stages.js` und `gulls-rules.js`, die gemeinsame Auswahl mit Schlössern und Sternen in `src/stages.js`. Dort steht auch, wie ein neues Spiel zehn Level bekommt.
 

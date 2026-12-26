@@ -115,8 +115,9 @@ export class Motion {
     const calm = Math.abs(this.lift) < 0.25;
     this.refY += (by - this.refY) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
     this.refNose += (p.nose.y - this.refNose) * ease(dt, cal ? 0.25 : calm ? 6 : 25);
-    // Kinder wandern beim Laufen auf der Stelle. Die Mitte wandert langsam mit.
-    this.refX += (bx - this.refX) * ease(dt, cal ? 0.25 : this.lane === 0 ? 5 : 12);
+    // Kinder wandern beim Laufen auf der Stelle. Die Mitte wandert langsam mit. Nach einem klaren Schritt zur Seite bleibt sie fast stehen,
+    // sonst rutscht die Figur von selbst zur Mitte, und der Schritt zurück zählt als Schritt auf die andere Seite.
+    this.refX += (bx - this.refX) * ease(dt, cal ? 0.25 : this.lane === 0 ? 5 : Math.abs(this.offset) > 0.6 ? 60 : 9);
     this.floor += (footY - this.floor) * ease(dt, cal ? 0.25 : footY > this.floor ? 0.4 : 5);
     this.camX = bx / aspect;
 
@@ -142,7 +143,10 @@ export class Motion {
       if (!cal && this.jumping(footLift, p, S, t, dt, k) && this.jumpArmed) { this.jumpArmed = false; this.emit('jump'); }
 
       // Ducken zählt erst, wenn der Körper kurz unten bleibt. Das Abfedern nach einem Sprung zählt nicht.
-      const low = Math.min(this.lift, (noseLift + 0.15) * 0.75);
+      // Viele Kinder beugen sich nur vor, statt in die Knie zu gehen. Dann sinkt der Kopf weit und der Rumpf kaum.
+      // Der kurze Abstand von Kopf und Hüfte unterscheidet das von einem schnellen Schritt nach hinten.
+      const bow = noseLift < -0.34 && this.lift < -0.06 && (hp.y - p.nose.y) / S < 1.12 ? noseLift * 0.75 : 0;
+      const low = Math.min(this.lift, (noseLift + 0.15) * 0.75, bow);
       const was = this.duck;
       this.lowT = low < -0.33 * k ? this.lowT + dt : 0;
       this.duck = !cal && (this.duck ? low < -0.2 * k : this.lowT > (t - this.landed < 0.4 ? 0.3 : 0.06));

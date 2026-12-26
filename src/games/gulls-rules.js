@@ -24,7 +24,7 @@ export const KINDS = {
     bomb: { r: 44, speed: 170, points: 30 },
     ball: { r: 40, speed: 0, points: -PENALTY },
 };
-export const STOLEN = 30; // so viel kostet ein Dieb, der durchkommt
+export const STOLEN = 20; // so viel kostet ein Dieb, der durchkommt
 export const BLAST = 430; // so weit reicht die Knallkugel
 
 /**
@@ -34,16 +34,20 @@ export const BLAST = 430; // so weit reicht die Knallkugel
  */
 export const STAGES = [
     { name: 'Sonnenstrand', goal: 700, pace: 1, ball: 0, big: 0.2 },
-    { name: 'Abendbucht', goal: 800, new: ['ball', 'Neu: Nicht den Wasserball treffen'], pace: 1.8, ball: 0.09, big: 0.22 },
-    { name: 'Zuckerküste', goal: 900, new: ['fling', 'Neu: Möwen mit Helm zweimal treffen'], pace: 2.4, ball: 0.07, helm: 0.3, big: 0.24 },
-    { name: 'Eisbucht', goal: 1000, new: ['aim2', 'Neu: Diebe stürzen herab. Triff sie, bevor sie klauen'], pace: 3, ball: 0.08, helm: 0.12, thief: 0.16, big: 0.25 },
-    { name: 'Dschungelbucht', goal: 1100, new: ['aim2', 'Neu: Achtung, ganze Schwärme!'], pace: 3.4, ball: 0.09, helm: 0.1, thief: 0.08, flock: 11, big: 0.26 },
-    { name: 'Feuerinsel', goal: 1200, new: ['ball', 'Neu: Knallkugeln treffen alles ringsum'], pace: 3.9, ball: 0.1, helm: 0.18, thief: 0.1, bomb: 0.1, big: 0.27 },
-    { name: 'Kristallgrotte', goal: 1300, new: ['aim2', 'Neu: Es ist dunkel. Leuchte die Möwen an'], pace: 4.2, ball: 0.08, helm: 0.12, bomb: 0.1, flock: 13, big: 0.28 },
-    { name: 'Neonhafen', goal: 1400, new: ['aim2', 'Neu: Geistermöwen verschwinden immer wieder'], pace: 4.8, ball: 0.12, thief: 0.12, bomb: 0.08, ghost: 0.4, big: 0.3 },
-    { name: 'Sturmküste', goal: 1500, new: ['side', 'Neu: Der Wind bläst alles davon'], pace: 5.4, ball: 0.12, helm: 0.15, thief: 0.12, bomb: 0.09, flock: 12, wind: 330, big: 0.32 },
-    { name: 'Goldküste', goal: 1600, new: ['aim2', 'Finale: Kapitän Krächz bringt seinen Zwilling mit!'], pace: 6, ball: 0.13, helm: 0.2, thief: 0.14, bomb: 0.1, ghost: 0.2, flock: 11, wind: 200, big: 0.36, two: true },
+    { name: 'Abendbucht', goal: 720, new: ['ball', 'Neu: Nicht den Wasserball treffen'], pace: 1.8, ball: 0.09, big: 0.22 },
+    { name: 'Zuckerküste', goal: 740, new: ['fling', 'Neu: Möwen mit Helm zweimal treffen'], pace: 2.4, ball: 0.07, helm: 0.3, big: 0.24 },
+    { name: 'Eisbucht', goal: 760, new: ['aim2', 'Neu: Diebe stürzen herab. Triff sie, bevor sie klauen'], pace: 3, ball: 0.08, helm: 0.12, thief: 0.16, big: 0.25 },
+    { name: 'Dschungelbucht', goal: 810, new: ['aim2', 'Neu: Achtung, ganze Schwärme!'], pace: 3.4, ball: 0.09, helm: 0.1, thief: 0.08, flock: 11, big: 0.26 },
+    { name: 'Feuerinsel', goal: 870, new: ['ball', 'Neu: Knallkugeln treffen alles ringsum'], pace: 3.9, ball: 0.1, helm: 0.18, thief: 0.1, bomb: 0.1, big: 0.27 },
+    { name: 'Kristallgrotte', goal: 980, new: ['aim2', 'Neu: Es ist dunkel. Leuchte die Möwen an'], pace: 4.2, ball: 0.08, helm: 0.12, bomb: 0.1, flock: 13, big: 0.28 },
+    { name: 'Neonhafen', goal: 1000, new: ['aim2', 'Neu: Geistermöwen verschwinden immer wieder'], pace: 4.8, ball: 0.12, thief: 0.12, bomb: 0.08, ghost: 0.4, big: 0.3 },
+    { name: 'Sturmküste', goal: 1010, new: ['side', 'Neu: Der Wind bläst alles davon'], pace: 5.4, ball: 0.12, helm: 0.15, thief: 0.12, bomb: 0.09, flock: 12, wind: 330, big: 0.32 },
+    { name: 'Goldküste', goal: 1030, new: ['aim2', 'Finale: Kapitän Krächz bringt seinen Zwilling mit!'], pace: 6, ball: 0.13, helm: 0.2, thief: 0.14, bomb: 0.1, ghost: 0.2, flock: 11, wind: 200, big: 0.36, two: true },
 ];
+/** Zweiter und dritter Stern. Enger als in den anderen Spielen: Je Minute gehen nur rund 40 Würfe, das Doppelte des Ziels schafft oben niemand. */
+export const STEPS = [1, 1.35, 1.7];
+/** Zu zweit teilen sich beide dieselben Möwen, dafür ist das Ziel für jeden kleiner. */
+export const goalFor = (n, players) => Math.round((STAGES[n - 1].goal * (players > 1 ? 0.85 : 1)) / 10) * 10;
 /** A seal is above water this long (shorter later in the round); it can be hit except while coming up or going down. */
 export const SEAL_MS = 2000;
 export const SEAL_EDGE_MS = 200;

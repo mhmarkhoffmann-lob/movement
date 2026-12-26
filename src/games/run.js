@@ -203,7 +203,7 @@ class Track {
       this.out -= dt; this.stun = 0.1; playing = false; if (this.out < 1.9 && !this.moved) this.back();
       if (this.out <= 0) { this.level.refill(); S.play('go'); }
     }
-    for (const e of m.take()) if (playing && !this.finished && e.type === 'jump' && this.air < 0) { this.air = 0; S.play('jump'); }
+    for (const e of m.take()) if (playing && !this.finished && e.type === 'jump') { if (this.air < 0) { this.air = 0; S.play('jump'); } else if (this.air > 0.55) this.again = t; } // kurz vor der Landung gehüpft: zählt gleich danach
     if (playing && !this.finished) {
       const floor = m.present ? (easy ? 3.2 : 1.2) + (this.level.n - 1) / 3 : 0; // höhere Level laufen von selbst etwas schneller
       let want = m.present ? mix(floor, easy ? 14 : 16, m.effort) : 0;
@@ -218,7 +218,9 @@ class Track {
     if (t - (this.coinT || 0) > 1.2) a.ui.combo(this.i, 0);
     const gate = Math.floor((this.dist + 1) / BIOME); if (gate > this.lastGate) { this.lastGate = gate; if (this.dist < this.end - 20) { S.play('sparkle'); a.ui.pop(this.i, this.lands[gate % 3].name, '#ffffff'); this.fx.ring(0, 3, -this.dist - 4, '#ffd21f', 6, false, 0.9); for (const x of [-4.4, 4.4]) this.fx.burst(x, 5, -this.dist - 5, 34, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'], 8, 1.1); } }
 
-    if (this.air >= 0) { this.air += dt / (this.world.jump?.time || 0.78); this.lastAir = t; if (this.air >= 1) { this.air = -1; this.fx.ring(this.x, 0.08, -this.dist, '#ffffff', 1.5, true, 0.4); this.fx.sparks.burst(this.x, 0.15, -this.dist, 8, ['#ffffff', this.lands[Math.floor(this.dist / BIOME) % 3].path[1]], 2.4, 1); } }
+    if (this.air < 0 && t - (this.again ?? -9) < 0.45) { this.again = -9; this.air = 0; S.play('jump'); }
+    // Ducken in der Luft holt schnell auf den Boden, sonst käme man nach einem hohen Sprung nicht mehr unter dem nächsten Bogen durch
+    if (this.air >= 0) { this.air += dt / (this.world.jump?.time || 0.78) * (this.air > 0.35 && m.duck ? 3 : 1); this.lastAir = t; if (this.air >= 1) { this.air = -1; this.fx.ring(this.x, 0.08, -this.dist, '#ffffff', 1.5, true, 0.4); this.fx.sparks.burst(this.x, 0.15, -this.dist, 8, ['#ffffff', this.lands[Math.floor(this.dist / BIOME) % 3].path[1]], 2.4, 1); } }
     this.y = this.air >= 0 ? Math.sin(this.air * Math.PI) * (this.world.jump?.high || 1.75) : 0;
     const duck = m.duck && playing && this.air < 0;
     if (duck) { if (t - this.lastDuck > 0.3) { S.play('slide'); this.duckAt = t; } this.lastDuck = t; }

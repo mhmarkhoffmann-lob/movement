@@ -2,7 +2,7 @@
 import { HEROES } from '../characters.js';
 import { clamp, damp, mix } from '../kit.js';
 import { Goal, missingText, outcome, stageOf, unlockable } from '../stages.js';
-import { H, KINDS, W, ROUND_MS, STAGES, STOLEN, gust, multiplier, newRound, strike, throwAt, tick } from './gulls-rules.js';
+import { H, KINDS, W, ROUND_MS, STAGES, STEPS, STOLEN, goalFor, gust, multiplier, newRound, strike, throwAt, tick } from './gulls-rules.js';
 import { drawBalloon, drawCrosshair, drawFeathers, drawFlash, drawFries, drawImpact, drawPoints, drawSpray } from './gulls-art.js';
 import { SHORES, drawFront, drawMood, drawPrey, drawShore, loadShore } from './gulls-shores.js';
 import { BIG, drawBig, drawEvening, drawGlow, drawLights, moveBig, newBig } from './gulls-show.js';
@@ -57,7 +57,7 @@ export default class GullGame {
     this.n = stageOf(id); this.set = STAGES[this.n - 1]; this.song = `gulls${this.n}`; app.sound.heat = (this.n - 1) / 12; loadShore(this.n);
     this.app = app; this.over = false; this.t = 0; this.bigs = []; this.fx = []; this.past = [];
     this.s = newRound(Math.random, this.n); this.warm = 10; // Probewürfe: Die Uhr läuft erst, wenn jeder einmal geworfen hat, spätestens nach 10 Sekunden
-    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Goal(app, i, 'gulls', this.n, this.set.goal) }));
+    this.pl = Array.from({ length: app.count }, (_, i) => ({ i, m: app.tracker.players[i], side: null, x: W * (app.count === 2 ? 0.35 + i * 0.3 : 0.5), y: H * 0.55, trail: [], kick: 0, wait: 0, exact: 0, seen: false, score: 0, streak: 0, bestStreak: 0, throws: 0, hits: 0, level: new Goal(app, i, 'gulls', this.n, goalFor(this.n, app.count), STEPS) }));
     this.pl.forEach((p) => { p.rx = p.x; p.ry = p.y; });
     this.pace = app.easy ? 0.72 : 1; // leicht: alles fliegt langsamer, die Uhr läuft normal
   }

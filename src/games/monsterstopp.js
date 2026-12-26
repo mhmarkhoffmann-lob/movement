@@ -58,8 +58,9 @@ class FreezeGame extends Party {
         if (this.left <= 0 || this.gap <= 0) { this.free = this.gap > 0; this.pl.forEach((p) => { ui.cue(p.i, ''); if (this.free) this.add(p.i, 100, 'Entkommen! +100', '#ffd21f'); }); S.play(this.free ? 'cheer' : 'ko'); if (this.free) S.say('Entkommen!'); this.over = true; }
       }
       // Laufen bringt nur etwas, solange das Monster nicht schaut
+      this.pl.forEach((p) => { p.hop = p.m.take().some((q) => q.type === 'jump'); }); // jedes Bild abholen, sonst zählt ein alter Hopser später noch
       if (this.mode === 'sleep' || this.mode === 'stir') for (const p of this.pl) {
-        if (p.happy || p.fall > 0.4) continue; const was = p.d; p.d += dt * p.m.effort * (p.back ? -0.2 : 0.155); if (p.m.take().some((q) => q.type === 'jump')) { p.hopT = t; p.up = 1; }
+        if (p.happy || p.fall > 0.4) continue; const was = p.d; p.d += dt * p.m.effort * (p.back ? -0.2 : 0.155); if (p.hop) { p.hopT = t; p.up = 1; }
         for (const [k, q] of this.jams.entries()) if (!p.done.has(k) && (was - q) * (p.d - q) <= 0 && was !== p.d) { p.done.add(k); if (t - p.hopT < 1.1) { this.add(p.i, 20, 'Hopp! +20', '#7dffb0'); S.play('pass'); } else { p.stuck = 1.4; this.add(p.i, -10, 'Klebt! −10', '#ff7a9a'); S.play('squeak', 0); } }
         if (p.stuck > 0) { p.stuck -= dt; p.d = was; continue; }
         const close = this.jams.some((q, k) => !p.done.has(k) && Math.abs(q - p.d) < 0.13); if (close) { ui.cue(p.i, 'jump'); } else ui.cue(p.i, p.m.effort < 0.1 && t - this.started > 3 && this.mode === 'sleep' ? 'run' : '');
