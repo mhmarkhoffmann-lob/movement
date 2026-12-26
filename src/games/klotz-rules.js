@@ -144,15 +144,21 @@ export class Tower {
   }
 }
 
-// Übersetzt die Bewegungen des Kindes. Der Klotz schwebt über der Stelle, an der das Kind steht: Wer einen Schritt nach links geht
-// und dort bleibt, dessen Klotz bleibt auch links. Drehen: über dem Kopf klatschen, jedes Klatschen ist eine Vierteldrehung nach rechts.
+// Übersetzt die Bewegungen des Kindes. Ein Arm zur Seite gestreckt schiebt den Klotz dorthin: gleich ein Feld, gehalten weiter.
+// Drehen: über dem Kopf klatschen, jedes Klatschen ist eine Vierteldrehung nach rechts.
+export const PUSH = { wait: 0.5, every: 0.3 }; // Sekunden bis zum zweiten Feld und zwischen den weiteren
 export class Steer {
-  constructor(two = false) { this.x = 0; this.mid = null; this.wide = two ? 1.05 : 1.3; this.air = 0; this.open = 0; this.min = 9; this.shut = false; this.quiet = 9; this.together = false; }
+  constructor() { this.dir = 0; this.held = 0; this.calm = 9; this.open = 0; this.min = 9; this.shut = false; this.quiet = 9; this.together = false; }
   read(m, aspect, dt, { learn = false, easy = true } = {}) {
-    if (this.mid === null || learn) this.mid = m.camX;
-    // Beim Absprung bleibt die Spalte stehen, damit der Klotz dort landet, wo das Kind abgesprungen ist
-    const fly = m.lift > 0.1; this.air = fly ? this.air + dt : 0; if (learn) this.x = 0; else if (!fly || this.air > 0.6) this.x = clamp(((m.camX - this.mid) * aspect) / (m.S || 0.16) / this.wide, -1, 1);
-    const clap = this.clap(m, aspect, dt, easy); return clap && !learn && m.lift < 0.16 ? 1 : 0; // im Sprung wird nicht gedreht
+    const clap = this.clap(m, aspect, dt, easy); this.calm = m.lift > 0.1 ? 0 : this.calm + dt; this.dir = learn ? 0 : this.point(m, dt, easy);
+    return clap && !learn && m.lift < 0.16 ? 1 : 0; // im Sprung wird nicht gedreht
+  }
+  // Nur ein Arm allein zählt: Beim Klatschen und beim Hüpfen gehen beide Arme auf dem Weg nach oben und unten zur Seite
+  point(m, dt, easy) {
+    const { l, r } = m.hand, out = { '-1': -l.rel.x, 1: r.rel.x }, y = { '-1': l.rel.y, 1: r.rel.y };
+    const side = (d, now) => out[d] > (easy ? 0.9 : 1.05) - (now ? 0.15 : 0) && y[d] > (now ? -0.95 : -0.8) && y[d] < (now ? 0.7 : 0.55) && (out[-d] < 0.8 || y[-d] > 0.55);
+    const d = this.calm < 0.25 || this.quiet < 0.35 ? 0 : this.dir ? (side(this.dir, true) ? this.dir : 0) : side(1) ? 1 : side(-1) ? -1 : 0;
+    if (!d) { this.held = 0; return 0; } this.held += dt; return this.held > 0.07 ? d : 0;
   }
   // Klatschen heißt: Die Hände waren oben auseinander und treffen sich. Gemessen wird ungeglättet nur der Abstand der Handgelenke,
   // dann schadet es nicht, wenn die Erkennung die Hände beim Berühren vertauscht. Danach müssen sie erst wieder auseinander.

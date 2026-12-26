@@ -46,7 +46,7 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 | Blitzgleiter | links und rechts lehnen, hüpfen oder Arme hoch, ducken; auf Leuchtkugeln hauen gibt Extras | je Tor 50 bis 100, je schneller die Reaktion, desto mehr; im Turbo 25 je zerschlagenem Tor und 10 je Stern; die letzten 15 Sekunden zählen doppelt; ein Zusammenstoß kostet 20 |
 | Beat-Party | boxen, wenn der Handschuh im Ring ankommt, treten, wenn das grüne Schuh-Schild im grünen Rahmen ankommt, beim Strahl die gezeigte Pose halten | 10, 15 oder 20 je nach Takt, ab 12 Treffern in Folge doppelt, ab 30 dreifach; eine gehaltene Pose bringt 10 je Achtel und 40 dazu; der Endspurt zählt doppelt |
 | Wolkenjäger | einen Schritt nach links oder rechts gehen steuert das Flugzeug, es schießt von selbst; boxen startet eine Rakete, hüpfen zündet die Superbombe | je Gegner verschieden, Stern 10, Serien 50, Endgegner 300; ein Treffer kostet 30 und ein Herz |
-| Klotz-Wumms | Schritte nach links und rechts schieben den Klotz, er schwebt immer über euch; einmal über dem Kopf klatschen dreht ihn um 90 Grad nach rechts, gestrichelte Linien zeigen, wo er landet, ein Sprung schießt ihn nach unten | volle Reihe 100, zwei auf einmal 250, drei 450, Gold 50 extra, Feuerklötze doppelt, Bombe 10 je Feld; kippt der Turm um, kostet das 50 und ein Herz |
+| Klotz-Wumms | einen Arm zur Seite strecken schiebt den Klotz um ein Feld dorthin, gehalten rutscht er weiter; einmal über dem Kopf klatschen dreht ihn um 90 Grad nach rechts, gestrichelte Linien zeigen, wo er landet, ein Sprung schießt ihn nach unten | volle Reihe 100, zwei auf einmal 250, drei 450, Gold 50 extra, Feuerklötze doppelt, Bombe 10 je Feld; kippt der Turm um, kostet das 50 und ein Herz |
 
 ### Zu viert
 

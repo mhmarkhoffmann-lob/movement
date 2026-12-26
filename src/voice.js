@@ -16,7 +16,7 @@ export const LINES = {
   'ausser-1': 'Alle außer Orange!', 'ausser-2': 'Alle außer Grün!', 'ausser-3': 'Alle außer Pink!', 'ausser-4': 'Alle außer Blau!', reihe: 'Der Reihe nach!', klein: 'Stopp! Klein machen!', paddel: 'Nicht paddeln!', merken: 'Merken!',
   feuerkraft: 'Mehr Feuerkraft!', raketen: 'Raketen!', begleiter: 'Dein Begleiter ist da!', superbombe: 'Superbombe!', herz: 'Ein Herz für dich!', endgegner: 'Achtung, Endgegner!', 'endgegner-besiegt': 'Endgegner besiegt!',
   'klotz-wumms': 'Wumms!', 'klotz-reihe': 'Reihe voll!', 'klotz-zwei': 'Zwei Reihen auf einmal!', 'klotz-drei': 'Drei Reihen auf einmal!', 'klotz-bombe': 'Eine Bombe!', 'klotz-hoch': 'Vorsicht, der Turm wird zu hoch!', 'klotz-kippt': 'Oh nein, der Turm kippt um!',
-  'klotz-leer': 'Alles leer! Fantastisch!', 'klotz-unten': 'Achtung, von unten kommt eine Reihe!', 'klotz-drehen': 'Klatsch über dem Kopf zum Drehen!', 'klotz-huepf': 'Hüpf, dann saust der Klotz nach unten!',
+  'klotz-leer': 'Alles leer! Fantastisch!', 'klotz-unten': 'Achtung, von unten kommt eine Reihe!', 'klotz-arm': 'Arm zur Seite, dann rutscht der Klotz!', 'klotz-drehen': 'Klatsch über dem Kopf zum Drehen!', 'klotz-huepf': 'Hüpf, dann saust der Klotz nach unten!',
   ...Object.fromEntries(MONSTERS.map((n, i) => [`besiegt-${i + 1}`, `${n} ist besiegt!`])),
   ...Object.fromEntries(NUMBERS.slice(2).map((n, i) => [`level-${i + 2}`, `Level ${n}!`])), 'level-weiter': 'Nächstes Level!',
   ...Object.fromEntries(NUMBERS.slice(1).map((n, i) => [`nochmal-${i + 1}`, `Nochmal Level ${n}!`])), 'nochmal-weiter': 'Nochmal dieses Level!',
