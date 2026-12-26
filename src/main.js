@@ -200,6 +200,7 @@ class App {
       b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt="">${p.n ? `<i>${p.n}</i>` : ''}<h3>${p.title}</h3><small></small>`;
       b.querySelector('small').textContent = p.note ?? (!p.score ? 'Sechs Welten' : best ? `Rekord: ${best.name}, ${best.value}` : 'Noch kein Rekord');
       if (p.stars != null) b.querySelector('small').innerHTML = [1, 2, 3].map((k) => `<b class="${p.stars >= k ? 'got' : ''}">★</b>`).join('');
+      if (p.what) { b.classList.add('ware'); b.querySelector('small').insertAdjacentHTML('beforebegin', `<p>${p.what}</p>`); }
       b.onclick = () => p.pick(); b.pick = p.pick; return b;
     }));
   }
@@ -238,6 +239,10 @@ class App {
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
     }
+    // Vor dem Start kann ein Spiel noch einen Zwischenstopp anbieten, bei Wolkenjäger die Werkstatt
+    const stop = this.passed !== variant && K.lobby?.(this, variant, { go: () => { this.passed = variant; this.choose(K, variant, n, by, start); }, again: () => this.choose(K, variant, n, by, start) });
+    if (stop) { if (this.busy) return; this.end(); if (this.state !== 'menu') { this.go('menu'); this.sound.song('menu'); } this.kind = K; $('#back').hidden = false; this.parent = () => { this.shop = null; this.choose(K); }; this.posters(stop); return; }
+    this.passed = null;
     if (this.busy) return; this.busy = true; this.variant = variant; this.lastLevel = { K, id: variant }; $('#less').hidden = $('#more').hidden = true; this.start = start; $('#back').hidden = true;
     this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();

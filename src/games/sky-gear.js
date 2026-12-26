@@ -38,3 +38,16 @@ export function offers(n, own) {
 export const buyable = (n, own, coins) => offers(n, own).some((o) => o.cost <= coins);
 // Kauft eine Stufe. Liefert den neuen Stand oder null, wenn die Münzen nicht reichen.
 export function buy(id, own, coins) { const at = own[id] || 0, cost = GEARS[id]?.price[at]; return cost === undefined || cost > coins ? null : { own: { ...own, [id]: at + 1 }, coins: coins - cost }; }
+
+// Plakate der Werkstatt, sie öffnet sich vor dem Start, wenn die Münzen für etwas reichen. Die Münzen und die Ausrüstung gehören allen Kindern gemeinsam.
+export function workshop(app, n, { go, again }) {
+  const own = app.store.get('sky.gear', {}), coins = app.store.get('sky.coins', 0), S = app.sound; if (!app.shop && !buyable(n, own, coins)) return null;
+  if (!app.shop) { app.shop = true; app.ask = `Werkstatt: Du hast ${coins} Münzen`; S.play('sparkle'); S.say('Willkommen in der Werkstatt!'); }
+  const leave = () => { app.shop = null; go(); };
+  return [{ img: `sky-tile-${n}`, title: 'Losfliegen!', note: `Level ${n}`, pick: leave }, ...offers(n, own).map((o) => {
+    const short = o.cost > coins; return { img: `sky-gear-${o.id}`, title: o.name, what: o.what, note: `${o.at ? `Stufe ${o.at + 1}: ` : ''}${o.cost} Münzen`, locked: short, pick: () => {
+      if (short) { S.play('squeak', 0); app.ask = `Dafür fehlen noch ${o.cost - coins} Münzen`; return; }
+      const b = buy(o.id, own, coins); app.store.set('sky.gear', b.own); app.store.set('sky.coins', b.coins); S.play('level'); S.say('Eingebaut!'); app.ask = `${o.name} eingebaut! Noch ${b.coins} Münzen`; again();
+    } };
+  })];
+}

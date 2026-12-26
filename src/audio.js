@@ -31,8 +31,8 @@ pieces('bowling', [['bowling', 0, 112], ['bowling', 3, 116], ['gulls', 5, 118], 
 pieces('boxing', [['boxing', 0, 132], ['boxing', 3, 134], ['space', -5, 136], ['jungle', 0, 140], ['lab', 0, 142], ['ice', 0, 146], ['space', 0, 148], ['boxing', 5, 150], ['volcano', 0, 154], ['boxing', 0, 160]]);
 pieces('gulls', [['gulls', 0, 120], ['gulls', -2, 122], ['gulls', 3, 126], ['ice', 0, 128], ['jungle', 0, 130], ['volcano', 0, 134], ['space', -3, 134], ['lab', 2, 138], ['ice', -4, 144], ['gulls', 5, 150]]);
 
-// Musik der zehn Einsätze von Wolkenjäger
-[['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158], ['ice', 2, 160], ['jungle', -3, 162], ['lab', 2, 164], ['volcano', -4, 168], ['glide', 5, 176]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`sky${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead), drums: SONGS.glide.drums }; });
+// Musik der Einsätze von Wolkenjäger. Nach zehn Leveln kehrt jedes Stück in anderer Tonhöhe und etwas schneller zurück.
+[['gulls', 5, 150], ['jungle', 0, 150], ['volcano', 3, 158], ['volcano', 0, 164], ['space', 0, 158], ['ice', 2, 160], ['jungle', -3, 162], ['lab', 2, 164], ['volcano', -4, 168], ['glide', 5, 176]].forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); for (let r = 0; r < 5; r++) { const lift = [0, 2, -2, 3, -3][r]; SONGS[`sky${r * 10 + k + 1}`] = { ...s, bpm: bpm + r * 2, bass: move(s.bass).map((n) => n && n + lift), lead: move(s.lead).map((n) => n && n + lift), drums: SONGS.glide.drums }; } });
 
 // Musik der zehn Welten von Klotz-Wumms: zwei eigene Stücke in wechselnder Tonhöhe, von Level zu Level schneller
 [['klotz', 0], ['klotz', 5], ['klotz2', 0], ['klotz2', 3], ['klotz', -2], ['klotz2', -3], ['klotz2', 2], ['klotz', 3], ['klotz2', -1], ['klotz', 2]].forEach(([from, up], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`klotz-${k + 1}`] = { ...s, bpm: 122 + k * 4, bass: move(s.bass), lead: move(s.lead) }; });
