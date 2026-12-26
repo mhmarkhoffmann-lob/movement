@@ -15,7 +15,7 @@ export const STUECKE = {
   neuewelt: { werk: 'Dvořák, Aus der Neuen Welt', sek: 76.521746 },
   cancan: { werk: 'Offenbach, Cancan', sek: 66.666667 },
   zuckerfee: { werk: 'Tschaikowsky, Tanz der Zuckerfee', sek: 81.600000, laut: 0.8 },
-  sterne: { werk: 'Mozart, Variationen über „Ah, vous dirai-je, Maman“', sek: 83.076916, laut: 0.8 },
+  sterne: { werk: '„Ah, vous dirai-je, Maman“, Variation nach Mozarts Art', sek: 83.076916, laut: 0.8 },
   forelle: { werk: 'Schubert, Die Forelle', sek: 73.846145, laut: 0.8 },
 };
 // Welches Stück zu welcher Musik im Spiel gehört. Ohne Eintrag bleibt die elektronische Musik:

@@ -286,7 +286,7 @@ Im Hintergrund läuft Klassik in modernen Fassungen, je höher das Level, desto 
 | Monster-Stopp | Grieg, In der Halle des Bergkönigs |
 | Drachenboot | Dvořák, Aus der Neuen Welt |
 | Staffel-Rennen | Offenbach, Cancan |
-| Fenster putzen | im Wechsel Mozart, „Ah, vous dirai-je, Maman“, und Tschaikowsky, Tanz der Zuckerfee |
+| Fenster putzen | im Wechsel das Kinderlied „Ah, vous dirai-je, Maman“ (Morgen kommt der Weihnachtsmann) nach Mozarts Art und Tschaikowsky, Tanz der Zuckerfee |
 | Pfützen-Platschen | Schubert, Die Forelle |
 
 Die Werke sind gemeinfrei. Satz und Klang sind eigener Code ohne fremde Aufnahmen: `node tools/klassik/bauen.mjs` rechnet die Dateien `assets/musik/klassik-*.mp3` und die beiden Beethoven-Lieder von Beat-Party (braucht ffmpeg). Welches Stück wo läuft, steht in `src/klassik.js`.
