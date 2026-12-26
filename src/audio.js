@@ -34,6 +34,10 @@ pieces('gulls', [['gulls', 0, 120], ['gulls', -2, 122], ['gulls', 3, 126], ['ice
 // Musik der zehn Welten von Klotz-Wumms: zwei eigene Stücke in wechselnder Tonhöhe, von Level zu Level schneller
 [['klotz', 0], ['klotz', 5], ['klotz2', 0], ['klotz2', 3], ['klotz', -2], ['klotz2', -3], ['klotz2', 2], ['klotz', 3], ['klotz2', -1], ['klotz', 2]].forEach(([from, up], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`klotz-${k + 1}`] = { ...s, bpm: 122 + k * 4, bass: move(s.bass), lead: move(s.lead) }; });
 
+// Spiele für Kleine: Bei Ballon-Platzen spielen die Kinder die Melodie selbst, darum liegt darunter nur ein ruhiger Takt
+for (const [k, bpm] of [[1, 100], [2, 92], [3, 96]]) SONGS[`klein${k}`] = { bpm, bass: [48, 0, 0, 0, 55, 0, 0, 0, 48, 0, 0, 0, 43, 0, 0, 0], lead: [0], drums: 'x...h...x...h.h.' };
+SONGS.klein4 = { bpm: 112, bass: [48, 0, 0, 55, 0, 0, 52, 0, 53, 0, 0, 60, 0, 0, 55, 0], lead: [76, 0, 0, 79, 0, 0, 76, 0, 72, 0, 74, 0, 76, 0, 0, 0, 77, 0, 0, 81, 0, 0, 77, 0, 74, 0, 76, 0, 77, 0, 0, 0], drums: 'x...h..hx...h...' };
+
 export class Sound {
   constructor() { this.music = true; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
@@ -138,6 +142,10 @@ export class Sound {
       spin: () => { T(420, t, 0.12, { type: 'triangle', vol: 0.26, to: 840 }); H(t, 0.12, { f: 900, to: 2600, vol: 0.14 }); },
       plop: () => { T(240, t, 0.12, { type: 'sine', vol: 0.4, to: 110 }); H(t, 0.05, { f: 700, vol: 0.2, type: 'lowpass' }); },
       wumms: () => { this.pump(0.4, 0.3); T(150 - k * 40, t, 0.3 + k * 0.15, { type: 'sine', vol: 0.95, to: 34 }); H(t, 0.2, { f: 900, to: 160, vol: 0.6, type: 'lowpass' }); H(t, 0.03, { f: 3400, vol: 0.3 }); },
+      plopp: () => { H(t, 0.05, { f: 2600, vol: 0.7 }); T(520, t, 0.07, { type: 'sine', vol: 0.5, to: 140 }); T(N(k + 12), t + 0.02, 0.5, { type: 'triangle', vol: 0.42 }); T(N(k + 24), t + 0.02, 0.35, { type: 'sine', vol: 0.16 }); },
+      boing: () => { T(150 + k * 130, t, 0.32, { type: 'sine', vol: 0.8, to: 420 + k * 380 }); H(t, 0.06, { f: 700, vol: 0.4, type: 'lowpass' }); },
+      quietsch: () => { const b = 900 + k * 500 + Math.random() * 300; T(b, t, 0.1, { type: 'sine', vol: 0.07, to: b * 1.35, attack: 0.03 }); H(t, 0.14, { f: 3200, to: 4200, vol: 0.07 }); },
+      klatsch: () => { T(300 - k * 80, t, 0.16, { type: 'sine', vol: 0.4, to: 90 }); H(t, 0.2, { f: 1300, to: 350, type: 'lowpass', vol: 0.5 }); },
       swing: () => H(t, 0.2, { f: 500, to: 1900, vol: 0.22 }),
       gull: () => { T(190, t + 0.25, 0.12, { type: 'sine', vol: 0.4, to: 90 }); T(1500, t + 0.3, 0.09, { type: 'square', vol: 0.08, to: 900 }); T(1300, t + 0.42, 0.11, { type: 'square', vol: 0.08, to: 700 }); H(t + 0.25, 0.25, { f: 1200, to: 400, vol: 0.3 }); },
       splash: () => H(t + 0.25, 0.45, { f: 1400, to: 300, type: 'lowpass', vol: 0.5 }),

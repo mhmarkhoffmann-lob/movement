@@ -2,9 +2,9 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Zwölf Bewegungsspiele, acht für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Vierzehn Bewegungsspiele, acht für ein oder zwei Kinder, vier für bis zu vier Personen und zwei für Kleine ab drei Jahren, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-*Eleven webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
+*Fourteen webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
 ## Spielen
 
@@ -83,6 +83,21 @@ Ziele und Besonderheiten stehen in `src/games/party-levels.js`.
 Die Regeln stehen in `src/games/party-rules.js`, die Zuordnung der Personen in `src/crew.js`.
 
 Im Abenteuerlauf rollt in den meisten Leveln zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Landschaften kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
+
+### Für Kleine ab 3 Jahren
+
+Hinter der Kachel „Für Kleine“ warten zwei Spiele ohne Punkte, ohne Level und ohne Verlieren. Jedes braucht nur eine Bewegung, eine Runde dauert ein bis zwei Minuten. Ein bis vier Kinder spielen zusammen: Wer im Bild ist, macht mit, wer wegläuft, fehlt nicht.
+
+| Spiel | So geht es | Abwechslung |
+| --- | --- | --- |
+| Ballon-Platzen | Die Kinder sehen sich selbst wie im Spiegel. Ballons steigen auf, jede Berührung mit Hand, Kopf oder Fuß lässt sie platzen und spielt den nächsten Ton eines Kinderlieds. In manchen steckt ein Tier. Am Ende kommt der Riesenballon, den alle zusammen kaputt hauen | jede Runde eine andere Welt: Wiese, Unterwasser, Weltraum |
+| Fenster putzen | Das Fenster ist voller Schaum, Matsch oder Schnee. Wischen legt ein lustiges Bild frei, hinter dem vierten Fenster steht das Kind selbst mit Krone | sechs Bilder, drei je Runde |
+
+- Kleine Kinder stehen am besten gut zwei Meter vor der Kamera. Das Spiel holt sie von selbst näher heran.
+- Hängen bleiben kann niemand: Der Schwamm wächst mit der Zeit, und der Riesenballon platzt spätestens nach 22 Sekunden.
+- Ein Erwachsener bleibt dabei und startet die Runde.
+
+Regeln in `src/games/ballons-rules.js` und `src/games/fenster-rules.js`, Zuordnung der Kinder und Lupe in `src/crowd.js`. Ein neues Tier kommt in `src/games/klein-tiere.js` dazu, ein neues Bild als `assets/fenster-7.jpg` und in `PICS` in `src/games/fenster.js`.
 
 ### Beat-Party
 
@@ -247,13 +262,13 @@ Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sob
 
 ## Zurück ins Menü
 
-Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
+Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten. In den Spielen für Kleine geht es nur mit Knopf oder `Esc`, denn kleine Kinder reißen ständig die Arme hoch.
 
 ## Tasten
 
-`1` bis `8` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `9` und `0` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
-Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd und die Spiele für Kleine mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
 
 ## iPhone als Kamera
 
