@@ -127,7 +127,7 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 ### Extras und Endgegner
 
 - **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte. Wer läuft, sammelt einen halben Punkt je Meter, neben der km/h-Anzeige steht ×2 oder ×3, wenn die Beine schnell genug sind. Wer gegen ein Hindernis läuft oder vom Verfolger erwischt wird, verliert 100 Punkte.
-- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel. Pinguine fliegen vom Anstoß weg und reißen andere mit: Trifft die Kugel einen von außen, fliegt er quer hinüber und räumt auch den auf der anderen Seite ab („Billard“, 3 extra). Ein geräumter Split bringt 10 extra. Ab Level 4 kommen Felder dazu: Schanze, Turbofeld, Trampolin (die Kugel springt mitten in die Pinguine), Riesenkugel, Flipper-Banden und das Knallfass. Die Physik der Treffer steht in `kick` in `src/games/bowling-rules.js`.
+- **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel. Pinguine fliegen vom Anstoß weg und reißen andere mit: Trifft die Kugel einen von außen, fliegt er quer hinüber und räumt auch den auf der anderen Seite ab („Billard“, 3 extra). Ein geräumter Split bringt 10 extra. Ab Level 4 kommen Felder dazu: Schanze, Turbofeld, Trampolin (die Kugel springt mitten in die Pinguine), Riesenkugel, Flipper-Banden und das Knallfass. Bowling hat 30 Level, ab Level 11 kommen Looping (5, doppelt 10), fahrende Zielscheiben (3, alle zusammen 5 extra), TNT in Mauern und zwischen den Pinguinen, Kettenreaktionen (5), ein Schneeball, der mit jedem Stern wächst, Dreierkugel, Sternenmagnet, Portale, Pendel, das Pinguin-Karussell und Riesenpinguine dazu. Ab dort liegt bei jedem Wurf eine neue Mischung auf der Bahn. Die Physik der Treffer steht in `kick` in `src/games/bowling-rules.js`.
 - **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt der Endgegner des Levels, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
 - **Blitzgleiter:** Zehn Level, jedes mit eigener Welt und eigener Besonderheit, zum Freispielen. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. In den vier Spielen unten gibt es zwei Sterne beim 1,5-Fachen des Ziels und drei beim Doppelten. Die Level der übrigen Spiele stehen oben bei „Spiele“. Sind alle Herzen weg, kostet das 100 Punkte und es geht weiter. In den Einstellungen lassen sich alle Level öffnen.
@@ -194,7 +194,7 @@ Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle si
 
 ## Level
 
-Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, mit eigener Welt, eigenem Musiktempo und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
+Alle Spiele haben je zehn Level zum Freispielen, Pinguin-Bowling dreißig, jedes schwerer als das davor, mit eigener Welt, eigenem Musiktempo und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
 
 #### Abenteuerlauf
 
@@ -225,6 +225,28 @@ Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, m
 | 8 | Neonstadt | Flipper-Banden! Und Mauern mit Lücke | 108 |
 | 9 | Lavaschmiede | Knallfass! Triff es, dann fliegen alle | 114 |
 | 10 | Sonnenpalast | Alles auf einmal und drei Könige! | 120 |
+| 11 | Wolkenschloss | Looping! Roll genau in die Mitte | 145 |
+| 12 | Blumenwiese | Zielscheiben fahren über die Bahn. Roll sie um! | 160 |
+| 13 | Zirkusarena | TNT sprengt die Mauer. Ziel auf die rote Kiste! | 170 |
+| 14 | Sturmgipfel | Schneeball! Er wächst mit jedem Stern | 125 |
+| 15 | Zauberlabor | Pinguin-Karussell mit TNT in der Mitte | 160 |
+| 16 | Mondschlucht | Dreierkugel! Aus einer werden drei | 130 |
+| 17 | Ballonfest | Magnet! Er holt alle Sterne zu dir | 150 |
+| 18 | Asteroidenfeld | Portal! Rein und weiter vorne wieder raus | 150 |
+| 19 | Vulkanland | Pendel! Schlüpf vorbei, wenn es zur Seite schwingt | 145 |
+| 20 | Riesennacht | In der letzten Runde kommt der Riesenpinguin! | 185 |
+| 21 | Honigwald | Doppel-Looping! Zweimal rundherum | 225 |
+| 22 | Kristallpalast | Kettenreaktion! Eine Kiste zündet die nächste | 210 |
+| 23 | Tiefsee | Schneeball und Dreierkugel in der Strömung | 155 |
+| 24 | Regenbogenbahn | Magnet, Looping und Schneeball | 200 |
+| 25 | Geisterstadt | Portale, Pendel und Mauern | 160 |
+| 26 | Wüstensturm | Zielscheiben überall und zwei Riesen | 165 |
+| 27 | Sternenhafen | Portal, Doppel-Looping, Strudel | 175 |
+| 28 | Drachenschmiede | TNT auf der Bahn und bei den Pinguinen | 230 |
+| 29 | Himmelstor | Drei Kugeln, Looping, Pendel, Strömung | 180 |
+| 30 | Galaxie-Finale | Alles, was es gibt, und drei Riesen! | 270 |
+
+Ab Level 11 gibt es zwei Sterne beim 1,25-Fachen und drei beim 1,5-Fachen. Die Ziele steigen dort nicht von Zeile zu Zeile, weil auf jeder Bahn anders viel zu holen ist, aber jedes Level verlangt einen größeren Anteil davon.
 
 #### Monster-Boxen
 
@@ -293,7 +315,7 @@ Die Werke sind gemeinfrei. Satz und Klang sind eigener Code ohne fremde Aufnahme
 
 ## Tasten
 
-`1` bis `9` und `0` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `9` und `0` wählen, `←` und `→` in der Levelauswahl blättern, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
 Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd und die Spiele für Kleine mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
 

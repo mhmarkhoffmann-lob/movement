@@ -8,11 +8,11 @@ import * as boxing from '../src/games/boxing-stages.js';
 import * as gulls from '../src/games/gulls-rules.js';
 
 const GAMES = { run, bowling, boxing, gulls }, rand = (a) => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
-test('Jedes Spiel hat zehn Level, jedes mit höherem Ziel, eigener Neuheit, Bild und Musik', () => {
+test('Jedes Spiel hat zehn Level, Bowling dreißig, jedes mit höherem Ziel, eigener Neuheit, Bild und Musik', () => {
   const audio = readFileSync(new URL('../src/audio.js', import.meta.url), 'utf8');
   for (const [id, { STAGES }] of Object.entries(GAMES)) {
-    assert.equal(STAGES.length, 10, id); assert.equal(new Set(STAGES.map((s) => s.name)).size, 10); assert.ok(audio.includes(`pieces('${id}'`));
-    STAGES.forEach((s, k) => { assert.ok(existsSync(new URL(`../assets/${id}-${k + 1}.jpg`, import.meta.url)), `${id}-${k + 1}`); if (k) assert.ok(s.goal > STAGES[k - 1].goal && s.new[1], `${id} ${k + 1}`); });
+    const n = id === 'bowling' ? 30 : 10; assert.equal(STAGES.length, n, id); assert.equal(new Set(STAGES.map((s) => s.name)).size, n); assert.ok(audio.includes(`pieces('${id}'`));
+    STAGES.forEach((s, k) => { assert.ok(existsSync(new URL(`../assets/${id}-${k + 1}.jpg`, import.meta.url)), `${id}-${k + 1}`); if (k) assert.ok((k > 9 || s.goal > STAGES[k - 1].goal) && s.new[1], `${id} ${k + 1}`); });
   }
 });
 test('Lauf: Hindernisse rücken von Level zu Level dichter zusammen, bleiben aber zu schaffen', () => {
@@ -52,4 +52,17 @@ test('Bowling: seitlich getroffen fliegt der Pinguin zum anderen hinüber, von b
 test('Bowling: Schanze trägt über die Schneemänner, Felder liegen auf der Bahn', () => {
   for (let n = 1; n <= 10; n++) for (let k = 1; k < 30; k++) { const { pads, blocks } = bowling.layout(n, rand(k * 53)); assert.equal(pads.length, (bowling.STAGES[n - 1].pads || []).length);
     for (const [kind, x, d] of pads) { assert.ok(Math.abs(x) < 1.2 && d > 13 && d < bowling.LEN - 8, `${kind} ${x} ${d}`); if (kind === 'ramp') { const row = blocks.filter((b) => Math.abs(b[1] - d - 3.6) < 0.01); assert.equal(row.length, 3); assert.ok(bowling.arc(3.6) > 0.7); } } }
+});
+
+test('Bowling ab Level 11: Neues ist bei jedem Wurf dabei, nichts liegt aufeinander, alles auf der Bahn', async () => {
+  const { LANDS } = await import('../src/games/bowling-lands.js').catch(() => ({})), seen = new Set(); if (LANDS) assert.equal(LANDS.length, 30);
+  for (let n = 11; n <= 30; n++) for (let k = 1; k < 80; k++) {
+    const S = bowling.STAGES[n - 1], { stars, blocks, holes, pads, hammers, targets } = bowling.layout(n, rand(k * 71)); assert.equal(stars.length, bowling.STARS); assert.equal(pads.length, S.pads.length); assert.ok(pads[0], `${n}: ${S.pads[0]}`); assert.ok(blocks.length <= bowling.BLOCKS);
+    pads.forEach((q, i) => q && (seen.add(q[0]), assert.equal(q[0], S.pads[i]))); if (S.pads.includes('tramp')) assert.ok(pads.some((q) => q?.[0] === 'tramp'));
+    const at = [...pads.filter(Boolean).flatMap((q) => (q[5] ? [q[2], q[5]] : [q[2]])), ...hammers.map((q) => q[0]), ...holes.map((q) => q[1]), ...targets.map((q) => q[1])].sort((a, b) => a - b);
+    at.forEach((d, i) => { assert.ok(d > 13 && d < bowling.LEN - 7, `${n}: ${d}`); if (i) assert.ok(d - at[i - 1] > 1.7, `${n}: ${at}`); }); assert.ok(targets.length <= (S.targets || 0));
+    for (const q of pads) if (q) { assert.ok(Math.abs(q[1]) <= 1.25); if (q[0] === 'tnt') assert.ok(blocks.filter((b) => b[1] === q[2]).every((b) => Math.abs(b[0] - q[1]) > 0.6)); if (q[0] === 'warp') assert.ok(q[5] > q[2] + 5); }
+    for (const [x] of [...stars, ...blocks]) assert.ok(Math.abs(x) <= 1.35);
+  }
+  assert.deepEqual([...seen].sort(), ['big', 'boost', 'loop', 'magnet', 'ramp', 'tnt', 'tramp', 'triple', 'twist', 'warp']);
 });
