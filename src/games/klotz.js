@@ -1,9 +1,9 @@
-// Klotz-Wumms: Pummelige Klötze schweben herab. Schritte nach links und rechts schieben sie, Klatschen über dem Kopf dreht, ein Sprung schießt
+// Klotz-Wumms: Pummelige Klötze schweben herab. Ein Arm zur Seite schiebt sie, Klatschen über dem Kopf dreht, ein Sprung schießt
 // sie nach unten. Volle Reihen platzen. Die Regeln stehen in klotz-rules.js, das Aussehen in klotz-art.js.
 import { THREE, bend, clamp, clay, Confetti, damp, dispose, fit, rng, shiny, glow, sun } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Goal, outcome, stageOf, unlockable } from '../stages.js';
-import { H, STAGES, Steer, TIME, Tower, W, size } from './klotz-rules.js';
+import { H, PUSH, STAGES, Steer, TIME, Tower, W, size } from './klotz-rules.js';
 import { FIRE, GOLD, JELLY, LANDS, Swarm, asleep, awake, badge, bomb, cube, dash, flake, frame, frost, picture, porthole, scared, stand, trough } from './klotz-art.js';
 
 const C = 1.1, FLOOR = -7.9, EYE = 34, FOV = (Math.atan(9 / EYE) * 360) / Math.PI; // Feldgröße, Boden des Trogs, Kamera: das Bild ist 18 hoch
@@ -12,7 +12,7 @@ const PARTY = ['#ff3f78', '#ffab1f', '#2fcf7c', '#35a8ff', '#9a68ff', '#ffffff']
 
 export default class KlotzGame {
   static id = 'klotz'; static title = 'Klotz-Wumms'; static song = 'klotz-1'; static shared = true; static clock = true; static claps = true;
-  static how = [['side', 'Geh nach links und rechts'], ['spin', 'Klatsch über dem Kopf: drehen'], ['drop', 'Hüpf: Wumms, nach unten!']];
+  static how = [['shove', 'Arm zur Seite: schieben'], ['spin', 'Klatsch über dem Kopf: drehen'], ['drop', 'Hüpf: Wumms, nach unten!']];
 
   constructor(app, id = 's1') {
     this.app = app; const n = (this.n = stageOf(id)), L = (this.land = LANDS[n - 1]), s = (this.scene = new THREE.Scene()), two = app.count === 2; this.song = `klotz-${n}`; this.S = STAGES[n - 1];
@@ -25,7 +25,7 @@ export default class KlotzGame {
       const cx = two ? (i ? 7.3 : -7.3) : 0, t = trough(L, W, H, C, 7 + i), color = HEROES[i].color, hx = two ? (i ? 1.72 : -1.72) : -8.6, h = new Hero(i), k = two ? 1.55 : 2.3, look = porthole(L, color), nx = two ? (i ? 1.46 : -1.46) : 8.6, ny = two ? 1.2 : 0.4;
       t.g.position.set(cx, FLOOR, 0); s.add(t.g); h.root.position.set(hx, FLOOR + 0.1, 0.5); h.root.scale.setScalar(k); s.add(h.root); const st = stand(L, color); st.position.set(hx, FLOOR, 0.5); st.scale.setScalar(k / 1.6); s.add(st);
       look.position.set(nx, ny, 0); look.scale.setScalar(two ? 0.72 : 1.25); s.add(look); const ray = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), beam.clone()); ray.position.z = -0.4; s.add(ray); const b1 = bomb(), b2 = bomb(); s.add(b1, b2);
-      return { i, cx, t, h, look, nx, ny, ns: two ? 0.52 : 0.85, ray, bomb: b1, bomb2: b2, m: app.tracker.players[i], g: new Tower(rng(seed), n, { easy: app.easy, lives: app.set.lives }), steer: new Steer(two), level: new Goal(app, i, 'klotz', n, this.S.goal), px: 0, py: 0, ang: 0, thud: 0, col: [0, 0], cheer: 0, moved: false, spun: 0, dropped: 0, lane: 0, rep: 0, far: 0, flash: 0 };
+      return { i, cx, t, h, look, nx, ny, ns: two ? 0.52 : 0.85, ray, bomb: b1, bomb2: b2, m: app.tracker.players[i], g: new Tower(rng(seed), n, { easy: app.easy, lives: app.set.lives }), steer: new Steer(), level: new Goal(app, i, 'klotz', n, this.S.goal), px: 0, py: 0, ang: 0, thud: 0, col: [0, 0], cheer: 0, moved: false, spun: 0, dropped: 0, lane: 0, rep: 0, far: 0, flash: 0 };
     });
     this.debris = []; this.fx = new Confetti(s, 260); this.fx.gravity = 9; this.cam = new THREE.PerspectiveCamera(FOV, 1.78, 1, 200); this.t = 0; this.left = TIME; this.shake = 0; this.over = false; this.end = 0; app.sound.heat = (n - 1) / 9;
   }
@@ -37,12 +37,11 @@ export default class KlotzGame {
     if (live) { this.left -= dt; this.app.ui.clock(Math.max(0, Math.ceil(this.left))); }
     for (const q of this.pl) {
       const { g, m } = q, e = m.take(); let spin = 0, drop = false;
-      if (this.app.tracker.keyboard) { spin = e.filter((x) => x.type === 'punch').length; drop = e.some((x) => x.type === 'jump'); this.keys(q, dt); }
-      else if (m.present) { spin = q.steer.read(m, aspect, dt, { learn: !playing, easy: this.app.easy }); if (q.steer.clapping) this.app.up = 0; g.x = q.steer.x; drop = e.some((x) => x.type === 'jump'); }
+      if (this.app.tracker.keyboard) { spin = e.filter((x) => x.type === 'punch').length; drop = e.some((x) => x.type === 'jump'); this.push(q, dt, m.lane, 0.29, 0.07); }
+      else if (m.present) { spin = q.steer.read(m, aspect, dt, { learn: !playing, easy: this.app.easy }); if (q.steer.clapping) this.app.up = 0; this.push(q, dt, live ? q.steer.dir : 0, PUSH.wait, PUSH.every); drop = e.some((x) => x.type === 'jump'); }
       if (live) {
         if (spin && g.spin(spin)) { q.spun++; q.ang = spin * Math.PI / 2; this.app.sound.play('spin'); } if (drop && g.drop()) q.dropped++;
         if (m.present) g.step(dt); // Wer aus dem Bild geht, verpasst nichts
-        if (Math.abs(g.x) > 0.3) q.moved = true;
       }
       for (const x of g.take()) this.on(q, x);
       if (playing) this.hud(q);
@@ -50,18 +49,18 @@ export default class KlotzGame {
     if (playing && this.left <= 0) { this.end += dt; if (this.end > 0.9) this.over = true; }
     this.draw(dt);
   }
-  // Ohne Kamera: Jeder Tastendruck schiebt um ein Feld, gehalten läuft der Klotz weiter
-  keys(q, dt) {
-    const l = q.m.lane, p = q.g.piece; if (l !== q.lane) { q.lane = l; q.rep = -0.22; if (l) q.go = true; } else if (l) { q.rep += dt; if (q.rep > 0.07) { q.rep = 0; q.go = true; } }
-    if (!p) return; const free = W - p.w; if (q.go) { q.go = false; q.want = clamp((q.id === p.id ? q.want : p.x) + l, 0, free); } else if (q.id !== p.id || q.w !== p.w) q.want = clamp(q.id === p.id ? p.x : q.want ?? p.x, 0, free); q.id = p.id; q.w = p.w; p.to = q.want; q.g.x = free ? q.want / free * 2 - 1 : 0;
+  // Arm zur Seite oder Pfeiltaste (l: -1 oder 1) schiebt um ein Feld, gehalten läuft der Klotz weiter
+  push(q, dt, l, wait, every) {
+    const p = q.g.piece; if (l !== q.lane) { q.lane = l; q.rep = every - wait; if (l) q.go = true; } else if (l) { q.rep += dt; if (q.rep > every) { q.rep = 0; q.go = true; } }
+    if (!p) return; const free = W - p.w; if (q.go) { q.go = false; q.moved = true; q.want = clamp((q.id === p.id ? q.want : p.x) + l, 0, free); } else if (q.id !== p.id || q.w !== p.w) q.want = clamp(q.id === p.id ? p.x : q.want ?? p.x, 0, free); q.id = p.id; q.w = p.w; p.to = q.want; q.g.x = free ? q.want / free * 2 - 1 : 0;
   }
 
   hud(q) {
     const { i, g, m, level } = q, ui = this.app.ui; ui.score(i, g.points); level.hearts = g.hearts; if (level.update(g.rows)) { g.hearts = level.hearts; q.cheer = 1.6; this.fx.burst(q.cx, 2, 1, 70, PARTY, 11, 1.8); } ui.combo(i, g.combo, 'Serie');
     const key = `${g.rows}/${level.stars}/${g.power}`; if (q.key !== key) { q.key = key; const to = [1, 1.5, 2].map((k) => Math.round(this.S.goal * k)).find((k) => k > g.rows); ui.p[i].sub.innerHTML = `<span>${to ? `Reihen ${g.rows} von ${to}` : `${g.rows} Reihen`}</span><span>Bombe${Array.from({ length: 4 }, (_, k) => `<i class="${k < g.power ? 'bomb' : ''}"></i>`).join('')}</span>`; }
     // Kurze Hinweise, bis jede Bewegung einmal geklappt hat
-    const p = g.piece, a = p ? p.t : 0, c = !m.present ? 'lost' : !q.moved && this.t > 1 && a > 1.2 ? 'both' : q.moved && !q.dropped && a > 2.2 ? 'drop' : q.dropped && !q.spun && a > 1.6 && p.kind !== 'bomb' ? 'spin' : ''; ui.cue(i, c);
-    if (c && c !== 'lost' && this.told !== c && this.n < 3) { this.told = c; if (c === 'spin') this.app.sound.say('Klatsch über dem Kopf zum Drehen!'); if (c === 'drop') this.app.sound.say('Hüpf, dann saust der Klotz nach unten!'); }
+    const p = g.piece, a = p ? p.t : 0, c = !m.present ? 'lost' : !q.moved && this.t > 1 && a > 1.2 ? 'shove' : q.moved && !q.dropped && a > 2.2 ? 'drop' : q.dropped && !q.spun && a > 1.6 && p.kind !== 'bomb' ? 'spin' : ''; ui.cue(i, c);
+    if (c && c !== 'lost' && this.told !== c && this.n < 3) { this.told = c; if (c === 'shove') this.app.sound.say('Arm zur Seite, dann rutscht der Klotz!'); if (c === 'spin') this.app.sound.say('Klatsch über dem Kopf zum Drehen!'); if (c === 'drop') this.app.sound.say('Hüpf, dann saust der Klotz nach unten!'); }
     const high = g.height > 8; if (high && !q.high && this.left > 3) { this.app.sound.say('Vorsicht, der Turm wird zu hoch!'); this.app.sound.play('warn'); } if (high || g.height < 7) q.high = high;
   }
 

@@ -66,14 +66,24 @@ test('Zu hoher Turm kostet ein Herz, danach ist wieder Platz; ohne Herzen beginn
 test('Reihen von unten heben alles an, der Klotz bleibt frei', () => { const g = new Tower(rng(8), 7); run(g, 1); const h = g.height; assert.equal(g.rise(), false); assert.equal(g.height, h + 1); assert.ok(g.free(g.piece.cells, g.piece.x, g.piece.y)); });
 
 // Steuerung mit künstlichen Kamerabildern
-const drive = (pose, sec, { two = false, fps = 30, easy = true } = {}) => {
-  const s = new Steer(two), m = new Motion(0), out = { spins: [], jumps: 0, x: [], s }; let t = 0; for (; t < 2.5; t += 1 / fps) { m.update(...body({}), ASPECT, t); s.read(m, ASPECT, 1 / fps, { learn: true }); } m.take();
-  for (let q = 0; q < sec; q += 1 / fps) { m.update(...body(pose(q)), ASPECT, t + q); const d = s.read(m, ASPECT, 1 / fps, { easy }); if (d) out.spins.push(d); out.jumps += m.take().filter((e) => e.type === 'jump').length; out.x.push(s.x); } return out;
+const drive = (pose, sec, { fps = 30, easy = true } = {}) => {
+  const s = new Steer(), m = new Motion(0), out = { spins: [], jumps: 0, dirs: [], s }; let t = 0; for (; t < 2.5; t += 1 / fps) { m.update(...body({}), ASPECT, t); s.read(m, ASPECT, 1 / fps, { learn: true }); } m.take();
+  for (let q = 0; q < sec; q += 1 / fps) { m.update(...body(pose(q)), ASPECT, t + q); const d = s.read(m, ASPECT, 1 / fps, { easy }); if (d) out.spins.push(d); out.jumps += m.take().filter((e) => e.type === 'jump').length; out.dirs.push(s.dir); } return out;
 };
+const edges = (d) => d.filter((v, k) => v && v !== d[k - 1]);
 const up = { x: 0.35, y: -1.1 }, down = { x: 0.6, y: 0.85 }, left = (o) => ({ x: -o.x, y: o.y });
 const swing = (q, at, len = 0.7) => { const k = Math.max(0, Math.min(1, (q - at) / 0.15, (at + len - q) / 0.15)); return { x: down.x + (up.x - down.x) * k, y: down.y + (up.y - down.y) * k }; };
-test('Ein Schritt zur Seite und stehen bleiben: Der Klotz bleibt dort', () => {
-  const r = drive(() => ({ dx: 1.3 }), 12); assert.ok(r.x.at(20) > 0.9); assert.ok(r.x.at(-1) > 0.9); const l = drive(() => ({ dx: -0.65 }), 3); assert.ok(Math.abs(l.x.at(-1) + 0.5) < 0.08); assert.equal(r.jumps + l.jumps, 0);
+const hop = (q) => { const k = q > 1 && q < 1.45 ? Math.sin((q - 1) / 0.45 * Math.PI) : 0, a = swing(q, 0.9, 0.7), crouch = q > 0.75 && q < 1 ? 0.25 : 0; return { dx: 0.7 + k * 0.4, up: k * 0.5 - crouch, crouch, knee: [k * 0.1, k * 0.1], r: a, l: left(swing(q, 0.93, 0.6)) }; };
+// Arm zur Seite: von unten hoch auf Schulterhöhe, eine Weile halten, wieder herunter
+const aside = (q, at, len, y = 0) => { const k = Math.max(0, Math.min(1, (q - at) / 0.2, (at + len - q) / 0.2)), a = k * (Math.PI / 2 - y); return { x: 0.33 + Math.sin(a) * 1.05 + (1 - k) * 0.27, y: Math.cos(a) * 1.0 - (1 - k) * 0.15 }; };
+test('Ein Arm zur Seite schiebt dorthin, solange er gestreckt ist, auch schräg gehalten', () => {
+  for (const fps of [15, 30]) for (const y of [-0.4, 0, 0.4]) for (const easy of [true, false]) {
+    const r = drive((q) => ({ r: aside(q, 0.5, 1.4, y) }), 3, { fps, easy }), l = drive((q) => ({ l: left(aside(q, 0.5, 1.4, y)) }), 3, { fps, easy }); assert.deepEqual([edges(r.dirs), edges(l.dirs)], [[1], [-1]], `${fps} ${y} ${easy}`); assert.deepEqual([...r.spins, ...l.spins, r.jumps, l.jumps], [0, 0]);
+  }
+  assert.deepEqual(edges(drive((q) => ({ r: q < 1.2 ? aside(q, 0.4, 0.6) : aside(q, 1.3, 0.6), l: q < 2.1 ? undefined : left(aside(q, 2.2, 0.6)) }), 3.4).dirs), [1, 1, -1], 'zweimal rechts, einmal links');
+});
+test('Beide Arme, Klatschen, Gehen und Hüpfen schieben nicht', () => {
+  for (const pose of [claps(3), claps(4, { every: 0.35 }), (q) => ({ r: aside(q, 0.5, 1.5), l: left(aside(q, 0.55, 1.4)) }), (q) => ({ dx: Math.sin(q * 2) * 1.2 }), hop, (q) => ({ r: { x: 0.45, y: 0.55 }, l: { x: -0.45, y: 0.55 } })]) assert.deepEqual(edges(drive(pose, 3.5).dirs), [], `${pose}`);
 });
 // Klatschen: Arme gehen seitlich hoch, die Hände treffen sich n-mal über dem Kopf
 const claps = (n, { at = 0.5, every = 0.6, wide = 0.7, y = -1.15, near = 0.1 } = {}) => (q) => {
@@ -95,8 +105,5 @@ test('Wer klatscht oder die Hände oben aneinander hält, beendet das Spiel nich
   const calm = (pose, sec) => { const s = new Steer(), m = new Motion(0); let up = 0, most = 0; for (let q = -2.5; q < sec; q += 1 / 30) { m.update(...body(q < 0 ? {} : pose(q)), ASPECT, q + 3); s.read(m, ASPECT, 1 / 30, { learn: q < 0 }); if (s.clapping) up = 0; up = m.hand.l.rel.y < -0.75 && m.hand.r.rel.y < -0.75 ? up + 1 / 30 : 0; most = Math.max(most, up); } return most; };
   assert.ok(calm(claps(12), 8) < 1.6); assert.ok(calm((q) => claps(1)(Math.min(q, 0.8)), 8) < 1.6); assert.ok(calm((q) => ({ r: swing(q, 0.5, 9), l: left(swing(q, 0.5, 9)) }), 5) > 3.2);
 });
-test('Hüpfen mit Armschwung schießt genau einmal und dreht nicht, die Spalte bleibt', () => {
-  const hop = (q) => { const k = q > 1 && q < 1.45 ? Math.sin((q - 1) / 0.45 * Math.PI) : 0, a = swing(q, 0.9, 0.7), crouch = q > 0.75 && q < 1 ? 0.25 : 0; return { dx: 0.7 + k * 0.4, up: k * 0.5 - crouch, crouch, knee: [k * 0.1, k * 0.1], r: a, l: left(swing(q, 0.93, 0.6)) }; };
-  const r = drive(hop, 2.5), hold = r.x.slice(33, 42); assert.equal(r.jumps, 1); assert.deepEqual(r.spins, []); assert.ok(Math.max(...hold) - Math.min(...hold) < 0.16, `${hold}`);
-});
-test('Schritte und Laufen auf der Stelle drehen und schießen nicht', () => { const r = drive((q) => ({ dx: Math.sin(q * 2) * 1.2, knee: [Math.max(0, Math.sin(q * 6)) * 0.25, Math.max(0, -Math.sin(q * 6)) * 0.25], up: Math.abs(Math.sin(q * 6)) * 0.05 }), 12); assert.equal(r.jumps, 0); assert.deepEqual(r.spins, []); });
+test('Hüpfen mit Armschwung schießt genau einmal und dreht nicht', () => { const r = drive(hop, 2.5); assert.equal(r.jumps, 1); assert.deepEqual(r.spins, []); });
+test('Schritte und Laufen auf der Stelle drehen und schießen nicht', () => { const r = drive((q) => ({ dx: Math.sin(q * 2) * 1.2, knee: [Math.max(0, Math.sin(q * 6)) * 0.25, Math.max(0, -Math.sin(q * 6)) * 0.25], up: Math.abs(Math.sin(q * 6)) * 0.05 }), 12); assert.equal(r.jumps, 0); assert.deepEqual([...r.spins, ...edges(r.dirs)], []); });
