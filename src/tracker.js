@@ -1,12 +1,14 @@
 import { Motion } from './motion.js';
 import { Crew } from './crew.js';
 import { Lock } from './lock.js';
+import { Crowd } from './crowd.js';
 
 export class Tracker {
   constructor() {
     this.players = [0, 1, 2, 3].map((i) => new Motion(i));
     this.lock = new Lock(); // hält die Spieler fest, siehe lock.js
     this.crew = null; // gesetzt in den Spielen für mehrere, siehe crew.js
+    this.crowd = null; // gesetzt in den Spielen für kleine Kinder: Jeder im Bild spielt mit, siehe crowd.js
     this.count = 2;
     this.video = document.createElement('video');
     this.video.muted = true; this.video.playsInline = true;
@@ -54,19 +56,20 @@ export class Tracker {
       this.local = await createPose(opts);
       this.stats.delegate = this.local.delegate; this.stats.mode = 'Seite';
     }
-    this.many = opts.halves; this.ready = true; this.tune();
+    this.many = opts.halves; this.kind = this.want; this.ready = true; this.tune();
   }
 
   // Für mehrere: schnelles Modell und zwei Bildausschnitte. Gesucht wird ein Körper mehr als zu zweit nötig, damit ein Zuschauer keinen Platz belegt.
-  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: 3, halves: many }; }
+  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: this.crowd ? 4 : 3, halves: many }; }
+  get want() { return this.crew ? 'crew' : this.crowd ? 'crowd' : 'pair'; }
   // Stellt die Erkennung auf ein oder zwei, drei oder vier Kinder um. Bis die neue bereit ist, läuft die alte weiter.
   async tune() {
     if (this.tuning || !this.ready) return; this.tuning = true;
-    while (this.many !== !!this.crew) {
-      const opts = this.opts(); this.easier = false; this.slow = 0;
+    while (this.kind !== this.want) {
+      const opts = this.opts(), kind = this.want; this.easier = false; this.slow = 0;
       if (this.worker) { try { await this.spawn(opts); } catch (e) { console.warn('Erkennung umstellen:', e.message); break; } }
       else { const old = this.local; this.ready = false; try { this.local = await (await import('./pose-core.js')).createPose(opts); old.close(); this.stats.ms = 0; } catch (e) { console.warn(e); this.ready = true; break; } this.ready = true; }
-      this.many = opts.halves;
+      this.many = opts.halves; this.kind = kind;
     }
     this.tuning = false;
   }
@@ -92,12 +95,15 @@ export class Tracker {
   }
 
   setCount(n) {
-    this.count = n; this.crew = null; this.tune();
+    this.count = n; this.crew = this.crowd = null; this.tune();
     this.players.forEach((p, i) => { p.reset(); if (i >= n) p.lock = null; });
   }
 
   // Spiele für mehrere: Der Platz gehört zur Farbe, von links nach rechts
-  setCrew(n) { this.count = n; this.crew = new Crew(n); this.players.forEach((p) => { p.reset(); p.lock = null; }); this.tune(); }
+  setCrew(n) { this.count = n; this.crowd = null; this.crew = new Crew(n); this.players.forEach((p) => { p.reset(); p.lock = null; }); this.tune(); }
+
+  // Spiele für kleine Kinder: Wer da ist, spielt mit, wer geht, fehlt nicht. Hier gibt es keine Zuschauer.
+  setCrowd(n) { this.count = n; this.crew = null; this.crowd = new Crowd(n); this.lock.clear(); this.players.forEach((p) => { p.reset(); p.lock = null; }); this.tune(); }
 
   // Allein spielen: Wer die Auswahl getroffen hat, bleibt dran. Die Erkennung sucht weiter mehrere Körper,
   // damit jemand, der durchs Bild läuft oder auf der Couch sitzt, nicht mit dem Kind verwechselt wird.
@@ -153,12 +159,13 @@ export class Tracker {
     return c;
   }
   covers(t) {
+    if (this.crowd) return [];
     const L = this.lock, missing = this.players.slice(0, this.count).some((p) => !(p.present && t - p.lastSeen < 0.4));
     return L.covers(t, this.video.videoWidth / this.video.videoHeight, this.stats.poses >= 3, missing);
   }
   // Kleines Bild für die Kleidungsfarben, genau das Bild, das die Erkennung gerade bekommt. Allein im Bild reicht es selten.
   look(v, now) {
-    this.px = null; if (!this.lock.want && now - (this.lookAt || 0) < (this.stats.poses > this.count || this.lock.people.length !== this.count ? 180 : 700)) return; this.lookAt = now;
+    this.px = null; if (this.crowd || !this.lock.want && now - (this.lookAt || 0) < (this.stats.poses > this.count || this.lock.people.length !== this.count ? 180 : 700)) return; this.lookAt = now;
     const c = (this.sc ||= document.createElement('canvas')), w = 160, h = Math.round((w * v.videoHeight) / v.videoWidth); if (c.height !== h || c.width !== w) { c.width = w; c.height = h; }
     const g = (this.sg ||= c.getContext('2d', { willReadFrequently: true })); g.drawImage(v, 0, 0, w, h); this.px = { data: g.getImageData(0, 0, w, h).data, w, h };
   }
@@ -166,9 +173,13 @@ export class Tracker {
   result({ poses, world, ts, ms }) {
     const t = ts / 1000, aspect = this.video.videoWidth / this.video.videoHeight;
     this.raw = poses;
-    const L = this.lock, me = this.players.slice(0, this.count); L.observe(poses, aspect, t, this.px); let map;
-    if (this.crew) { map = this.crew.assign(poses, aspect, t, L); const own = map.map((j) => (j < 0 ? null : L.people.find((k) => k.j === j))); L.mark(own.filter(Boolean), own.every(Boolean)); }
-    else map = L.assign(me);
+    const L = this.lock; let map;
+    if (this.crowd) map = this.crowd.assign(poses, aspect, t);
+    else {
+      L.observe(poses, aspect, t, this.px);
+      if (this.crew) { map = this.crew.assign(poses, aspect, t, L); const own = map.map((j) => (j < 0 ? null : L.people.find((k) => k.j === j))); L.mark(own.filter(Boolean), own.every(Boolean)); }
+      else map = L.assign(this.players.slice(0, this.count));
+    }
     if (this.crew?.swapped) { this.crew.swapped = false; this.players.forEach((p) => p.reset()); }
     map.forEach((j, i) => { if (j >= 0) this.players[i].update(poses[j], world[j], aspect, t); });
     this.owner = map;
@@ -179,7 +190,7 @@ export class Tracker {
   }
 
   // Dauert die Erkennung zu lange, lieber schneller als genauer
-  lighter() { this.model = 'lite'; this.onLighter?.(); this.many = null; this.tune(); }
+  lighter() { this.model = 'lite'; this.onLighter?.(); this.kind = null; this.tune(); }
 
   measureLight() {
     const c = this.lc ||= Object.assign(document.createElement('canvas'), { width: 16, height: 9 });
@@ -218,7 +229,7 @@ export class Tracker {
     const K = this.keys;
     const set = (p, run, l, r, d) => {
       p.present = true; p.lastSeen = t; p.effort += ((run ? 0.85 : 0) - p.effort) * 0.08;
-      p.lane = l ? -1 : r ? 1 : 0; p.offset += (p.lane * 0.9 - p.offset) * 0.15; p.duck = d; p.lift = d ? -0.5 : 0; p.legsVisible = true; p.camX = this.count === 1 ? 0.5 : p.index ? 0.7 : 0.3;
+      p.lane = l ? -1 : r ? 1 : 0; p.offset += (p.lane * 0.9 - p.offset) * 0.15; p.duck = d; p.lift = d ? -0.5 : 0; p.legsVisible = true; p.camX = this.count === 1 || this.crowd ? 0.5 : p.index ? 0.7 : 0.3;
       const s = Math.sin(t * 9) * p.effort;
       p.hand.l.upper = -0.35; p.hand.l.fore = -0.35 - 0.6 * s; p.hand.r.upper = 0.35; p.hand.r.fore = 0.35 + 0.6 * s; p.tilt = p.offset * 0.1;
       p.hand.l.rel = { x: -0.7, y: 0.8 }; p.hand.r.rel = { x: 0.7, y: 0.8 };

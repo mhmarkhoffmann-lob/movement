@@ -9,21 +9,28 @@ const FOAM = { look: 'foam', name: 'Schaumflut!', say: 'Der Schaum kommt! Lauf s
 const ROCKS = { look: 'rocks', name: 'Asteroiden!', say: 'Asteroiden! Lauf schneller!', caught: 'Rumms!', dust: ['#c9a6ff', '#ff9ae0', '#fff3b0'] };
 const STONES = { look: 'boulders', name: 'Rollsteine!', say: 'Die Steine rollen! Lauf schneller!', caught: 'Überrollt!', dust: ['#c9b48a', '#8a9a7a', '#fff3dc'] };
 
+// Punkte je Meter und die Stufe fürs Tempo: 0 steht, 1 läuft, 2 schnell, 3 Vollgas. Etwas Spielraum nach unten, damit die Anzeige nicht flackert.
+export const METRE = 0.5;
+export function gear(speed, effort, easy, was = 0) {
+  if (effort < 0.12) return 0;
+  const k = speed / (easy ? 14 : 16); return k > (was > 2 ? 0.66 : 0.72) ? 3 : k > (was > 1 ? 0.44 : 0.5) ? 2 : 1;
+}
+
 // goal: Punkte für einen Stern. length: Meter bis zum Ziel. gap: Abstand der Hindernisse, normal und leicht.
 // pairs: Anteil der Hindernisse, denen gleich das nächste folgt, chain: so viele höchstens hintereinander.
 // ways: wie Wände ankommen (slide wandert, roll rollt heran, fall fällt vom Himmel). dark: Sichtweite. jump: Höhe und Dauer der Sprünge.
 // lands: drei Landschaften aus worlds.js, cast: Figuren, air: was in der Luft schwebt (v > 0 fällt, v < 0 steigt), chase: Verfolger.
 export const STAGES = [
-  { name: 'Zuckerwiese', goal: 700, length: 560, gap: [26, 32], pairs: 0, lands: ['meadow', 'meadow', 'meadow'], cast: ['fox', 'dragon'], fly: 'stars' },
-  { name: 'Gletscher', goal: 900, new: ['run', 'Neu: Lawine! Lauf schneller'], length: 620, gap: [24, 30], pairs: 0, lands: ['snow', 'glacier', 'snow'], cast: ['mammoth', 'sabre'], air: flakes, fly: 'ice', chase: SNOW },
-  { name: 'Palmental', goal: 1150, new: ['jump', 'Neu: zwei Hindernisse kurz nacheinander'], length: 660, gap: [23, 29], pairs: 0.25, lands: ['palms', 'palms', 'palms'], cast: ['monkey', 'frog'], air: glows, fly: 'jungle' },
-  { name: 'Chaos-Labor', goal: 1250, new: ['side', 'Neu: Wände, die hin und her wandern'], length: 700, gap: [22, 27], pairs: 0.25, ways: ['slide'], lands: ['workshop', 'bubbles', 'sparks'], cast: ['blinki', 'rotor'], air: suds, fly: 'lab', chase: FOAM },
-  { name: 'Kristallhöhle', goal: 1450, new: ['side', 'Neu: Es ist dunkel. Hindernisse tauchen spät auf'], length: 740, gap: [21, 26], pairs: 0.28, dark: 46, lands: ['cave', 'icecave', 'cave'], cast: ['fox', 'dragon'], air: { ...glows, color: '#7df0ff' }, fly: 'space', chase: SNOW },
-  { name: 'Vulkanburg', goal: 1600, new: ['duck', 'Neu: drei Hindernisse hintereinander'], length: 780, gap: [20, 25], pairs: 0.4, chain: 3, lands: ['ashland', 'castle', 'crater'], cast: ['salamander', 'golem'], air: embers, fly: 'volcano', chase: LAVA },
-  { name: 'Pudermond', goal: 1750, new: ['jump', 'Neu: Riesensprünge! Hol dir die hohen Sterne'], length: 820, gap: [19.5, 24], pairs: 0.52, jump: { high: 3.1, time: 0.95 }, lands: ['moon', 'moon', 'moon'], cast: ['bear', 'alien'], air: dust, fly: 'space', chase: ROCKS },
-  { name: 'Tempelwald', goal: 1850, new: ['side', 'Neu: Wächter rollen dir entgegen'], length: 860, gap: [19, 23], pairs: 0.54, ways: ['roll'], lands: ['temple', 'dusk', 'temple'], cast: ['monkey', 'frog'], air: glows, fly: 'jungle', chase: STONES },
-  { name: 'Asteroidengürtel', goal: 1950, new: ['side', 'Neu: Brocken fallen vom Himmel'], length: 900, gap: [18, 22], pairs: 0.56, ways: ['fall'], lands: ['belt', 'comet', 'belt'], cast: ['bear', 'alien'], air: dust, fly: 'space', chase: ROCKS },
-  { name: 'Sternengipfel', goal: 2050, new: ['fast', 'Finale: Alles auf einmal!'], length: 960, gap: [17, 21], pairs: 0.6, chain: 3, ways: ['slide', 'roll', 'fall'], lands: ['crown', 'polar', 'crown'], cast: ['fox', 'dragon'], air: { ...dust, color: '#ffd86b' }, fly: 'volcano', chase: LAVA },
+  { name: 'Zuckerwiese', goal: 900, length: 560, gap: [26, 32], pairs: 0, lands: ['meadow', 'meadow', 'meadow'], cast: ['fox', 'dragon'], fly: 'stars' },
+  { name: 'Gletscher', goal: 1150, new: ['run', 'Neu: Lawine! Lauf schneller'], length: 620, gap: [24, 30], pairs: 0, lands: ['snow', 'glacier', 'snow'], cast: ['mammoth', 'sabre'], air: flakes, fly: 'ice', chase: SNOW },
+  { name: 'Palmental', goal: 1300, new: ['jump', 'Neu: zwei Hindernisse kurz nacheinander'], length: 660, gap: [23, 29], pairs: 0.25, lands: ['palms', 'palms', 'palms'], cast: ['monkey', 'frog'], air: glows, fly: 'jungle' },
+  { name: 'Chaos-Labor', goal: 1450, new: ['side', 'Neu: Wände, die hin und her wandern'], length: 700, gap: [22, 27], pairs: 0.25, ways: ['slide'], lands: ['workshop', 'bubbles', 'sparks'], cast: ['blinki', 'rotor'], air: suds, fly: 'lab', chase: FOAM },
+  { name: 'Kristallhöhle', goal: 1600, new: ['side', 'Neu: Es ist dunkel. Hindernisse tauchen spät auf'], length: 740, gap: [21, 26], pairs: 0.28, dark: 46, lands: ['cave', 'icecave', 'cave'], cast: ['fox', 'dragon'], air: { ...glows, color: '#7df0ff' }, fly: 'space', chase: SNOW },
+  { name: 'Vulkanburg', goal: 1800, new: ['duck', 'Neu: drei Hindernisse hintereinander'], length: 780, gap: [20, 25], pairs: 0.4, chain: 3, lands: ['ashland', 'castle', 'crater'], cast: ['salamander', 'golem'], air: embers, fly: 'volcano', chase: LAVA },
+  { name: 'Pudermond', goal: 1950, new: ['jump', 'Neu: Riesensprünge! Hol dir die hohen Sterne'], length: 820, gap: [19.5, 24], pairs: 0.52, jump: { high: 3.1, time: 0.95 }, lands: ['moon', 'moon', 'moon'], cast: ['bear', 'alien'], air: dust, fly: 'space', chase: ROCKS },
+  { name: 'Tempelwald', goal: 2150, new: ['side', 'Neu: Wächter rollen dir entgegen'], length: 860, gap: [19, 23], pairs: 0.54, ways: ['roll'], lands: ['temple', 'dusk', 'temple'], cast: ['monkey', 'frog'], air: glows, fly: 'jungle', chase: STONES },
+  { name: 'Asteroidengürtel', goal: 2350, new: ['side', 'Neu: Brocken fallen vom Himmel'], length: 900, gap: [18, 22], pairs: 0.56, ways: ['fall'], lands: ['belt', 'comet', 'belt'], cast: ['bear', 'alien'], air: dust, fly: 'space', chase: ROCKS },
+  { name: 'Sternengipfel', goal: 2550, new: ['fast', 'Finale: Alles auf einmal!'], length: 960, gap: [17, 21], pairs: 0.6, chain: 3, ways: ['slide', 'roll', 'fall'], lands: ['crown', 'polar', 'crown'], cast: ['fox', 'dragon'], air: { ...dust, color: '#ffd86b' }, fly: 'volcano', chase: LAVA },
 ];
 
 // Der n-te Streckenteil, in dem der Verfolger kommt

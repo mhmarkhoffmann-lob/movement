@@ -70,7 +70,7 @@ export class Crew {
       if (s.hx === null && s.seen < -1e8) return 0.3;
       const k = this.homing ? null : o.k, gap = t - s.seen;
       if (k && !k.fits && s.look) { // Andere Kleidung oder ein Platz weiter hinten: Das ist ein Zuschauer
-        const d = unlike(s.look, k.look); if (d > 0.25 || (d === null && (gap > 0.25 || Math.abs(o.x - s.x) > 0.02)) || (gap > 0.25 && d > 0.12 && behind(k, s.foot, s.hS))) return 9;
+        const d = unlike(s.look, k.look); if (d > 0.25 || (d === null && (gap > 0.25 || Math.abs(o.x - s.x) > 0.02 || Math.abs(Math.log(o.S / (s.S || o.S))) > 0.15)) || (gap > 0.25 && d > 0.12 && behind(k, s.foot, s.hS))) return 9;
       }
       const last = Math.abs(o.x - s.x) + 0.3 * Math.abs(Math.log(o.S / (s.S || o.S)));
       const home = s.hx === null ? 9 : Math.abs(o.x - s.hx) + 0.3 * Math.abs(Math.log(o.S / s.hS)) + 0.02;

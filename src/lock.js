@@ -172,10 +172,12 @@ export class Lock {
   // Liefert Rechtecke im Kamerabild (0..1), nie über einem Spieler. full: Die Erkennung hat alle Plätze belegt.
   covers(t, aspect, full, missing) {
     if (this.closed && !missing) this.cut = t % 8 > 0.4; // ab und zu nachsehen, ob sie noch da sitzen
+    // Fehlt ein Spieler, kurz alle anderen abdecken: Wer schon verfolgt wird, verstellt der Erkennung sonst den Blick auf das Kind davor
+    else if (this.closed) this.cut = t % 1.6 < 0.4;
     else { if (full) this.fullAt = t; this.cut = t - (this.fullAt ?? -9) < 4 && t % 1.6 < 0.8; } // sonst abwechselnd, damit jeder einmal gesehen wird
     if (!this.cut) return [];
     const box = (k, m) => { let a = 1, b = 0, c = 1, d = 0; for (const i of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) { const q = k.l[i]; if (i > 12 && (q.visibility ?? 1) < 0.4) continue; a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); d = Math.max(d, q.y); } return { x0: a - (m * k.S) / aspect, x1: b + (m * k.S) / aspect, y0: c - m * k.S * 1.4, y1: d + m * k.S }; };
     const mine = this.people.filter((k) => k.mine).map((k) => box(k, 0.7));
-    return this.tracks.filter((k) => !k.mine && k.l && (this.closed ? k.watch > 0.5 : k.sit > 0.7 && !k.invited)).map((k) => box(k, 0.25)).filter((b) => !mine.some((m) => m.x0 < b.x1 && m.x1 > b.x0 && m.y0 < b.y1 && m.y1 > b.y0));
+    return this.tracks.filter((k) => !k.mine && k.l && (this.closed ? k.watch > 0.5 || (missing && t - k.born > 1 && !k.stand && !k.handT) : k.sit > 0.7 && !k.invited)).map((k) => box(k, 0.25)).filter((b) => !mine.some((m) => m.x0 < b.x1 && m.x1 > b.x0 && m.y0 < b.y1 && m.y1 > b.y0));
   }
 }

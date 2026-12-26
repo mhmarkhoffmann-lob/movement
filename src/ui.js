@@ -44,6 +44,11 @@ ICON.dark = tile(`<path d="M78 14A48 48 0 1 0 106 78A40 40 0 0 1 78 14z" fill="#
 ICON.missile = ICON.punch; ICON.bomb = ICON.jump; ICON.up = ICON.jump; ICON.down = ICON.duck;
 ICON.smash = ICON.punch.replace(/<circle cx="93".*?\/>/, `<path d="M100 14L82 46H95L88 76L112 38H98L108 14Z" fill="#ffd21f" stroke="${INK}" stroke-width="5"/>`);
 ICON.smashL = `<span style="display:inline-block;transform:scaleX(-1)">${ICON.smash}</span>`; ICON.smashR = ICON.smash2 = ICON.smash;
+const loon = (x, y, c, r = 15) => `<path d="M${x} ${y + r}q4 8 0 16" stroke="${INK}" stroke-width="4"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.15}" fill="${c}" stroke="${INK}" stroke-width="5"/>`;
+ICON.pop = figure([[[60, 56], [60, 80]], [[60, 80], [48, 108]], [[60, 80], [72, 108]], [[60, 60], [38, 44]], [[60, 60], [82, 44]]], [60, 38], loon(24, 24, '#ff3d6e') + loon(97, 24, '#46b4ff') + `<path d="M8 50l7-5M40 8l-5 6M112 50l-7-5M80 8l5 6" stroke="#ffd21f" stroke-width="6"/>`);
+ICON.wipe = figure([[[46, 48], [44, 74]], [[44, 74], [34, 106]], [[44, 74], [58, 106]], [[46, 52], [30, 70]], [[46, 52], [80, 40]]], [48, 29], `<rect x="74" y="22" width="36" height="27" rx="8" fill="#ffd93a" stroke="${INK}" stroke-width="5"/><circle cx="84" cy="33" r="2.500" fill="${INK}"/><circle cx="98" cy="38" r="2.500" fill="${INK}"/>` + arrow('M74 78Q92 62 110 78M100 78H110V67'));
+ICON.again = `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M92 38A40 40 0 1 0 100 66M96 14V40H70" stroke="${INK}" stroke-width="15"/></svg>`;
+ICON.other = `<svg viewBox="0 0 120 120">${[[10, 10, '#ff3d6e'], [64, 10, '#2f8dff'], [10, 64, '#22c46a'], [64, 64, '#ffffff']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="46" height="46" rx="12" fill="${c}" stroke="${INK}" stroke-width="7"/>`).join('')}</svg>`;
 const CUE = { shove: 'Arm zur Seite!', spin: 'Klatsch oben: drehen!', drop: 'Hüpf: Wumms!', front: 'Nach vorne!', home: 'Zurück!', still: 'Nicht bewegen!', paddle: 'Paddeln!', lean: 'Lehnt euch!', up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Zeig oder lehn dich!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!', missile: 'Box: Rakete!', bomb: 'Hüpf: Superbombe!' };
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
@@ -61,7 +66,7 @@ export class UI {
   }
   begin(id) {
     document.body.dataset.game = id;
-    const crew = !!this.app.kind.crew; document.body.classList.toggle('crew', crew); document.body.style.setProperty('--n', this.app.count); this.halves.forEach((h, i) => { h.hidden = i >= this.app.count; h.style.setProperty('--i', i); }); $('#call').hidden = true;
+    document.body.classList.toggle('tiny', !!this.app.kind.tiny); const crew = !!this.app.kind.crew; document.body.classList.toggle('crew', crew); document.body.style.setProperty('--n', this.app.count); this.halves.forEach((h, i) => { h.hidden = i >= this.app.count; h.style.setProperty('--i', i); }); $('#call').hidden = true;
     document.body.classList.toggle('two', this.app.count === 2 && !crew);
     document.body.classList.toggle('split', this.app.count === 2 && !crew && !this.app.kind.shared);
     $('#progress').hidden = id !== 'run'; $('#boss').hidden = id !== 'boxing'; $('#clock').hidden = !['gulls', 'boxing', 'glide', 'sky'].includes(id) && !this.app.kind.clock; $('#clock').dataset.game = id; this.sec = null; $('#banner').textContent = '';
@@ -89,16 +94,19 @@ export class UI {
   // Serie: wird ab drei Treffern gezeigt und wächst mit
   combo(i, n, label = 'Serie') { const p = this.p[i], e = p.h.querySelector('.combo'); if (p.com === n) return; const up = n > (p.com || 0); p.com = n; e.hidden = n < 3; if (n < 3) return; e.firstChild.textContent = `×${n}`; e.lastChild.textContent = label; e.style.setProperty('--s', Math.min(1.45, 1 + n * 0.025)); e.classList.toggle('hot', n >= 10); if (up) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } }
   score(i, v) { const p = this.p[i]; if (p.last !== v) { p.last = v; p.score.textContent = v; } }
-  // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur
-  speed(i, v, k) {
+  // Tempo-Balken: k von 0 bis 1 folgt direkt den Beinen, die Zahl zeigt das Tempo der Figur, dahinter steht, wie oft jeder Meter zählt
+  speed(i, v, k, gear = 0) {
     const p = this.p[i]; if (!p.sub.classList.contains('speed')) { p.sub.className = 'sub speed'; p.sub.innerHTML = '<i></i><b></b>'; p.spd = ''; }
-    const s = `${Math.round(v * 2)} km/h`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; } p.sub.style.setProperty('--k', k.toFixed(2));
+    const s = `${Math.round(v * 2)} km/h${gear > 1 ? ` ×${gear}` : ''}`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; p.sub.dataset.gear = gear; } p.sub.style.setProperty('--k', k.toFixed(2));
   }
   clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { this.app.sound.play('tick'); if (s <= 3) this.app.sound.say(['', 'Eins', 'Zwei', 'Drei'][s]); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); } }
   frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
-  peng(i, minus) { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, 'PENG!', '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
+  // Punkte weg: Die Anzeige oben blinkt rot, der Abzug fällt heraus
+  loss(i, minus) { if (!minus) return; const h = this.p[i].h; h.querySelector('.minus')?.remove(); const e = document.createElement('div'); e.className = 'minus'; e.textContent = `−${minus}`; e.onanimationend = () => e.remove(); h.append(e); const c = h.querySelector('.tag').classList; c.remove('ouch'); void h.offsetWidth; c.add('ouch'); }
+  note(i, text) { const m = this.p[i].h.querySelector('.again small'); if (m) m.textContent = text; }
+  peng(i, minus, word = 'PENG!') { this.p[i].h.querySelector('.up')?.remove(); this.pop(i, word, '#ff3d6e'); this.edge(i, '#ff3d6e'); const e = this.p[i].h.querySelector('.pop'); e.classList.add('peng'); if (minus) { const m = document.createElement('small'); m.textContent = `−${minus} Punkte`; e.append(m); } }
   progress(v) { v.forEach((x, i) => { this.dots[i].style.left = `${x * 96}%`; }); }
   boss(name, k) { $('#boss').hidden = false; $('#clock').dataset.game = 'boxing'; $('#boss b').textContent = name; $('#boss i').style.width = `${k * 100}%`; }
   // Große Karte in der Mitte: Bild und Wort in einer Farbe, ohne Text ausblenden

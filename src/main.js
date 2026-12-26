@@ -15,9 +15,10 @@ import BeatGame from './games/beat.js';
 import SkyGame from './games/sky.js';
 import KlotzGame from './games/klotz.js';
 import { PARTY } from './games/party.js';
+import { TINY } from './games/klein.js';
 
 const $ = (s) => document.querySelector(s);
-const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, SkyGame, KlotzGame, PARTY];
+const GAMES = [RunGame, BowlingGame, BoxingGame, GullGame, GlideGame, BeatGame, SkyGame, KlotzGame, PARTY, TINY];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('movement.' + k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('movement.' + k, JSON.stringify(v)); } catch { /* privates Fenster */ } },
@@ -125,7 +126,7 @@ class App {
       else if (this.state === 'menu' && /^Digit\d$/.test(e.code)) $('#posters').children[(+e.code.at(-1) || 10) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
-    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); else if (K.crew) this.choose(PARTY); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
+    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); else if (K.crew) this.choose(PARTY); else if (K.tiny) this.choose(TINY); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
     $('#levelB').onclick = $('#levelB').pick = () => (this.step ? this.choose(this.kind, this.step.id, this.round) : this.choose(this.kind, this.variant, this.round, undefined, this.next));
     $('#quit').onclick = () => this.quit();
     // Verlässt der Browser mit Esc den Vollbildmodus, bekommt die Seite die Taste nicht. Dann gilt das Verlassen als Esc.
@@ -168,7 +169,8 @@ class App {
     this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
-    const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75), long = this.kind?.crew ? 1.4 : this.kind?.claps ? 1 : 0; // in der Gruppe jubelt eher mal jemand, bei Klotz-Wumms wird oben geklatscht
+    const up = !this.tracker.keyboard && !this.kind?.tiny && // Kleine Kinder reißen ständig die Arme hoch
+       this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75), long = this.kind?.crew ? 1.4 : this.kind?.claps ? 1 : 0; // in der Gruppe jubelt eher mal jemand, bei Klotz-Wumms wird oben geklatscht
     this.up = up ? this.up + dt : Math.max(0, this.up - dt * 3); const q = $('#quit'), k = clamp((this.up - 0.6 - long) / 1.6, 0, 1);
     q.classList.toggle('hold', k > 0); q.style.setProperty('--k', k); if (k >= 1) this.quit();
   }
@@ -176,7 +178,7 @@ class App {
   end() { this.podium?.dispose(); this.podium = null; if (this.game) { this.game.dispose(); this.game = null; } }
 
   showMenu() {
-    this.end(); this.round = undefined; if (this.tracker.count !== 2 || this.tracker.crew) this.tracker.setCount(2);
+    this.end(); this.round = undefined; if (this.tracker.count !== 2 || this.tracker.crew || this.tracker.crowd) this.tracker.setCount(2);
     this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = null;
     this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, note: g.note, pick: () => this.choose(g) })));
   }
@@ -203,6 +205,7 @@ class App {
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
     }
+    if (K.tiny) n = 4; // wer im Bild ist, spielt mit: keine Frage nach der Zahl der Kinder
     if (K.crew && !n) {
       if (K.counts.length === 1) return this.choose(K, variant, K.counts[0]);
       this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.faces ||= {};
@@ -216,7 +219,7 @@ class App {
       return;
     }
     if (this.busy) return; this.busy = true; this.variant = variant; this.start = start; $('#back').hidden = true;
-    this.round = n; if (K.crew) this.tracker.setCrew(n); else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
+    this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
     this.sound.song(this.game.song || K.song); this.sound.play('rise'); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
@@ -228,6 +231,10 @@ class App {
     const P = this.tracker.players.slice(0, this.count), miss = P.map((p, i) => (p.present ? -1 : i)).filter((i) => i >= 0);
     const who = $('#who'), L = this.tracker.lock; if (L.changes !== this.seenChanges && !(this.cd > 0)) { this.seenChanges = L.changes; this.ok = 0; }
     document.body.classList.toggle('guests', L.guests > 0);
+    if (this.kind.tiny) { // Kein Stillstehen, kein Zählen: Sobald jemand da ist, geht es los
+      const here = P.some((p) => p.present); if (here && !this.ok) this.sound.say(this.kind.hello); this.ok = here ? this.ok + dt : 0; who.textContent = here ? '' : 'Stellt euch vor die Kamera';
+      if (this.ok > 2.6) { P.forEach((p) => p.take()); this.go('play'); this.sound.play('go'); } return;
+    }
     if (this.cd > 0) {
       const a = Math.ceil(this.cd); this.cd -= dt; const b = Math.ceil(this.cd);
       if (a !== b) { const c = $('#count'); c.textContent = b > 0 ? b : ''; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); this.sound.play(b > 0 ? 'tick' : 'go'); if (b > 0) this.sound.say(['', 'Eins', 'Zwei', 'Drei'][b]); }
@@ -237,10 +244,14 @@ class App {
     if (miss.length) {
       this.ok = 0; this.alone += dt;
       who.textContent = this.tracker.crew ? `${P.length - miss.length} von ${P.length} sind da. Stellt euch nebeneinander, alle ganz im Bild, etwa drei bis vier Meter weg.` : this.count === 1 ? 'Stell dich vor die Kamera, am besten zwei große Schritte weg.' : miss.length === 2 ? 'Stellt euch vor die Kamera, am besten zwei große Schritte weg.' : `${this.names[miss[0]]} fehlt noch. Stellt euch nebeneinander.`;
-    } else { this.ok += dt; who.textContent = L.guests && !this.tracker.keyboard ? `${this.count === 1 ? `${this.names[0]} ist erkannt.` : 'Spieler erkannt.'} Wer nur zuschaut, zählt nicht. Falsche Person markiert? Wer spielt, hebt kurz eine Hand.` : this.tracker.crew ? 'Super! Merkt euch euren Platz: Er gehört zu eurer Farbe.' : this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.tracker.lock.close(this.tracker.crew ? [] : P); this.quick = true; } }
+    } else { this.ok += dt; who.textContent = L.guests && !this.tracker.keyboard ? 'Falsche Person markiert? Wer spielt, hebt eine Hand.' : this.tracker.crew ? 'Super! Merkt euch euren Platz: Er gehört zu eurer Farbe.' : this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.tracker.lock.close(this.tracker.crew ? [] : P); this.quick = true; } }
   }
 
   finish() {
+    if (this.kind.tiny) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
+      document.body.dataset.rows = 0; $('#result h2').textContent = 'Super gemacht!'; $('#rows').textContent = $('#scores').textContent = ''; $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`;
+      this.next = []; this.step = null; this.tally = this.shown = 9; this.podium = new Podium(this, TEAM, -1); this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say('Super gemacht!'); return;
+    }
     const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
     r.rows.forEach((x) => { x.name ??= this.names[x.i]; });
     const list = [...store.get('scores.' + id, []), ...(r.scores || r.rows).map((x) => ({ name: x.name, value: x.value, level: x.level?.n, tries: x.level?.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
@@ -337,6 +348,7 @@ class App {
     const T = this.tracker, P = T.players.slice(0, this.count), here = P.filter((p) => p.present).length;
     if (T.stats.light < 0.16) return 'Mehr Licht';
     if (!here) return 'Niemand im Bild';
+    if (T.crowd) return this.state === 'ready' && P.some((p) => p.present && p.S > 0.36) ? 'Etwas zurück' : '';
     if (T.crew) { // Beim Vorrennen ist immer jemand kurz verdeckt oder zu nah, das ist in Ordnung
       if (this.state !== 'ready') return ''; if (here < P.length) return `${here} von ${P.length} im Bild`;
       for (const j of T.owner || []) { const l = j >= 0 && T.raw[j]; if (!l) continue; const x = (l[11].x + l[12].x) / 2; if (x < 0.07 || x > 0.93) return 'Rückt zusammen'; if (l[0].y < 0.05 || (l[27].y > 1 && l[28].y > 1)) return 'Alle etwas zurück'; }
@@ -350,11 +362,11 @@ class App {
     const g = c.getContext('2d'); g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(this.tracker.video, 0, 0, w, h); g.lineCap = 'round'; g.lineWidth = lw;
     this.tracker.raw.forEach((l, j) => { const i = this.tracker.owner?.indexOf(j) ?? -1; g.strokeStyle = i < 0 ? '#ffffff88' : HEROES[i].color; for (const [a, b] of [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [0, 11], [0, 12]]) { if (Math.min(l[a].visibility ?? 1, l[b].visibility ?? 1) < 0.3) continue; g.beginPath(); g.moveTo(l[a].x * w, l[a].y * h); g.lineTo(l[b].x * w, l[b].y * h); g.stroke(); } });
     g.restore();
-    // Vor dem Start und im Spiel steht der Name über dem Kopf. Das Schloss zeigt: Diese Person ist fest zugeordnet.
-    if (!['ready', 'play', 'pause'].includes(this.state)) return;
-    const s = h * 0.1, shut = this.tracker.lock.closed; g.font = `${s}px "Bagel Fat One", sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    // Vor dem Start steht der Name über dem Kopf, im Spiel zu mehreren reicht das Schloss in der Farbe. Das Schloss zeigt: Diese Person ist fest zugeordnet.
+    if (this.tracker.crowd || !['ready', 'play', 'pause'].includes(this.state)) return;
+    const s = h * (this.state === 'ready' || c.id === 'debug' ? 0.1 : 0.16), shut = this.tracker.lock.closed; g.font = `${s}px "Bagel", sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
     (this.tracker.owner || []).forEach((j, i) => {
-      const l = j >= 0 && this.tracker.raw[j]; if (!l) return; const name = this.names[i], b = g.measureText(name).width + s * (shut ? 1.5 : 0.7), x = clamp((1 - l[0].x) * w - b / 2, 2, w - b - 2), y = clamp(l[0].y * h - s * 1.7, s * 0.7, h - s);
+      const l = j >= 0 && this.tracker.raw[j]; if (!l) return; const name = shut && this.count > 1 ? '' : this.names[i], b = g.measureText(name).width + s * (!name ? 1.3 : shut ? 1.5 : 0.7), x = clamp((1 - l[0].x) * w - b / 2, 2, w - b - 2), y = clamp(l[0].y * h - s * 1.7, s * 0.7, h - s);
       g.fillStyle = HEROES[i].color; g.beginPath(); g.roundRect(x, y - s * 0.65, b, s * 1.3, s * 0.4); g.fill(); g.fillStyle = '#fff'; g.fillText(name, x + s * 0.35, y);
       if (shut) { const q = x + b - s * 0.65; g.fillRect(q - s * 0.3, y - s * 0.05, s * 0.6, s * 0.42); g.strokeStyle = '#fff'; g.lineWidth = s * 0.12; g.beginPath(); g.arc(q, y - s * 0.08, s * 0.19, Math.PI, 0); g.stroke(); }
     });

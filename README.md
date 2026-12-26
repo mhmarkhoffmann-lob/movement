@@ -2,9 +2,9 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Zwölf Bewegungsspiele, acht für ein oder zwei Kinder und vier für bis zu vier Personen, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Vierzehn Bewegungsspiele, acht für ein oder zwei Kinder, vier für bis zu vier Personen und zwei für Kleine ab drei Jahren, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-*Eleven webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
+*Fourteen webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
 ## Spielen
 
@@ -39,7 +39,7 @@ Die Körpererkennung läuft im Browser auf eurem Gerät. Kamerabilder werden wed
 
 | Spiel | Bewegungen | Punkte |
 | --- | --- | --- |
-| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus |
+| Abenteuerlauf | auf der Stelle laufen, hüpfen, ducken, zur Seite | jeder gelaufene Meter, schnell doppelt, mit Vollgas dreifach; Sterne 10, Hindernis 20, genau im Moment 50, dem Verfolger entkommen 200, dazu Zeitbonus; Zusammenstoß minus 100 |
 | Pinguin-Bowling | Arm von unten hochschwingen wirft, danach lenken: mit einem Arm zeigen oder sich zur Seite lehnen, die Kugel rollt zu dieser Stelle der Bahn, der Pfeil zeigt sie sofort | je Stern 1, je Pinguin 1, alle mit dem ersten Wurf 20 |
 | Monster-Boxen | auf die Zielscheibe boxen, ducken, ausweichen | 10, 25 oder 50 je nach Genauigkeit, Ausweichen 50, ein Treffer des Monsters kostet 30 und ein Herz |
 | Möwenjagd | ein ausgestreckter Arm zielt, die freie Hand schwingt schnell hoch oder zur Seite (oder boxt) und wirft den Wasserballon | je Ziel verschieden, Volltreffer und Serien zählen mehr, der Ball kostet Punkte |
@@ -84,6 +84,21 @@ Die Regeln stehen in `src/games/party-rules.js`, die Zuordnung der Personen in `
 
 Im Abenteuerlauf rollt in den meisten Leveln zwischendurch etwas hinter euch her, dann helfen nur schnelle Beine. Neue Landschaften kommen in `src/games/worlds.js` dazu, neue Figuren in `src/cast.js`.
 
+### Für Kleine ab 3 Jahren
+
+Hinter der Kachel „Für Kleine“ warten zwei Spiele ohne Punkte, ohne Level und ohne Verlieren. Jedes braucht nur eine Bewegung, eine Runde dauert ein bis zwei Minuten. Ein bis vier Kinder spielen zusammen: Wer im Bild ist, macht mit, wer wegläuft, fehlt nicht.
+
+| Spiel | So geht es | Abwechslung |
+| --- | --- | --- |
+| Ballon-Platzen | Die Kinder sehen sich selbst wie im Spiegel. Ballons steigen auf, jede Berührung mit Hand, Kopf oder Fuß lässt sie platzen und spielt den nächsten Ton eines Kinderlieds. In manchen steckt ein Tier. Am Ende kommt der Riesenballon, den alle zusammen kaputt hauen | jede Runde eine andere Welt: Wiese, Unterwasser, Weltraum |
+| Fenster putzen | Das Fenster ist voller Schaum, Matsch oder Schnee. Wischen legt ein lustiges Bild frei, hinter dem vierten Fenster steht das Kind selbst mit Krone | sechs Bilder, drei je Runde |
+
+- Kleine Kinder stehen am besten gut zwei Meter vor der Kamera. Das Spiel holt sie von selbst näher heran.
+- Hängen bleiben kann niemand: Der Schwamm wächst mit der Zeit, und der Riesenballon platzt spätestens nach 22 Sekunden.
+- Ein Erwachsener bleibt dabei und startet die Runde.
+
+Regeln in `src/games/ballons-rules.js` und `src/games/fenster-rules.js`, Zuordnung der Kinder und Lupe in `src/crowd.js`. Ein neues Tier kommt in `src/games/klein-tiere.js` dazu, ein neues Bild als `assets/fenster-7.jpg` und in `PICS` in `src/games/fenster.js`.
+
 ### Beat-Party
 
 Zehn Level zum Freispielen, jedes mit eigenem Lied, eigener Bühne und einer neuen Aufgabe. Ein Stern (45 % aller Symbole und Posen) öffnet das nächste Level, zwei Sterne gibt es ab 68 %, drei ab 90 %. Eine gehaltene Pose zählt dabei wie drei Symbole. Zu zweit genügt es, wenn einer das Ziel schafft.
@@ -109,7 +124,7 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
 
 ### Extras und Endgegner
 
-- **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte.
+- **Abenteuerlauf:** Magnet zieht Sterne an, Schild fängt einen Zusammenstoß ab, Turbo macht kurz schneller, Diamanten bringen 100 Punkte. Wer läuft, sammelt einen halben Punkt je Meter, neben der km/h-Anzeige steht ×2 oder ×3, wenn die Beine schnell genug sind. Wer gegen ein Hindernis läuft oder vom Verfolger erwischt wird, verliert 100 Punkte.
 - **Pinguin-Bowling:** Pinguin mit Goldkrone 5 Punkte extra, in der letzten Runde der Königspinguin 10, in Level 10 sind es drei. Alle Sterne einer Bahn 5 extra. Der Flammenring macht aus der Kugel eine Feuerkugel.
 - **Monster-Boxen:** Die Monster greifen in Serien von bis zu vier Schlägen an, springen dauernd umher und täuschen an. Eine Serie kostet höchstens ein Herz. Für kleinere Kinder: Einstellungen, „Boxen: Monster“, „Ruhiger“. Holen sie aus, prallen Schläge ab, dann hilft nur Ducken oder Ausweichen. Dreimal hintereinander ausgewichen bringt ein Herz zurück. Tempo in `src/games/boxing-rules.js`. Zehn Treffer in Folge entzünden die Feuerfäuste, sechs Sekunden zählt alles doppelt. In den letzten 28 Sekunden kommt der Endgegner des Levels, der Sieg bringt 500.
 - **Möwenjagd:** Die Goldmöwe verdoppelt acht Sekunden lang die Punkte. In den letzten 17 Sekunden kommt Kapitän Krächz, der Sieg bringt 200.
@@ -169,6 +184,8 @@ Die Kraft der Endgegner beim Boxen und bei der Möwenjagd richtet sich danach, w
 
 Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Spiel dem Kind, das gewählt hat, auch wenn jemand durchs Bild läuft.
 
+**Zuschauer auf der Couch stören nicht.** Vor dem Start sucht sich das Spiel die Spieler aus: Es zählt, wer steht und vorne ist. Im Kamerabild seht ihr den Namen über dem Kopf. Ist die falsche Person markiert, hebt das Kind, das spielen will, kurz eine Hand. Mit dem Herunterzählen rastet die Zuordnung ein, neben dem Namen erscheint ein Schloss. Danach übernimmt niemand sonst die Figur. Wer kurz aus dem Bild war, wird an Platz, Größe und Kleidung wiedererkannt; dafür merkt sich das Spiel nur die Farben von Oberteil und Hose, bis die Seite geschlossen wird, und schickt nichts weg. Kind tauschen: Das alte geht weg oder setzt sich, das neue stellt sich auf den Platz, nach wenigen Sekunden ist es dran. In den Spielen für Kleine spielt weiter jeder mit, der im Bild ist.
+
 Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je Spiel bleiben im Browser gespeichert.
 
 Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle sind ganz im Bild. Gelber Rahmen: Der Hinweis darüber sagt, was zu tun ist.
@@ -181,16 +198,16 @@ Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, m
 
 | Level | Ort | Neu dazu | Ziel |
 |---|---|---|---|
-| 1 | Zuckerwiese | zum Kennenlernen | 700 |
-| 2 | Gletscher | Lawine! Lauf schneller | 900 |
-| 3 | Palmental | zwei Hindernisse kurz nacheinander | 1150 |
-| 4 | Chaos-Labor | Wände, die hin und her wandern | 1250 |
-| 5 | Kristallhöhle | Es ist dunkel. Hindernisse tauchen spät auf | 1450 |
-| 6 | Vulkanburg | drei Hindernisse hintereinander | 1600 |
-| 7 | Pudermond | Riesensprünge! Hol dir die hohen Sterne | 1750 |
-| 8 | Tempelwald | Wächter rollen dir entgegen | 1850 |
-| 9 | Asteroidengürtel | Brocken fallen vom Himmel | 1950 |
-| 10 | Sternengipfel | Alles auf einmal! | 2050 |
+| 1 | Zuckerwiese | zum Kennenlernen | 900 |
+| 2 | Gletscher | Lawine! Lauf schneller | 1150 |
+| 3 | Palmental | zwei Hindernisse kurz nacheinander | 1300 |
+| 4 | Chaos-Labor | Wände, die hin und her wandern | 1450 |
+| 5 | Kristallhöhle | Es ist dunkel. Hindernisse tauchen spät auf | 1600 |
+| 6 | Vulkanburg | drei Hindernisse hintereinander | 1800 |
+| 7 | Pudermond | Riesensprünge! Hol dir die hohen Sterne | 1950 |
+| 8 | Tempelwald | Wächter rollen dir entgegen | 2150 |
+| 9 | Asteroidengürtel | Brocken fallen vom Himmel | 2350 |
+| 10 | Sternengipfel | Alles auf einmal! | 2550 |
 
 #### Pinguin-Bowling
 
@@ -241,19 +258,19 @@ Die Werte stehen in `STAGES` in `src/games/run-rules.js`, `bowling-rules.js`, `b
 
 ### Leben und neuer Versuch
 
-Beim Laufen, Boxen, Gleiten, Fliegen und bei Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, kostet das 100 Punkte, nach kurzer Pause geht es weiter. Das geht beliebig oft. Der erste Stern füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
+Beim Laufen, Boxen, Gleiten, Fliegen und bei Klotz-Wumms gibt es je Level drei Herzen, ein Zusammenstoß oder Treffer kostet eins. Sind alle weg, kostet das 100 Punkte zusätzlich, nach kurzer Pause geht es weiter. Das geht beliebig oft. Der erste Stern füllt die Herzen wieder. In den Einstellungen gibt es auch fünf Herzen oder keine.
 
 Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sobald es offen ist. Die Bestenliste zeigt, wie viele Versuche es gebraucht hat.
 
 ## Zurück ins Menü
 
-Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten.
+Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten. In den Spielen für Kleine geht es nur mit Knopf oder `Esc`, denn kleine Kinder reißen ständig die Arme hoch.
 
 ## Tasten
 
-`1` bis `8` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
+`1` bis `9` und `0` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
 
-Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
+Ohne Kamera: links Pfeiltasten, Leertaste (laufen), Enter (werfen, boxen, bei Klotz-Wumms drehen); Möwenjagd und die Spiele für Kleine mit der Maus; rechts `W` `A` `S` `D`, Umschalt links, `E`. Spiele zu viert: `1` bis `4` gedrückt halten (nach vorne), `Q` `W` `E` `R` oder Leertaste (laufen), Enter (paddeln), Pfeiltasten (lehnen, ducken).
 
 ## iPhone als Kamera
 

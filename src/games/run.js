@@ -3,10 +3,10 @@ import { THREE, G, part, fuse, mesh, clay, shiny, glow, bend, rng, sun, Confetti
 import { Hero } from '../characters.js';
 import { Goal, missingText, outcome, stageOf, unlockable } from '../stages.js';
 import { CHASERS, LAND, SETS } from './worlds.js';
-import { BIOME, LENGTH, STAGES, chaseZone, course } from './run-rules.js';
+import { BIOME, LENGTH, STAGES, chaseZone, course, gear, METRE } from './run-rules.js';
 
 const LANE = 2.1, CHUNK = 60, AHEAD = 130;
-const PENG = 30, OUT = 100; // Punktabzug beim Zusammenstoß und wenn alle Herzen weg sind
+const PENG = 100, OUT = 100; // Punktabzug beim Zusammenstoß und dazu, wenn alle Herzen weg sind
 
 const SKY_DOWN = { volcano: 44, lab: 26, space: 28, jungle: 8 }; // So weit rutscht das Himmelsbild nach unten, damit sein Horizont zur Strecke passt
 
@@ -172,7 +172,7 @@ class Track {
     this.bub = new THREE.Mesh(shell, bubble('#5ff0c8', 1.1)); this.bub.visible = false; this.scene.add(this.bub);
     if (world.chase) this.chaser = new Chaser(this.scene, world.chase);
     this.dist = 0; this.speed = 0; this.x = 0; this.y = 0; this.air = -1; this.stun = 0; this.turbo = 0; this.coins = 0; this.hits = 0; this.steps = 0;
-    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0;
+    this.safe = -9; this.lastAir = -9; this.lastDuck = -9; this.laneAt = [[0, 0]]; this.finished = 0; this.combo = 0; this.shake = 0; this.points = 0; this.perfect = 0; this.top = 0; this.gear = 0; this.metres = 0; this.paid = 0; this.lost = 0; this.cheer = -99;
   }
 
   add(list) {
@@ -191,8 +191,21 @@ class Track {
   }
   // Keine Herzen mehr: kurze Pause und Punktabzug, dann geht es an derselben Stelle weiter. So kommt jedes Kind ins Ziel.
   fail(t) {
-    this.out = 3.4; this.moved = false; this.points = Math.max(0, this.points - OUT); this.combo = 0; this.turbo = this.magnet = 0; this.shield = false; this.safe = t + this.out + 1.5;
+    this.out = 3.4; this.moved = false; this.combo = 0; this.turbo = this.magnet = 0; this.shield = false; this.safe = t + this.out + 1.5;
     if (this.chaser) { this.chaser.on = this.chaser.hit = false; this.chaser.leave = 0.6; this.chaser.next++; }
+  }
+  // Zusammenstoß: Punkte weg, die Sterne fliegen heraus, ein Herz weg. word: Text im Bild. Liefert true, wenn alle Herzen weg sind.
+  crash(t, word) {
+    const out = this.level.lose(), minus = Math.min(PENG + (out ? OUT : 0), this.points), ui = this.app.ui; this.points -= minus; this.hits++; this.lost += minus; this.combo = 0;
+    if (out) { this.fail(t); ui.note(this.i, `−${minus} Punkte`); } else ui.peng(this.i, minus, word);
+    ui.loss(this.i, minus); this.fx.burst(this.x, 1.5, -this.dist - 0.5, 12 + Math.round(minus / 5), ['#ffd21f', '#fff3a0', '#ffb02e'], 9, 2);
+    return out;
+  }
+  // Jeder gelaufene Meter bringt Punkte, mit schnellen Beinen doppelt oder dreifach. Wer steht und nur mitrollt, bekommt nichts.
+  pace(dt, easy) {
+    const was = this.gear, g = (this.gear = gear(this.speed, this.motion.effort, easy, was)), S = this.app.sound; if (!g) return;
+    this.metres += this.speed * dt * g * METRE; const n = Math.floor(this.metres); this.metres -= n; this.points += n; this.paid += n;
+    if (g > was && g > 1 && this.dist - this.cheer > 60) { this.cheer = this.dist; S.play('turbo'); this.app.ui.pop(this.i, g === 3 ? 'Vollgas! Punkte ×3' : 'Schnell! Punkte ×2', g === 3 ? '#ff9a3d' : '#ffd21f'); }
   }
   // Die nächsten Meter sind frei
   back() { this.moved = true; for (const o of this.items) if (o.z < this.dist + 22 && o.z > this.dist - 9) o.done = o.gone = true; }
@@ -213,7 +226,7 @@ class Track {
       this.speed = damp(this.speed, want, want > this.speed ? 5 : 3.6, dt);
     } else this.speed = damp(this.speed, 0, this.finished ? 1.6 : 4, dt);
     this.top = Math.max(this.top, this.speed);
-    this.dist += this.speed * dt; this.turbo -= dt; this.stun -= dt; this.magnet -= dt;
+    this.dist += this.speed * dt; if (playing && !this.finished) this.pace(dt, easy); else this.gear = 0; this.turbo -= dt; this.stun -= dt; this.magnet -= dt;
     a.ui.badge(this.i, !playing || rest ? '' : this.turbo > 0 ? 'Turbo' : this.magnet > 0 ? 'Magnet' : this.shield ? 'Schutzblase' : '', this.turbo > 0 ? this.turbo / 3 : this.magnet > 0 ? this.magnet / 8 : 1, POWER[this.turbo > 0 ? 'turbo' : this.magnet > 0 ? 'magnet' : 'shield'].c);
     if (t - (this.coinT || 0) > 1.2) a.ui.combo(this.i, 0);
     const gate = Math.floor((this.dist + 1) / BIOME); if (gate > this.lastGate) { this.lastGate = gate; if (this.dist < this.end - 20) { S.play('sparkle'); a.ui.pop(this.i, this.lands[gate % 3].name, '#ffffff'); this.fx.ring(0, 3, -this.dist - 4, '#ffd21f', 6, false, 0.9); for (const x of [-4.4, 4.4]) this.fx.burst(x, 5, -this.dist - 5, 34, ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'], 8, 1.1); } }
@@ -261,9 +274,9 @@ if (o.power) {
       else if (t > o.at + late) {
         o.done = o.gone = true; if (t < this.safe) continue; // gerade erst angestoßen: Das nächste Hindernis zählt noch nicht
         if (this.shield) { this.shield = false; this.safe = t + 0.8; S.play('shield'); S.play('punch', 0.5); a.ui.pop(this.i, 'Beschützt!', '#5ff0c8'); this.fx.ring(this.x, 1.1, -this.dist - 0.5, '#5ff0c8', 3.2); this.fx.burst(this.x, 1.2, -o.z, 40, ['#5ff0c8', '#ffffff'], 8, 1.2); continue; }
-        const minus = Math.min(PENG, this.points); this.points -= minus; this.safe = t + 1.6;
-        this.stun = easy ? 0.7 : 1; this.shake = 0.8; this.hits++; S.play('peng');
-        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.ui.peng(this.i, minus); a.jolt(this.app.count === 1 ? 1 : 0.5); this.fx.flash(this.x, 1.3, -this.dist - 0.8, '#ffd21f', 2.8, 0.3); this.fx.ring(this.x, 1.2, -this.dist - 0.6, '#ff7a3d', 3); if (this.level.lose()) { this.fail(t); break; }
+        this.safe = t + 1.6;
+        this.stun = easy ? 0.7 : 1; this.shake = 0.8; S.play('peng');
+        this.fx.burst(this.x, 1.2, -o.z, 36, ['#ffd23d', '#ff7a3d', '#ffffff', '#8b5a3a'], 8, 1.7); a.jolt(this.app.count === 1 ? 1 : 0.5); this.fx.flash(this.x, 1.3, -this.dist - 0.8, '#ffd21f', 2.8, 0.3); this.fx.ring(this.x, 1.2, -this.dist - 0.6, '#ff7a3d', 3); if (this.crash(t)) break;
       }
     }
 
@@ -293,7 +306,7 @@ if (o.power) {
       // Der Verfolger rollt gleichmäßig. Nur schnelle Beine halten Abstand.
       v.gap = Math.min(20, v.gap + (this.speed - Math.min(easy ? 10 : 12, (easy ? 7.6 : 9.6) + (this.level.n - 1) * 0.25)) * dt); this.shake = Math.max(this.shake, 0.12);
       if (t - v.boom > 1.4) { v.boom = t; S.play('rumble'); }
-      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.hits++; this.shake = 0.7; S.play('hit'); this.app.ui.pop(this.i, I.caught, '#ffffff'); if (this.level.lose()) { this.fail(t); return; } this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
+      if (v.gap < 2.6) { v.hit = true; this.stun = 1; this.shake = 0.7; S.play('hit'); if (this.crash(t, I.caught)) return; this.fx.burst(this.x, 1.4, -this.dist + 0.5, 110, I.dust, 9, 2.2); }
       if (v.hit || this.dist > zone[1]) { if (!v.hit) { this.points += 200; S.play('win'); this.app.ui.pop(this.i, 'Entkommen! +200', '#7dffb0'); } v.on = v.hit = false; v.next++; v.leave = 0.9; }
     }
     if (!v.on && v.g.visible) { v.leave -= dt; v.gap += 9 * dt; if (v.leave < 0) v.g.visible = false; }
@@ -382,7 +395,7 @@ export default class RunGame {
     if (playing) this.time += dt;
     this.tracks.forEach((k, i) => k.update(dt, this.t, playing, this.app.easy, this.app.lag, this.tracks[1 - i]));
     this.app.ui.progress(this.tracks.map((k) => clamp(k.dist / k.end, 0, 1)));
-    this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed, this.app.state === 'play' ? k.motion.effort : 0); });
+    this.tracks.forEach((k, i) => { this.app.ui.score(i, k.points); this.app.ui.speed(i, k.speed, this.app.state === 'play' ? k.motion.effort : 0, k.gear); });
     if (this.time > 0) for (const k of this.tracks) if (k.level.update(k.points)) k.safe = Math.max(k.safe, this.t + 1.2), k.fx.burst(k.x, 2, -k.dist - 3, 90, ['#ffd21f', '#7b4dff', '#46e6ff', '#fff'], 9, 1.4);
     const done = this.tracks.filter((k) => k.finished);
     if (done.length && !this.firstDone) { this.firstDone = this.t; if (b) { this.app.ui.pop(done[0].i, 'Im Ziel!', '#ffd21f'); this.app.sound.say(`${this.app.names[done[0].i]} ist im Ziel!`); } }
@@ -394,7 +407,7 @@ export default class RunGame {
     const K = this.tracks, one = K.length === 1, win = !one && K[1].points > K[0].points ? 1 : 0, r = outcome(this.app, 'run', this.n, STAGES.length, Math.max(...K.map((k) => k.level.stars)));
     return {
       title: one ? r.title : `${this.app.names[win]} gewinnt!`, say: one ? r.say : null, next: r.next, winner: win,
-      rows: K.map((k) => ({ i: k.i, value: k.points, level: k.level, stars: k.level.stars, unit: 'Punkte', extra: `${missingText(k.level, k.points)}${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng, Spitze ${Math.round(k.top * 2)} km/h` })),
+      rows: K.map((k) => ({ i: k.i, value: k.points, level: k.level, stars: k.level.stars, unit: 'Punkte', extra: `${missingText(k.level, k.points)}${k.paid} Punkte fürs Laufen, Spitze ${Math.round(k.top * 2)} km/h, ${k.coins} Sterne, ${k.perfect}-mal perfekt, ${k.hits}-mal Peng${k.lost ? ` (−${k.lost})` : ''}` })),
     };
   }
   dispose() { this.tracks.forEach((t) => dispose(t.scene)); }

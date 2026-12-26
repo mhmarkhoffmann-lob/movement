@@ -36,3 +36,9 @@ test('Möwen: Helm hält einen Treffer aus, Knallkugeln treffen alles ringsum, D
 test('Boxen: jeder Kampf hat bekannte Gegner und einen eigenen Endgegner', () => {
   assert.equal(new Set(boxing.STAGES.map((s) => s.boss)).size, 10); for (const s of boxing.STAGES) for (const m of [s.boss, ...s.crew]) assert.ok(boxing.MONSTERS[m], m);
 });
+test('Lauf: Stehen bringt nichts, schnellere Beine zählen je Meter doppelt und dreifach', () => {
+  for (const [easy, max] of [[true, 14], [false, 16]]) {
+    assert.equal(run.gear(max, 0, easy), 0); assert.equal(run.gear(max * 0.3, 0.2, easy), 1); assert.equal(run.gear(max * 0.55, 0.5, easy), 2); assert.equal(run.gear(max * 0.8, 0.8, easy), 3);
+    assert.equal(run.gear(max * 0.47, 0.5, easy, 2), 2); assert.equal(run.gear(max * 0.47, 0.5, easy, 1), 1); // kein Flackern an der Grenze
+  }
+});
