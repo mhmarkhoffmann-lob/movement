@@ -3,6 +3,8 @@
 
 // chords: Grundton und Töne je Takt. Reihen haben 16 Schritte je Takt. Zahlen sind Tonstufen im Akkord, '.' ist Pause.
 // lift: Höhe der Melodie in Halbtönen, pause: der Abschnitt mit Atempause und Anlauf, danach kommt der Höhepunkt.
+const ELISE = [[45, [0, 3, 7]], [45, [0, 3, 7]], [40, [0, 4, 7]], [45, [0, 3, 7]]], MITTE = [[48, [0, 4, 7]], [43, [0, 4, 7]], [45, [0, 3, 7]], [40, [0, 4, 7]]];
+const D = [38, [0, 4, 7]], A = [45, [0, 4, 7]], FREUDE = [D, A, D, A, D, A, D, D], FUNKEN = [A, A, A, A, D, A, D, D];
 export const SONGS = {
   s1: {
     title: 'Dschungel-Trommeln', bpm: 100, phrases: 6, pause: 3, swing: 0.1,
@@ -22,11 +24,9 @@ export const SONGS = {
     kick: 'x...x...x...x...', clap: '....x.......x...', hat: 'h.h.h.h.h.h.h.h.', tom: '', cow: '', bass: '0.0.3.0.0.0.3.0.',
     arp: '0.1.2.3.4.3.2.1.', lead: ['4.4.5.4.3.2.3...', '4.4.5.4.3.4.5...', '4.4.5.4.3.2.3...', '5.5.4.4.3.3.2...'], voice: 'bell', lift: 24, stab: '....x.......x...',
   },
-  s4: {
-    title: 'Neon-Disco', bpm: 118, phrases: 7, pause: 3, swing: 0,
-    chords: [[45, [0, 3, 7]], [41, [0, 4, 7]], [48, [0, 4, 7]], [43, [0, 4, 7]]],
-    kick: 'x...x...x...x...', clap: '....x.......x...', hat: 'h.hhh.hhh.hhh.hh', tom: '', cow: '', bass: '0.30.03.0.30.03.',
-    arp: '0.1.2.3.2.1.0.2.', lead: ['5.55..4.5.6.5...', '5.55..4.3...4...', '5.55..4.5.6.5...', '7..6..5.4.4.5...'], voice: 'saw', lift: 12, stab: 'x..x..x...x..x..',
+  s4: { // Beethoven, Für Elise (1810), gerechnet mit tools/klassik/bauen.mjs. Hier stehen nur Tempo, Aufbau und Akkorde für die Treffer-Klänge.
+    title: 'Elise-Disco', bpm: 118, phrases: 7, pause: 3, fest: true,
+    chords: [...ELISE, ...ELISE, ...MITTE, ...ELISE, ...ELISE, ...MITTE, ...ELISE],
   },
   s5: {
     title: 'Nordlicht-Beat', bpm: 122, phrases: 8, pause: 4, swing: 0,
@@ -34,11 +34,9 @@ export const SONGS = {
     kick: 'x...x...x...x...', clap: '....x.......x...', hat: '..h...h...h...h.', tom: '', cow: '', bass: '.00..00..00..00.',
     arp: '0.2.4.2.1.2.3.2.', lead: ['5.....4...3...4.', '5.....6...5.....', '5.....4...3...4.', '6..5..4..3..4...'], voice: 'bell', lift: 24, stab: 'x.....x...x.....',
   },
-  s6: {
-    title: 'Labor-Techno', bpm: 126, phrases: 8, pause: 4, swing: 0,
-    chords: [[40, [0, 3, 7]], [40, [0, 3, 7]], [43, [0, 4, 7]], [38, [0, 4, 7]]],
-    kick: 'x...x...x...x...', clap: '....x.......x..x', hat: 'hhh.hhh.hhh.hhh.', tom: '', cow: '', bass: '000.00.0000.0030',
-    arp: '0.0.3.0.0.2.0.3.', lead: ['3..3..3.4.3.2...', '3..3..3.5.4.3...', '3..3..3.4.3.2...', '5.4.3.4.5.4.3...'], voice: 'square', lift: 24, stab: '..x...x...x...x.',
+  s6: { // Beethoven, Ode an die Freude (1824), gerechnet mit tools/klassik/bauen.mjs. Hier stehen nur Tempo, Aufbau und Akkorde für die Treffer-Klänge.
+    title: 'Freude-Techno', bpm: 126, phrases: 8, pause: 4, fest: true,
+    chords: [...FREUDE, ...FUNKEN, ...FREUDE, ...FUNKEN],
   },
   s7: {
     title: 'Vulkan-Rock', bpm: 130, phrases: 8, pause: 4, swing: 0,
@@ -66,6 +64,7 @@ export const SONGS = {
   },
 };
 export const INTRO = 2; // Takte Vorspiel
+export const chord = (s, bar) => s.chords[(((bar - INTRO) % s.chords.length) + s.chords.length) % s.chords.length];
 export const bars = (s) => INTRO + s.phrases * 4 + 1;
 export const beat = (s) => 60 / s.bpm;
 

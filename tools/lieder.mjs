@@ -88,7 +88,7 @@ export function renderSong(id) {
   return [0, 1].map((c) => { const o = new Float32Array(N); for (let i = 0; i < N; i++) o[i] = Math.tanh((drums[c][i] * 0.6 + (music[c][i] + wet[c][i] * 0.55) * duck[i] * 1.05) * 0.95); return o; });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SONGS)) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(SONGS).filter((id) => !SONGS[id].fest)) {
   const [l, r] = renderSong(id), pcm = new Float32Array(l.length * 2); l.forEach((v, i) => { pcm[2 * i] = v; pcm[2 * i + 1] = r[i]; });
   const out = fileURLToPath(new URL(`../assets/musik/beat-${id.slice(1)}.mp3`, import.meta.url));
   const p = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', 'pipe:0', '-af', 'highpass=f=32,equalizer=f=3000:width_type=o:w=2:g=2,alimiter=limit=0.89:level=0:attack=2:release=50', '-b:a', '160k', '-map_metadata', '-1', out], { input: Buffer.from(pcm.buffer), maxBuffer: 1e9 });

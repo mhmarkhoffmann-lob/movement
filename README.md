@@ -110,9 +110,9 @@ Zehn Level zum Freispielen, jedes mit eigenem Lied, eigener Bühne und einer neu
 | 1 | Dschungel-Trommeln | 100 | boxen, treten, Pose halten |
 | 2 | Korallen-Groove | 106 | Disco-Pose |
 | 3 | Zuckerwatte-Pop | 112 | beide Hände zugleich |
-| 4 | Neon-Disco | 118 | ducken |
+| 4 | Elise-Disco (Beethoven, Für Elise) | 118 | ducken |
 | 5 | Nordlicht-Beat | 122 | Symbole verschwinden vor dem Ring |
-| 6 | Labor-Techno | 126 | Bomben, nicht hauen (kostet 20 Punkte und die Serie) |
+| 6 | Freude-Techno (Beethoven, Ode an die Freude) | 126 | Bomben, nicht hauen (kostet 20 Punkte und die Serie) |
 | 7 | Vulkan-Rock | 130 | auf einem Bein stehen, Hand und Fuß zugleich |
 | 8 | Gewitter-Drums | 134 | Symbole wechseln die Seite |
 | 9 | Weltraum-Beat | 138 | Trommelwirbel |
@@ -194,7 +194,7 @@ Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle si
 
 ## Level
 
-Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, mit eigener Welt, eigener Musik und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
+Alle Spiele haben je zehn Level zum Freispielen, jedes schwerer als das davor, mit eigener Welt, eigenem Musiktempo und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
 
 #### Abenteuerlauf
 
@@ -268,6 +268,29 @@ Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sob
 
 Unten rechts auf „Zurück“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten. Das führt immer genau einen Bildschirm zurück, vom Spiel also zur Levelauswahl und von dort ins Menü. In den Spielen für Kleine geht es nur mit Knopf oder `Esc`, denn kleine Kinder reißen ständig die Arme hoch.
 
+## Musik
+
+Im Hintergrund läuft Klassik in modernen Fassungen, je höher das Level, desto schneller. In den Einstellungen lässt sie sich unter „Musik“ gegen die elektronische Musik mit eigenem Stück je Level tauschen.
+
+| Spiel | Stück |
+| --- | --- |
+| Menü und Siegerehrung | Vivaldi, Der Frühling |
+| Abenteuerlauf | Rossini, Wilhelm Tell |
+| Pinguin-Bowling | Strauss, An der schönen blauen Donau |
+| Monster-Boxen | Beethoven, 5. Sinfonie |
+| Möwenjagd | Joplin, The Entertainer |
+| Blitzgleiter | Vivaldi, Der Sommer |
+| Wolkenjäger | Wagner, Walkürenritt |
+| Klotz-Wumms | Mozart, Rondo alla Turca |
+| Farbalarm | Tschaikowsky, Neapolitanischer Tanz |
+| Monster-Stopp | Grieg, In der Halle des Bergkönigs |
+| Drachenboot | Dvořák, Aus der Neuen Welt |
+| Staffel-Rennen | Offenbach, Cancan |
+| Fenster putzen | im Wechsel das Kinderlied „Ah, vous dirai-je, Maman“ (Morgen kommt der Weihnachtsmann) nach Mozarts Art und Tschaikowsky, Tanz der Zuckerfee |
+| Pfützen-Platschen | Schubert, Die Forelle |
+
+Die Werke sind gemeinfrei. Satz und Klang sind eigener Code ohne fremde Aufnahmen: `node tools/klassik/bauen.mjs` rechnet die Dateien `assets/musik/klassik-*.mp3` und die beiden Beethoven-Lieder von Beat-Party (braucht ffmpeg). Welches Stück wo läuft, steht in `src/klassik.js`.
+
 ## Tasten
 
 `1` bis `9` und `0` wählen, `Esc` zurück ins Menü, `F` Vollbild, `M` Musik, `X` Messwerte und Skelett einblenden.
@@ -298,7 +321,7 @@ Fehler und Ideen gern als [Issue](https://github.com/mhmarkhoffmann-lob/movement
 
 ## KI-Hinweis
 
-Der Code entstand mit Claude Code. Die Bilder in `assets/` und die Ansagerstimme in `assets/stimme/` sind mit KI erzeugt (Higgsfield, Stimme über ElevenLabs), es spricht kein echter Mensch. Die Musik ist aus eigenem Code berechnet (`tools/lieder.mjs`).
+Der Code entstand mit Claude Code. Die Bilder in `assets/` und die Ansagerstimme in `assets/stimme/` sind mit KI erzeugt (Higgsfield, Stimme über ElevenLabs), es spricht kein echter Mensch. Die Musik ist aus eigenem Code berechnet (`tools/lieder.mjs`, `tools/klassik`).
 
 ## Lizenz
 

@@ -31,7 +31,7 @@ export default class WindowGame {
   static how = [['wipe', 'Wisch mit den Händen!']]; static hello = 'Wisch das Fenster sauber!';
 
   constructor(app) {
-    this.app = app; const T = (this.T = new Tiny(app)), s = T.scene; this.first = app.store.get('fenster.bild', 0) % PICS.length; app.store.set('fenster.bild', this.first + WINDOWS - 1); this.n = 0; this.over = false; this.state = 'wipe'; this.st = 0; this.last = {}; this.squeak = 0; this.wait = 0; this.bubbles = [];
+    this.app = app; const T = (this.T = new Tiny(app)), s = T.scene; this.first = app.store.get('fenster.bild', 0) % PICS.length; app.store.set('fenster.bild', this.first + WINDOWS - 1); const m = app.store.get('fenster.musik', 0); app.store.set('fenster.musik', 1 - m); this.song = m ? 'klein6' : 'klein4'; this.n = 0; this.over = false; this.state = 'wipe'; this.st = 0; this.last = {}; this.squeak = 0; this.wait = 0; this.bubbles = [];
     this.order = Array.from({ length: WINDOWS - 1 }, (_, k) => (this.first + k) % PICS.length); this.pics = this.order.map((k) => picture(`assets/fenster-${k + 1}.jpg`)); this.dirts = DIRT.map((d, k) => dirt(d, 11 + k)); T.pics = [...this.pics, ...this.dirts];
     this.mask = Object.assign(document.createElement('canvas'), { width: MW, height: MH }); this.g = this.mask.getContext('2d'); this.tex = new THREE.CanvasTexture(this.mask); this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter; T.pics.push(this.tex); this.full();
     this.u = { ...T.eyeU, pic: { value: this.pics[0] }, dirt: { value: this.dirts[0] }, mask: { value: this.tex }, self: { value: 0 }, zoom: { value: 1 }, sway: { value: 0 }, slide: { value: 0 }, lip: { value: 1 } };
