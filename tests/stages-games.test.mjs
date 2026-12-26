@@ -57,12 +57,17 @@ test('Bowling: Schanze trägt über die Schneemänner, Felder liegen auf der Bah
 test('Bowling ab Level 11: Neues ist bei jedem Wurf dabei, nichts liegt aufeinander, alles auf der Bahn', async () => {
   const { LANDS } = await import('../src/games/bowling-lands.js').catch(() => ({})), seen = new Set(); if (LANDS) assert.equal(LANDS.length, 30);
   for (let n = 11; n <= 30; n++) for (let k = 1; k < 80; k++) {
-    const S = bowling.STAGES[n - 1], { stars, blocks, holes, pads, hammers, targets } = bowling.layout(n, rand(k * 71)); assert.equal(stars.length, bowling.STARS); assert.equal(pads.length, S.pads.length); assert.ok(pads[0], `${n}: ${S.pads[0]}`); assert.ok(blocks.length <= bowling.BLOCKS);
+    const S = bowling.course(n), { stars, blocks, holes, pads, hammers, targets } = bowling.layout(n, rand(k * 71)); assert.equal(stars.length, S.stars); assert.equal(pads.length, S.pads.length); assert.ok(pads[0], `${n}: ${S.pads[0]}`); assert.ok(blocks.length <= bowling.roomFor(S.slots));
     pads.forEach((q, i) => q && (seen.add(q[0]), assert.equal(q[0], S.pads[i]))); if (S.pads.includes('tramp')) assert.ok(pads.some((q) => q?.[0] === 'tramp'));
     const at = [...pads.filter(Boolean).flatMap((q) => (q[5] ? [q[2], q[5]] : [q[2]])), ...hammers.map((q) => q[0]), ...holes.map((q) => q[1]), ...targets.map((q) => q[1])].sort((a, b) => a - b);
-    at.forEach((d, i) => { assert.ok(d > 13 && d < bowling.LEN - 7, `${n}: ${d}`); if (i) assert.ok(d - at[i - 1] > 1.7, `${n}: ${at}`); }); assert.ok(targets.length <= (S.targets || 0));
+    at.forEach((d, i) => { assert.ok(d > 13 && d < S.len - 7, `${n}: ${d}`); if (i) assert.ok(d - at[i - 1] > 1.7, `${n}: ${at}`); }); assert.ok(targets.length <= (S.targets || 0));
     for (const q of pads) if (q) { assert.ok(Math.abs(q[1]) <= 1.25); if (q[0] === 'tnt') assert.ok(blocks.filter((b) => b[1] === q[2]).every((b) => Math.abs(b[0] - q[1]) > 0.6)); if (q[0] === 'warp') assert.ok(q[5] > q[2] + 5); }
     for (const [x] of [...stars, ...blocks]) assert.ok(Math.abs(x) <= 1.35);
   }
   assert.deepEqual([...seen].sort(), ['big', 'boost', 'loop', 'magnet', 'ramp', 'tnt', 'tramp', 'triple', 'twist', 'warp']);
+});
+test('Bowling: Die Bahn wird ab Level 11 mit jedem Level länger, der Abstand der Sterne bleibt', () => {
+  for (let n = 1; n <= 10; n++) { assert.equal(bowling.lengthOf(n), 66); assert.equal(bowling.starsOf(n), 8); }
+  for (let n = 11; n <= 30; n++) { const { len, stars: many } = bowling.course(n), { stars } = bowling.layout(n, rand(n)); assert.equal(len, bowling.lengthOf(n - 1) + 2); assert.ok(many >= bowling.starsOf(n - 1)); for (let i = 1; i < many; i++) { const d = stars[i][1] - stars[i - 1][1]; assert.ok(d >= 5.7 && d < 6.7, `${n}: ${d}`); } assert.ok(stars.every((q) => (q[2] || 0) >= 0)); }
+  assert.equal(bowling.lengthOf(30), 106); assert.equal(bowling.starsOf(30), 15);
 });
