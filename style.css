@@ -222,7 +222,7 @@ body[data-rows='3'] { --rows: 3; } body[data-rows='4'] { --rows: 4; } .row:nth-c
 body:is([data-rows='3'], [data-rows='4']) .row .score { font-size: calc(var(--u) * 4.4); } body:is([data-rows='3'], [data-rows='4']) .stars svg { width: calc(var(--u) * 3.6); }
 
 /* Zurück unter die Kacheln, nicht darauf */
-body:has(#posters[data-n='4']) #back { top: 57vh; } body:has(#posters[data-n='3']) #back { top: 63vh; }
+body:has(#posters[data-n='4']) #back { top: 57vh; } body:has(#posters[data-n='3']) #back { top: 59vh; }
 /* Zu viert: Sterne der Gruppe unter dem Spielstand */
 #team { flex-direction: column; gap: .15em; padding-bottom: .4em; border-radius: 1.2em; } .aim { position: relative; display: flex; justify-content: space-between; width: calc(var(--u) * 20); padding-left: calc(var(--u) * 5.2); height: 1em; border-radius: 1em; background: #4a3f70; overflow: visible; }
 .aim i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--k, 0) * 100%); border-radius: 1em; background: linear-gradient(90deg, #35d46a, #ffd21f); } .aim b { position: relative; font-size: 1.25em; line-height: .75; color: #8a80b0; -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; } .aim b.got { color: #ffd21f; transform: scale(1.25); }
@@ -239,7 +239,14 @@ body[data-game=klotz] #check.play { width: calc(var(--u) * 11); left: .6em; bott
 body[data-game=klotz].two:not([data-state=ready]) #quit:not(.hold) { font-size: calc(var(--u) * 1.15); padding: .5em .7em; }
 
 /* Spiele für Kleine: nichts lenkt vom Bild ab, am Ende zwei große Knöpfe mit Bildern */
-.tiny .half, .tiny #clock, .tiny[data-state=play] #check, .tiny[data-state=ready] #count { display: none !important; }
+.tiny .half, .tiny:not([data-game=pfuetzen]) #clock, .tiny[data-state=play] #check, .tiny[data-state=ready] #count { display: none !important; }
 .tiny[data-state=ready] #how svg { height: calc(var(--u) * 17); } .tiny[data-state=ready] #how li { width: calc(var(--u) * 27); font-size: calc(var(--u) * 2.6); padding: calc(var(--u) * 1.6) calc(var(--u) * 2.6); }
 .tiny:not([data-state=ready]) #quit { font-size: calc(var(--u) * 1.1); padding: .5em .7em; opacity: .7; }
 .tiny[data-state=result] #scores, .tiny[data-state=result] #rows { display: none; } .tiny[data-state=result] #again { left: 7vw; right: 7vw; } .tiny[data-state=result] #again .big { display: grid; place-items: center; align-content: center; gap: .2em; height: 34vh; font-size: calc(var(--u) * 3.1); } #again .big svg { height: 15vh; }
+
+/* Pfützen-Platschen: große Punktzahl mit Tropfen, Zahlen springen aus der Pfütze */
+#nass { position: fixed; z-index: 2; left: calc(var(--u) * 2); top: calc(var(--u) * 1.4); display: flex; align-items: center; gap: .15em; font: 400 calc(var(--u) * 7)/1 Bagel, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); } #nass svg { height: 1.05em; } #nass.hit { animation: nass .3s; } @keyframes nass { 40% { transform: scale(1.22) rotate(-3deg); } }
+.plus { position: fixed; z-index: 2; font: 400 calc(var(--u) * 5)/1 Bagel, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .18em var(--ink); animation: plus 1s forwards cubic-bezier(.2, .9, .4, 1); pointer-events: none; } .plus.gold { color: var(--sun); font-size: calc(var(--u) * 7); } @keyframes plus { from { transform: translate(-50%, 0) scale(.3); } 35% { transform: translate(-50%, -14vh) scale(1.15); opacity: 1; } to { transform: translate(-50%, -24vh) scale(1); opacity: 0; } }
+.tiny[data-game=pfuetzen] #clock { left: auto; right: calc(var(--u) * 2.4); text-align: right; }
+.tiny[data-game=pfuetzen][data-state=result] #rows, .tiny[data-game=pfuetzen][data-state=result] #scores { display: block; } .tiny[data-game=pfuetzen][data-state=result] #scores { bottom: auto; top: calc(18vh + var(--u) * 22.5); width: calc(var(--u) * 25); } .tiny[data-game=pfuetzen][data-state=result] .row { left: 50%; margin-left: calc(var(--u) * -12.5); top: 18vh; --c: #2f8dff !important; }
+.tiny[data-game=pfuetzen][data-state=result] #again { left: 3vw; right: 3vw; } .tiny[data-game=pfuetzen][data-state=result] #again .big { width: calc(var(--u) * 24); }

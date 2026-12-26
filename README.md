@@ -2,9 +2,9 @@
 
 ![Das Menü mit den Spielen](docs/menue.jpg)
 
-Vierzehn Bewegungsspiele, acht für ein oder zwei Kinder, vier für bis zu vier Personen und zwei für Kleine ab drei Jahren, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
+Fünfzehn Bewegungsspiele, acht für ein oder zwei Kinder, vier für bis zu vier Personen und drei für Kleine ab drei Jahren, gesteuert mit dem ganzen Körper: laufen, hüpfen, ducken, boxen, werfen, tanzen, fliegen. Es braucht nur einen Laptop mit Webcam oder ein iPad, am besten am Fernseher. Kein Konto, keine Installation, keine Werbung.
 
-*Fourteen webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
+*Fifteen webcam motion games for one to four players that run entirely in the browser. No install, no account, the camera picture never leaves your computer. The games speak German. MIT licensed, contributions welcome.*
 
 ## Spielen
 
@@ -86,18 +86,20 @@ Im Abenteuerlauf rollt in den meisten Leveln zwischendurch etwas hinter euch her
 
 ### Für Kleine ab 3 Jahren
 
-Hinter der Kachel „Für Kleine“ warten zwei Spiele ohne Punkte, ohne Level und ohne Verlieren. Jedes braucht nur eine Bewegung, eine Runde dauert ein bis zwei Minuten. Ein bis vier Kinder spielen zusammen: Wer im Bild ist, macht mit, wer wegläuft, fehlt nicht.
+Hinter der Kachel „Für Kleine“ warten drei Spiele ohne Level und ohne Verlieren. Punkte gibt es nur bei Pfützen-Platschen. Jedes braucht nur eine Bewegung, eine Runde dauert ein bis zwei Minuten. Ein bis vier Kinder spielen zusammen: Wer im Bild ist, macht mit, wer wegläuft, fehlt nicht.
 
 | Spiel | So geht es | Abwechslung |
 | --- | --- | --- |
 | Ballon-Platzen | Die Kinder sehen sich selbst wie im Spiegel. Ballons steigen auf, jede Berührung mit Hand, Kopf oder Fuß lässt sie platzen und spielt den nächsten Ton eines Kinderlieds. In manchen steckt ein Tier. Am Ende kommt der Riesenballon, den alle zusammen kaputt hauen | jede Runde eine andere Welt: Wiese, Unterwasser, Weltraum |
 | Fenster putzen | Das Fenster ist voller Schaum, Matsch oder Schnee. Wischen legt ein lustiges Bild frei, hinter dem vierten Fenster steht das Kind selbst mit Krone | sechs Bilder, drei je Runde |
+| Pfützen-Platschen | Zu Füßen der Kinder liegen Pfützen. Hineinhüpfen bringt 10 Punkte, hineintreten 5, dann spritzt der ganze Bildschirm voll. Der Frosch zählt doppelt, die goldene Pfütze dreifach. In den letzten 12 Sekunden regnet es, dann ist überall Wasser und alles zählt doppelt. Die Punkte gehören allen zusammen | jede Runde eine andere Welt: Wiese, Limonade im Zuckerland, Dschungel |
 
 - Kleine Kinder stehen am besten gut zwei Meter vor der Kamera. Das Spiel holt sie von selbst näher heran.
+- Bei Pfützen-Platschen müssen die Füße im Bild sein, sonst zählen nur deutliche Sprünge. Eine Runde dauert 60 Sekunden, barfuß oder mit festen Schuhen.
 - Hängen bleiben kann niemand: Der Schwamm wächst mit der Zeit, und der Riesenballon platzt spätestens nach 22 Sekunden.
 - Ein Erwachsener bleibt dabei und startet die Runde.
 
-Regeln in `src/games/ballons-rules.js` und `src/games/fenster-rules.js`, Zuordnung der Kinder und Lupe in `src/crowd.js`. Ein neues Tier kommt in `src/games/klein-tiere.js` dazu, ein neues Bild als `assets/fenster-7.jpg` und in `PICS` in `src/games/fenster.js`.
+Regeln in `src/games/ballons-rules.js`, `src/games/fenster-rules.js` und `src/games/pfuetzen-rules.js`, Zuordnung der Kinder und Lupe in `src/crowd.js`. Ein neues Tier kommt in `src/games/klein-tiere.js` dazu, ein neues Bild als `assets/fenster-7.jpg` und in `PICS` in `src/games/fenster.js`.
 
 ### Beat-Party
 
