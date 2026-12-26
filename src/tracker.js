@@ -1,10 +1,12 @@
-import { Motion, assign } from './motion.js';
+import { Motion } from './motion.js';
 import { Crew } from './crew.js';
+import { Lock } from './lock.js';
 import { Crowd } from './crowd.js';
 
 export class Tracker {
   constructor() {
     this.players = [0, 1, 2, 3].map((i) => new Motion(i));
+    this.lock = new Lock(); // hält die Spieler fest, siehe lock.js
     this.crew = null; // gesetzt in den Spielen für mehrere, siehe crew.js
     this.crowd = null; // gesetzt in den Spielen für kleine Kinder: Jeder im Bild spielt mit, siehe crowd.js
     this.count = 2;
@@ -38,7 +40,7 @@ export class Tracker {
     this.video.srcObject = this.stream;
     await this.video.play();
     this.deviceId = this.stream.getVideoTracks()[0].getSettings().deviceId;
-    this.players.forEach((p) => p.reset());
+    this.players.forEach((p) => { p.reset(); p.lock = null; }); this.lock.clear();
   }
 
   async loadModel() {
@@ -57,8 +59,8 @@ export class Tracker {
     this.many = opts.halves; this.kind = this.want; this.ready = true; this.tune();
   }
 
-  // Für mehrere: schnelles Modell und zwei Bildausschnitte
-  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: many ? 3 : this.crowd ? 4 : 2, halves: many }; }
+  // Für mehrere: schnelles Modell und zwei Bildausschnitte. Gesucht wird ein Körper mehr als zu zweit nötig, damit ein Zuschauer keinen Platz belegt.
+  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: this.crowd ? 4 : 3, halves: many }; }
   get want() { return this.crew ? 'crew' : this.crowd ? 'crowd' : 'pair'; }
   // Stellt die Erkennung auf ein oder zwei, drei oder vier Kinder um. Bis die neue bereit ist, läuft die alte weiter.
   async tune() {
@@ -94,22 +96,22 @@ export class Tracker {
 
   setCount(n) {
     this.count = n; this.crew = this.crowd = null; this.tune();
-    this.players.forEach((p) => p.reset());
+    this.players.forEach((p, i) => { p.reset(); if (i >= n) p.lock = null; });
   }
 
   // Spiele für mehrere: Der Platz gehört zur Farbe, von links nach rechts
-  setCrew(n) { this.count = n; this.crowd = null; this.crew = new Crew(n); this.players.forEach((p) => p.reset()); this.tune(); }
+  setCrew(n) { this.count = n; this.crowd = null; this.crew = new Crew(n); this.players.forEach((p) => { p.reset(); p.lock = null; }); this.tune(); }
 
-  // Spiele für kleine Kinder: Wer da ist, spielt mit, wer geht, fehlt nicht
-  setCrowd(n) { this.count = n; this.crew = null; this.crowd = new Crowd(n); this.players.forEach((p) => p.reset()); this.tune(); }
+  // Spiele für kleine Kinder: Wer da ist, spielt mit, wer geht, fehlt nicht. Hier gibt es keine Zuschauer.
+  setCrowd(n) { this.count = n; this.crew = null; this.crowd = new Crowd(n); this.lock.clear(); this.players.forEach((p) => { p.reset(); p.lock = null; }); this.tune(); }
 
-  // Allein spielen: Wer die Auswahl getroffen hat, bleibt dran. Die Erkennung sucht weiter zwei Körper,
-  // damit jemand, der durchs Bild läuft, nicht mit dem Kind verwechselt wird.
+  // Allein spielen: Wer die Auswahl getroffen hat, bleibt dran. Die Erkennung sucht weiter mehrere Körper,
+  // damit jemand, der durchs Bild läuft oder auf der Couch sitzt, nicht mit dem Kind verwechselt wird.
   solo(i) {
     const P = this.players, near = P.filter((p) => p.present).sort((a, b) => b.S - a.S)[0];
     const me = P[i] || near || P[0];
     if (me !== P[0]) { const k = P.indexOf(me); [P[0], P[k]] = [P[k], P[0]]; P.forEach((p, k) => { p.index = k; }); }
-    this.count = 1; P[1].reset();
+    this.count = 1; P[1].reset(); P[1].lock = null;
   }
 
   setEasy(v) { this.players.forEach((p) => { p.easy = v; }); }
@@ -132,27 +134,52 @@ export class Tracker {
       this.busy = true;
       try {
         const h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
-        const bitmap = await this.shrink(v, w, h);
+        this.look(v, now); const bitmap = await this.shrink(v, w, h, this.covers(t));
         this.worker.postMessage({ type: 'frame', bitmap, ts: now, easier: this.easier }, [bitmap]);
       } catch (e) { this.busy = false; }
     } else {
       const t0 = performance.now();
-      const r = this.local.detect(v, now, this.easier);
+      this.look(v, now); const hide = this.covers(t), h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
+      const r = this.local.detect(hide.length ? this.paint(v, w, h, hide) : v, now, this.easier);
       this.result({ ...r, ts: now, ms: performance.now() - t0 });
     }
   }
 
   // Nicht jeder Browser (etwa ein älteres Safari) verkleinert ein Video direkt, dann geht es über eine Zeichenfläche
-  async shrink(v, w, h) {
-    if (!this.pad) try { return await createImageBitmap(v, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }); } catch { this.pad = document.createElement('canvas'); }
-    this.pad.width = w; this.pad.height = h; this.pad.getContext('2d').drawImage(v, 0, 0, w, h);
-    return createImageBitmap(this.pad);
+  async shrink(v, w, h, hide) {
+    if (hide.length) return createImageBitmap(this.paint(v, w, h, hide));
+    if (!this.direct) try { return await createImageBitmap(v, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }); } catch { this.direct = 'geht nicht'; }
+    return createImageBitmap(this.paint(v, w, h, []));
+  }
+  // Kamerabild mit abgedeckten Zuschauern
+  paint(v, w, h, hide) {
+    const c = (this.pad ||= document.createElement('canvas')); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const g = (this.padG ||= c.getContext('2d')); g.drawImage(v, 0, 0, w, h); g.fillStyle = '#777';
+    for (const b of hide) g.fillRect(b.x0 * w, b.y0 * h, (b.x1 - b.x0) * w, (b.y1 - b.y0) * h);
+    return c;
+  }
+  covers(t) {
+    if (this.crowd) return [];
+    const L = this.lock, missing = this.players.slice(0, this.count).some((p) => !(p.present && t - p.lastSeen < 0.4));
+    return L.covers(t, this.video.videoWidth / this.video.videoHeight, this.stats.poses >= 3, missing);
+  }
+  // Kleines Bild für die Kleidungsfarben, genau das Bild, das die Erkennung gerade bekommt. Allein im Bild reicht es selten.
+  look(v, now) {
+    this.px = null; if (this.crowd || !this.lock.want && now - (this.lookAt || 0) < (this.stats.poses > this.count || this.lock.people.length !== this.count ? 180 : 700)) return; this.lookAt = now;
+    const c = (this.sc ||= document.createElement('canvas')), w = 160, h = Math.round((w * v.videoHeight) / v.videoWidth); if (c.height !== h || c.width !== w) { c.width = w; c.height = h; }
+    const g = (this.sg ||= c.getContext('2d', { willReadFrequently: true })); g.drawImage(v, 0, 0, w, h); this.px = { data: g.getImageData(0, 0, w, h).data, w, h };
   }
 
   result({ poses, world, ts, ms }) {
     const t = ts / 1000, aspect = this.video.videoWidth / this.video.videoHeight;
     this.raw = poses;
-    const map = this.crew ? this.crew.assign(poses, aspect, t) : this.crowd ? this.crowd.assign(poses, aspect, t) : assign(poses, this.players, this.count, t);
+    const L = this.lock; let map;
+    if (this.crowd) map = this.crowd.assign(poses, aspect, t);
+    else {
+      L.observe(poses, aspect, t, this.px);
+      if (this.crew) { map = this.crew.assign(poses, aspect, t, L); const own = map.map((j) => (j < 0 ? null : L.people.find((k) => k.j === j))); L.mark(own.filter(Boolean), own.every(Boolean)); }
+      else map = L.assign(this.players.slice(0, this.count));
+    }
     if (this.crew?.swapped) { this.crew.swapped = false; this.players.forEach((p) => p.reset()); }
     map.forEach((j, i) => { if (j >= 0) this.players[i].update(poses[j], world[j], aspect, t); });
     this.owner = map;

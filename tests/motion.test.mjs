@@ -1,7 +1,8 @@
 // Prüft die Bewegungserkennung mit nachgestellten Kindern: node --test tests/*.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Motion, assign, framing } from '../src/motion.js';
+import { Motion, framing } from '../src/motion.js';
+import { Lock } from '../src/lock.js';
 import { ASPECT, body, count, hopAt, jog, play, reseed, sprint } from './sim.mjs';
 
 for (const [name, opt] of [['mit Beinen', {}], ['ohne Beine im Bild', { legs: false }], ['weit weg', { S: 0.09, jitter: 0.0018 }], ['nah dran', { S: 0.24, shy: 0.25 }], ['20 Bilder je Sekunde', { fps: 20 }]]) {
@@ -44,7 +45,7 @@ test('Schläge genau auf die Kamera zu zählen auch bei schwacher Tiefenmessung'
   assert.ok(n >= 7 && n <= 9, `${n} von 8 Schlägen`);
 });
 test('Zwei Spieler behalten ihre Figur, auch wenn die Reihenfolge wechselt', () => {
-  const P = [new Motion(0), new Motion(1)], feed = (list, t) => { const map = assign(list.map((b) => b[0]), P, 2, t); map.forEach((j, i) => { if (j >= 0) P[i].update(list[j][0], list[j][1], ASPECT, t); }); };
+  const P = [new Motion(0), new Motion(1)], L = new Lock(), feed = (list, t) => { L.observe(list.map((b) => b[0]), ASPECT, t); const map = L.assign(P); map.forEach((j, i) => { if (j >= 0) P[i].update(list[j][0], list[j][1], ASPECT, t); }); };
   // x in Kamerabild: großes x ist gespiegelt links
   for (let i = 0; i < 90; i++) { const a = body({}, { x: 0.7 }), b = body({}, { x: 0.3 }); feed(i % 2 ? [a, b] : [b, a], i / 30); }
   assert.ok(P[0].camX < 0.4 && P[1].camX > 0.6);
@@ -53,12 +54,12 @@ test('Zwei Spieler behalten ihre Figur, auch wenn die Reihenfolge wechselt', () 
 });
 
 test('Allein: wer durchs Bild läuft, übernimmt die Figur nicht', () => {
-  const P = [new Motion(0), new Motion(1)]; let wrong = 0;
+  const P = [new Motion(0)], L = new Lock(); let wrong = 0;
   for (let i = 0; i < 300; i++) {
     const t = i / 30, list = [body({}, { x: 0.5 })];
     if (i > 60 && i < 240) list.unshift(body({}, { x: 0.05 + (i - 60) / 200, S: 0.27 })); // Erwachsener läuft vorbei
     if (i > 140 && i < 155) list.pop(); // und verdeckt das Kind kurz
-    const j = assign(list.map((b) => b[0]), P, 1, t)[0]; if (j < 0) continue;
+    L.observe(list.map((b) => b[0]), ASPECT, t); if (i === 50) L.close(P); const j = L.assign(P)[0]; if (j < 0) continue;
     if (i > 60 && i < 240 && list.length === 2 && j === 0 || list.length === 1 && i > 140 && i < 155) wrong++;
     P[0].update(list[j][0], list[j][1], ASPECT, t);
   }

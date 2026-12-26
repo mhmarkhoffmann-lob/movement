@@ -3,7 +3,7 @@
 import { THREE, G, clay, mesh, part, rng, shiny, glow } from '../kit.js';
 import { Balloons } from './ballons-rules.js';
 import { beast } from './klein-tiere.js';
-import { COVER, MIRROR, PARTY, picture, screen, Tiny } from './klein-kit.js';
+import { PARTY, picture, stagePicture, Tiny } from './klein-kit.js';
 
 const PI = Math.PI, COLORS = ['#ff3d5e', '#ffb400', '#22c46a', '#2f8dff', '#a05aff', '#ff5ab8'];
 // Jede Berührung spielt den nächsten Ton eines Kinderlieds
@@ -30,11 +30,7 @@ export default class BalloonGame {
     this.rules = new Balloons(L.zoo.length); this.live = new Map(); this.free = []; this.over = false; this.bits = [];
     this.art = picture(`assets/${L.img}.jpg`); T.pics = [this.art];
     // In der Mitte das Spiegelbild, am Rand geht es weich in die gemalte Welt über
-    s.add(screen({ ...T.eyeU, art: { value: this.art }, tint: { value: new THREE.Vector3(...(L.tint || [1, 1, 1])) }, edge: { value: new THREE.Color(L.edge) } }, `${COVER}${MIRROR} uniform sampler2D art; uniform float scr, time; uniform vec3 tint, edge;
-      void main() { vec2 q = (v - vec2(0.5, 0.53)) * 2.0; float w = atan(q.y, q.x); float d = pow(pow(abs(q.x), 4.0) + pow(abs(q.y), 4.0), 0.25) + 0.018 * sin(w * 9.0 + time * 0.5) + 0.012 * sin(w * 17.0 - time * 0.7);
-        vec3 a = texture2D(art, cover(v, 2.33, scr)).rgb; float k = smoothstep(0.97, 0.8, d) * has; vec3 c = mix(a, mirror(v) * tint, k); c += edge * exp(-pow((d - 0.9) / 0.035, 2.0)) * 0.55 * has; gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`));
+    s.add(stagePicture(T, this.art, L));
     this.skins = COLORS.map((c) => mesh([...skin(c), ...string()], shiny, false).geometry);
     this.gold = mesh([...skin('#ffc400'), ...string()], shiny, false).geometry;
     this.rain = mesh([...COLORS.map((c, k) => part(new THREE.SphereGeometry(1, 5, 18, (k * PI) / 3, PI / 3), c, [0, 0, 0], [0, 0, 0], [1, 1.14, 1])), part(G.cone, '#ff3d5e', [0, -1.2, 0], [0, 0, 0], [0.17, 0.2, 0.17]), ...string()], shiny, false).geometry;

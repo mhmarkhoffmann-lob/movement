@@ -164,7 +164,9 @@ class App {
   }
   openSettings() { if (this.game) this.showMenu(); $('#settings').showModal(); if (!this.tracker.keyboard) this.fillCameras(); }
 
-  go(state) { this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
+  go(state) {
+    if (['menu', 'ready', 'result'].includes(state)) this.tracker.lock.open(state === 'ready');
+    this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
     const up = !this.tracker.keyboard && !this.kind?.tiny && // Kleine Kinder reißen ständig die Arme hoch
@@ -227,7 +229,8 @@ class App {
 
   ready(dt) {
     const P = this.tracker.players.slice(0, this.count), miss = P.map((p, i) => (p.present ? -1 : i)).filter((i) => i >= 0);
-    const who = $('#who');
+    const who = $('#who'), L = this.tracker.lock; if (L.changes !== this.seenChanges && !(this.cd > 0)) { this.seenChanges = L.changes; this.ok = 0; }
+    document.body.classList.toggle('guests', L.guests > 0);
     if (this.kind.tiny) { // Kein Stillstehen, kein Zählen: Sobald jemand da ist, geht es los
       const here = P.some((p) => p.present); if (here && !this.ok) this.sound.say(this.kind.hello); this.ok = here ? this.ok + dt : 0; who.textContent = here ? '' : 'Stellt euch vor die Kamera';
       if (this.ok > 2.6) { P.forEach((p) => p.take()); this.go('play'); this.sound.play('go'); } return;
@@ -241,15 +244,15 @@ class App {
     if (miss.length) {
       this.ok = 0; this.alone += dt;
       who.textContent = this.tracker.crew ? `${P.length - miss.length} von ${P.length} sind da. Stellt euch nebeneinander, alle ganz im Bild, etwa drei bis vier Meter weg.` : this.count === 1 ? 'Stell dich vor die Kamera, am besten zwei große Schritte weg.' : miss.length === 2 ? 'Stellt euch vor die Kamera, am besten zwei große Schritte weg.' : `${this.names[miss[0]]} fehlt noch. Stellt euch nebeneinander.`;
-    } else { this.ok += dt; who.textContent = this.tracker.crew ? 'Super! Merkt euch euren Platz: Er gehört zu eurer Farbe.' : this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.quick = true; } }
+    } else { this.ok += dt; who.textContent = L.guests && !this.tracker.keyboard ? 'Falsche Person markiert? Wer spielt, hebt eine Hand.' : this.tracker.crew ? 'Super! Merkt euch euren Platz: Er gehört zu eurer Farbe.' : this.count === 1 ? 'Super, bleib so stehen!' : 'Super, bleibt so stehen!'; if (this.ok > 1 && this.st > (this.quick ? 1 : 4.5)) { $('#how').hidden = true; who.textContent = 'Kurz still stehen.'; this.cd = 3.999; $('#count').textContent = ''; P.forEach((p) => p.calibrate(3)); this.tracker.lock.close(this.tracker.crew ? [] : P); this.quick = true; } }
   }
 
   finish() {
-    if (this.kind.tiny) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
+    if (this.kind.tiny && !this.kind.points) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
       document.body.dataset.rows = 0; $('#result h2').textContent = 'Super gemacht!'; $('#rows').textContent = $('#scores').textContent = ''; $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`;
       this.next = []; this.step = null; this.tally = this.shown = 9; this.podium = new Podium(this, TEAM, -1); this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say('Super gemacht!'); return;
     }
-    const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : ''), date = Date.now();
+    const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : r.board ? `.${r.board}` : ''), date = Date.now();
     r.rows.forEach((x) => { x.name ??= this.names[x.i]; });
     const list = [...store.get('scores.' + id, []), ...(r.scores || r.rows).map((x) => ({ name: x.name, value: x.value, level: x.level?.n, tries: x.level?.tries, date, i: x.i }))].sort((a, b) => b.value - a.value).slice(0, 5);
     store.set('scores.' + id, list);
@@ -265,6 +268,7 @@ class App {
     $('#levelB').hidden = fresh; $('#levelB').textContent = ns.every((n) => n === ns[0]) ? `Level ${ns[0]} nochmal` : 'Level nochmal'; $('#againB').textContent = fresh ? 'Nochmal!' : 'Von vorn';
     this.step = r.next; $('#menuB').textContent = this.kind.stages ? 'Alle Level' : 'Anderes Spiel';
     if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
+    if (this.kind.tiny) { $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`; }
     const cast = this.kind.cast?.(this.variant) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
     this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }
@@ -359,6 +363,14 @@ class App {
     const g = c.getContext('2d'); g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(this.tracker.video, 0, 0, w, h); g.lineCap = 'round'; g.lineWidth = lw;
     this.tracker.raw.forEach((l, j) => { const i = this.tracker.owner?.indexOf(j) ?? -1; g.strokeStyle = i < 0 ? '#ffffff88' : HEROES[i].color; for (const [a, b] of [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [0, 11], [0, 12]]) { if (Math.min(l[a].visibility ?? 1, l[b].visibility ?? 1) < 0.3) continue; g.beginPath(); g.moveTo(l[a].x * w, l[a].y * h); g.lineTo(l[b].x * w, l[b].y * h); g.stroke(); } });
     g.restore();
+    // Vor dem Start steht der Name über dem Kopf, im Spiel zu mehreren reicht das Schloss in der Farbe. Das Schloss zeigt: Diese Person ist fest zugeordnet.
+    if (this.tracker.crowd || !['ready', 'play', 'pause'].includes(this.state)) return;
+    const s = h * (this.state === 'ready' || c.id === 'debug' ? 0.1 : 0.16), shut = this.tracker.lock.closed; g.font = `${s}px "Bagel", sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    (this.tracker.owner || []).forEach((j, i) => {
+      const l = j >= 0 && this.tracker.raw[j]; if (!l) return; const name = shut && this.count > 1 ? '' : this.names[i], b = g.measureText(name).width + s * (!name ? 1.3 : shut ? 1.5 : 0.7), x = clamp((1 - l[0].x) * w - b / 2, 2, w - b - 2), y = clamp(l[0].y * h - s * 1.7, s * 0.7, h - s);
+      g.fillStyle = HEROES[i].color; g.beginPath(); g.roundRect(x, y - s * 0.65, b, s * 1.3, s * 0.4); g.fill(); g.fillStyle = '#fff'; g.fillText(name, x + s * 0.35, y);
+      if (shut) { const q = x + b - s * 0.65; g.fillRect(q - s * 0.3, y - s * 0.05, s * 0.6, s * 0.42); g.strokeStyle = '#fff'; g.lineWidth = s * 0.12; g.beginPath(); g.arc(q, y - s * 0.08, s * 0.19, Math.PI, 0); g.stroke(); }
+    });
   }
   debug() {
     const c = $('#debug'), v = this.tracker.video, s = this.tracker.stats; if (v.readyState >= 2) { c.width = 960; c.height = Math.round((960 * v.videoHeight) / v.videoWidth); this.skeleton(c, c.width, c.height, 8); c.style.objectFit = 'contain'; }

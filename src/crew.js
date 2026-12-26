@@ -1,5 +1,6 @@
 // Drei oder vier Kinder gleichzeitig: Wer steht auf welchem Platz, wer ist gerade nach vorne gerannt, wer bewegt sich?
 // Der Platz gehört zur Farbe. Ganz links im Bild steht immer Spieler 1, rechts daneben Spieler 2 und so weiter.
+import { behind, blend, unlike } from './lock.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (dt, tau) => 1 - Math.exp(-dt / tau);
 
@@ -37,9 +38,16 @@ export class Crew {
   // Zurück am Platz?
   back(i) { const s = this.slots[i]; return s.near < 1.17; }
 
-  assign(poses, aspect, t) {
+  // lock: weiß, wer nur zuschaut (siehe lock.js)
+  assign(poses, aspect, t, lock) {
     const dt = clamp(t - this.t, 0.005, 0.3), n = this.n; this.t = t;
     let obs = poses.map((l, j) => ({ j, l, x: 1 - (l[11].x + l[12].x + l[23].x + l[24].x) / 4, S: torso(l, aspect) })).filter((o) => o.S > 0.045 && o.x > -0.05 && o.x < 1.05);
+    if (lock) { // Auf der Couch zählt niemand mit. Wer sich aber auf einen freien Platz stellt, ist dabei.
+      const who = (o) => lock.people.find((k) => k.j === o.j), field = this.homing && lock.field();
+      for (const o of obs) o.k = who(o);
+      if (field) obs = obs.filter((o) => field.includes(who(o))).sort((a, b) => field.indexOf(who(a)) - field.indexOf(who(b))).slice(0, n);
+      else obs = obs.filter((o) => { const k = who(o); if (!k) return false; const free = k.sit < 0.35 && this.slots.some((s) => t - s.seen > 1.5 && s.hx !== null && Math.abs(s.hx - k.x) < 0.1 && !behind(k, s.foot, s.hS)); k.stand = free ? k.stand + dt : 0; k.fits = k.stand > 1.2; if (k.fits) k.watch = 0; return k.watch < 0.5; });
+    }
     this.count = obs.length;
     const out = Array(n).fill(-1);
     if (this.homing) {
@@ -60,7 +68,11 @@ export class Crew {
   match(obs, t) {
     const n = this.n, cost = this.slots.map((s) => obs.map((o) => {
       if (s.hx === null && s.seen < -1e8) return 0.3;
-      const gap = t - s.seen, last = Math.abs(o.x - s.x) + 0.3 * Math.abs(Math.log(o.S / (s.S || o.S)));
+      const k = this.homing ? null : o.k, gap = t - s.seen;
+      if (k && !k.fits && s.look) { // Andere Kleidung oder ein Platz weiter hinten: Das ist ein Zuschauer
+        const d = unlike(s.look, k.look); if (d > 0.25 || (d === null && (gap > 0.25 || Math.abs(o.x - s.x) > 0.02 || Math.abs(Math.log(o.S / (s.S || o.S))) > 0.15)) || (gap > 0.25 && d > 0.12 && behind(k, s.foot, s.hS))) return 9;
+      }
+      const last = Math.abs(o.x - s.x) + 0.3 * Math.abs(Math.log(o.S / (s.S || o.S)));
       const home = s.hx === null ? 9 : Math.abs(o.x - s.hx) + 0.3 * Math.abs(Math.log(o.S / s.hS)) + 0.02;
       const c = gap < 0.25 ? last : Math.min(last + Math.min(0.1, gap * 0.05), home);
       return c > 0.17 + Math.min(0.2, Math.max(0, gap) * 0.25) ? 9 : c;
@@ -79,6 +91,7 @@ export class Crew {
   see(i, o, dt, t, aspect, learn) {
     const s = this.slots[i], fresh = t - s.seen > 0.6; s.x = o.x; s.S = fresh || !s.S ? o.S : s.S + (o.S - s.S) * ease(dt, 0.07); s.seen = t;
     if (learn) { const k = s.hx === null ? 1 : ease(dt, 0.4); s.hx = s.hx === null ? o.x : s.hx + (o.x - s.hx) * k; s.hS = s.hS ? s.hS + (o.S - s.hS) * k : o.S; }
+    if (o.k) { if (learn || o.k.fits) { s.look = o.k.look; s.foot = o.k.foot; } else if (!(unlike(s.look, o.k.look) > 0.15)) s.look = blend(s.look, o.k.look, ease(dt, 8)); }
     const near = s.hS ? s.S / s.hS : 1; s.near = near;
     // Kinder wandern mit der Zeit etwas, der Platz wandert langsam mit
     if (!learn && s.hx !== null && near > 0.5 && near < 1.12 && s.move < 0.8) { const k = ease(dt, near < 0.88 ? 3 : 9); // stand jemand beim Einmessen zu weit vorne, rückt der Platz nach hinten
@@ -99,7 +112,7 @@ export class Crew {
     const S = this.slots, calm = S.every((s, i) => this.here(i, 0.3) && s.near < 1.2);
     const wrong = calm && S.some((s, i) => i && s.x < S[i - 1].x - 0.05);
     this.crossed = wrong ? this.crossed + dt : 0; if (this.crossed < 0.8) return;
-    this.crossed = 0; const now = S.map(({ x, S: size }) => ({ x, size })).sort((a, b) => a.x - b.x);
-    S.forEach((s, i) => { s.x = s.hx = now[i].x; s.S = s.hS = now[i].size; s.near = 1; s.q = null; }); this.swapped = true;
+    this.crossed = 0; const now = S.map(({ x, S: size, look, foot }) => ({ x, size, look, foot })).sort((a, b) => a.x - b.x);
+    S.forEach((s, i) => { s.x = s.hx = now[i].x; s.S = s.hS = now[i].size; s.near = 1; s.q = null; s.look = now[i].look; s.foot = now[i].foot; }); this.swapped = true;
   }
 }
