@@ -266,7 +266,7 @@ Am Ende startet „Nochmal“ dasselbe Level, daneben geht es zum nächsten, sob
 
 ## Zurück ins Menü
 
-Unten rechts auf „Spiel beenden“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten. In den Spielen für Kleine geht es nur mit Knopf oder `Esc`, denn kleine Kinder reißen ständig die Arme hoch.
+Unten rechts auf „Zurück“ klicken, `Esc` drücken oder beide Hände gut zwei Sekunden über dem Kopf halten. Das führt immer genau einen Bildschirm zurück, vom Spiel also zur Levelauswahl und von dort ins Menü. In den Spielen für Kleine geht es nur mit Knopf oder `Esc`, denn kleine Kinder reißen ständig die Arme hoch.
 
 ## Tasten
 

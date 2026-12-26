@@ -30,7 +30,7 @@
 <section id="ready" hidden><h2></h2><ul id="how"></ul><p id="who"></p><div id="count"></div></section>
 <section id="result" hidden><h2></h2><div id="rows"></div><ol id="scores"></ol><div id="again"></div></section>
 <button id="back" class="big" hidden>Zurück</button>
-<button id="quit" hidden><i></i><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>Spiel beenden</button>
+<button id="quit" hidden><i></i><svg viewBox="0 0 24 24"><path d="M14 4l-8 8 8 8M7 12h14" fill="none" stroke-linejoin="round" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>Zurück</button>
 <div id="cursors"></div>
 <div id="turn"><p>Bitte quer drehen</p></div>
 <div id="check" hidden><p></p><canvas id="mirror"></canvas></div>
@@ -50,7 +50,7 @@
 </section>
 <dialog id="settings">
   <form method="dialog">
-    <h2>Einstellungen</h2>
+    <h2>Einstellungen</h2><button type="button" id="close">Zurück</button>
     <fieldset><legend>Namen</legend><div class="names"><input id="n0" maxlength="12" aria-label="Name links"><input id="n1" maxlength="12" aria-label="Name rechts"><input id="n2" maxlength="12" aria-label="Name von Spieler 3"><input id="n3" maxlength="12" aria-label="Name von Spieler 4"></div></fieldset>
     <fieldset><legend>Schwierigkeit</legend><div class="seg" data-key="easy"><button type="button" value="1">Leicht</button><button type="button" value="0">Schwer</button></div></fieldset>
     <fieldset><legend>Leben je Level (Laufen, Boxen, Gleiten, Fliegen, Klötze)</legend><div class="seg" data-key="lives"><button type="button" value="3">3 Herzen</button><button type="button" value="5">5 Herzen</button><button type="button" value="0">Ohne</button></div></fieldset>

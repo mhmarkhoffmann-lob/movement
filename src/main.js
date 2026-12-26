@@ -121,17 +121,18 @@ class App {
       if (e.code === 'KeyD' && !this.tracker.keyboard || e.code === 'KeyX') { const v = $('#debug').hidden; $('#debug').hidden = $('#stats').hidden = !v; }
       if (e.code === 'KeyF') this.fullscreen();
       if (e.code === 'KeyM') { this.set.music = !this.set.music; this.apply(); }
-      if (e.code === 'Escape' && this.state !== 'start') this.showMenu();
+      if (e.code === 'Escape' && this.state !== 'start') this.stepBack();
       if (this.state === 'result' && /^Digit[1-3]$/.test(e.code)) document.querySelectorAll('#again .big:not([hidden])')[+e.code.at(-1) - 1]?.click();
       else if (this.state === 'menu' && /^Digit\d$/.test(e.code)) $('#posters').children[(+e.code.at(-1) || 10) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
-    $('#menuB').onclick = $('#menuB').pick = () => { const K = this.kind; this.showMenu(); if (K.stages) this.choose(K); else if (K.crew) this.choose(PARTY); else if (K.tiny) this.choose(TINY); }; $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
+    $('#menuB').onclick = $('#menuB').pick = () => this.stepBack(); $('#againB').onclick = $('#againB').pick = () => this.choose(this.kind, this.variant, this.round);
     $('#levelB').onclick = $('#levelB').pick = () => (this.step ? this.choose(this.kind, this.step.id, this.round) : this.choose(this.kind, this.variant, this.round, undefined, this.next));
     $('#quit').onclick = () => this.quit();
     // Verlässt der Browser mit Esc den Vollbildmodus, bekommt die Seite die Taste nicht. Dann gilt das Verlassen als Esc.
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('#quit').hidden) this.quit(); });
-    $('#back').onclick = $('#back').pick = () => { this.sound.play('select'); this.showMenu(); };
+    $('#back').onclick = $('#back').pick = () => this.stepBack();
+    $('#close').onclick = () => dlg.close();
   }
 
   async begin() {
@@ -166,7 +167,7 @@ class App {
 
   go(state) {
     if (['menu', 'ready', 'result'].includes(state)) this.tracker.lock.open(state === 'ready');
-    this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
+    this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause', 'result'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
     const up = !this.tracker.keyboard && !this.kind?.tiny && // Kleine Kinder reißen ständig die Arme hoch
@@ -174,12 +175,20 @@ class App {
     this.up = up ? this.up + dt : Math.max(0, this.up - dt * 3); const q = $('#quit'), k = clamp((this.up - 0.6 - long) / 1.6, 0, 1);
     q.classList.toggle('hold', k > 0); q.style.setProperty('--k', k); if (k >= 1) this.quit();
   }
-  quit() { this.up = 0; this.sound.play('select'); this.showMenu(); }
+  quit() { this.up = 0; this.stepBack(); }
+  // Zurück geht immer genau einen Bildschirm: vom Spiel zur Levelauswahl, von dort zur Gruppe oder ins Hauptmenü.
+  stepBack() {
+    // Esc im Vollbild meldet mancher Browser doppelt, das darf nur ein Schritt sein.
+    const now = performance.now(); if (this.busy || now - (this.backAt ?? -1e3) < 300) return; this.backAt = now; this.sound.play('select');
+    if (this.state === 'menu') { const f = this.parent; this.showMenu(); f?.(); return; }
+    const K = this.kind; this.showMenu(); if (K?.variants) this.choose(K); else if (K && this.group(K)) this.choose(this.group(K));
+  }
+  group(K) { return K.crew ? PARTY : K.tiny ? TINY : null; }
   end() { this.podium?.dispose(); this.podium = null; if (this.game) { this.game.dispose(); this.game = null; } }
 
   showMenu() {
     this.end(); this.round = undefined; if (this.tracker.count !== 2 || this.tracker.crew || this.tracker.crowd) this.tracker.setCount(2);
-    this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = null;
+    this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = this.parent = null;
     this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, note: g.note, pick: () => this.choose(g) })));
   }
   // Plakate im Menü: Spiele, oder die Welten eines Spiels
@@ -196,11 +205,11 @@ class App {
   // Erst die Welt (falls es mehrere gibt), dann allein oder zu zweit, dann geht es los.
   async choose(K, variant, n, by, start) {
     if (K.games) { // Spiele für mehrere stehen hinter einer gemeinsamen Kachel
-      this.sound.play('select'); this.ask = K.ask; $('#back').hidden = false;
+      this.sound.play('select'); this.ask = K.ask; $('#back').hidden = false; this.parent = null;
       this.posters(K.games.map((g) => ({ img: g.id, title: g.title, note: g.note, pick: () => this.choose(g) }))); return;
     }
     if (K.variants && !variant) {
-      this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false;
+      this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false; this.parent = this.group(K) && (() => this.choose(this.group(K)));
       if (K.tiles) { this.posters(K.tiles(this).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) }))); return; }
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
@@ -208,13 +217,13 @@ class App {
     if (K.tiny) n = 4; // wer im Bild ist, spielt mit: keine Frage nach der Zahl der Kinder
     if (K.crew && !n) {
       if (K.counts.length === 1) return this.choose(K, variant, K.counts[0]);
-      this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.faces ||= {};
+      this.sound.play('select'); this.ask = 'Wie viele seid ihr?'; this.sound.say(this.ask); $('#back').hidden = false; this.parent = () => this.choose(K.variants ? K : PARTY); this.faces ||= {};
       this.posters(K.counts.map((k) => ({ src: (this.faces[k] ||= this.menu.portrait(this.r, TEAM.slice(0, k))), title: ['', '', 'Zu zweit', 'Zu dritt', 'Zu viert'][k], note: 'Nebeneinander vor der Kamera', pick: () => this.choose(K, variant, k) })));
       return;
     }
     if (!n) {
       const cast = K.cast?.(variant) || ['fox', 'dragon'];
-      this.sound.play('select'); this.ask = 'Allein oder zu zweit?'; this.sound.say(this.ask); $('#back').hidden = false;
+      this.sound.play('select'); this.ask = 'Allein oder zu zweit?'; this.sound.say(this.ask); $('#back').hidden = false; this.parent = K.variants ? () => this.choose(K) : null;
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
     }
@@ -302,7 +311,7 @@ class App {
 
   frame(now) {
     const raw = (now - this.last) / 1000; this.last = now; const dt = clamp(raw, 0.001, 0.05); this.t += dt; this.st = (this.st || 0) + dt;
-    this.tracker.tick(now); if (!$('#quit').hidden) this.raised(dt);
+    this.tracker.tick(now); if (['ready', 'play', 'pause'].includes(this.state)) this.raised(dt);
     this.stage.punch = Math.max(0, this.stage.punch - dt * 3.2); if (this.stage.punch > 0) this.stage.punch *= Math.exp(-4 * dt);
     if (this.state === 'start') { this.menu.update(dt, this.t); this.draw(this.menu, dt); return; }
     const P = this.tracker.players.slice(0, this.count);
