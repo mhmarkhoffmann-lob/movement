@@ -123,6 +123,7 @@ class App {
       if (e.code === 'KeyM') { this.set.music = !this.set.music; this.apply(); }
       if (e.code === 'Escape' && this.state !== 'start') this.stepBack();
       if (this.state === 'result' && /^Digit[1-3]$/.test(e.code)) document.querySelectorAll('#again .big:not([hidden])')[+e.code.at(-1) - 1]?.click();
+      else if (this.state === 'menu' && /^Arrow(Left|Right)$/.test(e.code)) { const b = $(e.code === 'ArrowLeft' ? '#less' : '#more'); if (!b.hidden) b.click(); }
       else if (this.state === 'menu' && /^Digit\d$/.test(e.code)) $('#posters').children[(+e.code.at(-1) || 10) - 1]?.click();
     });
     $('#again').innerHTML = '<button class="big" id="menuB">Anderes Spiel</button><div class="side"><button class="big" id="levelB"></button><button class="big" id="againB"></button></div>';
@@ -193,7 +194,7 @@ class App {
   }
   // Plakate im Menü: Spiele, oder die Welten eines Spiels
   posters(list) {
-    const box = $('#posters'); box.dataset.n = list.length; box.classList.toggle('many', !this.kind && !this.ask && list.length > 6); box.style.setProperty('--cols', Math.ceil(list.length / 2)); this.dwell.clear(); this.st = 0;
+    $('#less').hidden = $('#more').hidden = true; const box = $('#posters'); box.dataset.n = list.length; box.classList.toggle('many', !this.kind && !this.ask && list.length > 6); box.style.setProperty('--cols', Math.ceil(list.length / 2)); this.dwell.clear(); this.st = 0;
     box.replaceChildren(...list.map((p) => {
       const b = document.createElement('button'), best = p.score && store.get('scores.' + p.score, [])[0]; b.className = `poster${p.locked ? ' locked' : ''}`;
       b.innerHTML = `<img src="${p.src || `assets/${p.img}.jpg`}" alt="">${p.n ? `<i>${p.n}</i>` : ''}<h3>${p.title}</h3><small></small>`;
@@ -201,6 +202,16 @@ class App {
       if (p.stars != null) b.querySelector('small').innerHTML = [1, 2, 3].map((k) => `<b class="${p.stars >= k ? 'got' : ''}">★</b>`).join('');
       b.onclick = () => p.pick(); b.pick = p.pick; return b;
     }));
+  }
+  // Levelauswahl, zehn auf einer Seite. Ohne Angabe die Seite des zuletzt gespielten Levels, sonst die mit dem höchsten offenen.
+  page(K, at) {
+    const all = K.tiles(this), pages = Math.ceil(all.length / 10), last = this.kind === K || !this.lastLevel || this.lastLevel.K !== K ? null : all.findIndex((v) => v.id === this.lastLevel.id);
+    if (at === undefined) { const open = all.findLastIndex((v) => !v.locked), done = Object.keys(this.store.get(`${K.id}.stars`, {})).length; at = Math.floor((last ?? (this.set.open ? Math.min(done, all.length - 1) : Math.max(0, open))) / 10); }
+    at = clamp(at, 0, pages - 1); this.posters(all.slice(at * 10, at * 10 + 10).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) })));
+    for (const [id, to] of [['#less', at - 1], ['#more', at + 1]]) {
+      const b = $(id); b.hidden = to < 0 || to >= pages; if (b.hidden) continue;
+      b.querySelector('span').textContent = `Level ${to * 10 + 1} bis ${Math.min(all.length, to * 10 + 10)}`; b.onclick = b.pick = () => { this.sound.play('select'); this.page(K, to); };
+    }
   }
   // Erst die Welt (falls es mehrere gibt), dann allein oder zu zweit, dann geht es los.
   async choose(K, variant, n, by, start) {
@@ -210,7 +221,7 @@ class App {
     }
     if (K.variants && !variant) {
       this.sound.play('select'); this.ask = K.ask || 'Welche Welt?'; $('#back').hidden = false; this.parent = this.group(K) && (() => this.choose(this.group(K)));
-      if (K.tiles) { this.posters(K.tiles(this).map((v) => ({ ...v, pick: () => (v.locked ? (this.sound.play('squeak', 0), this.ask = `${v.note}!`) : this.choose(K, v.id)) }))); return; }
+      if (K.tiles) { this.page(K); return; }
       this.posters(K.variants.map((v) => ({ img: v.img, title: v.title, score: `${K.id}.${v.id}`, pick: () => this.choose(K, v.id) })));
       return;
     }
@@ -227,7 +238,7 @@ class App {
       this.posters([1, 2].map((k) => ({ src: this.menu.portrait(this.r, cast.slice(0, k)), title: k === 1 ? 'Allein' : 'Zu zweit', note: k === 1 ? 'Ein Kind, ganzer Bildschirm' : 'Nebeneinander vor der Kamera', pick: (i) => this.choose(K, variant, k, i) })));
       return;
     }
-    if (this.busy) return; this.busy = true; this.variant = variant; this.start = start; $('#back').hidden = true;
+    if (this.busy) return; this.busy = true; this.variant = variant; this.lastLevel = { K, id: variant }; $('#less').hidden = $('#more').hidden = true; this.start = start; $('#back').hidden = true;
     this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
     this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
@@ -316,7 +327,7 @@ class App {
     if (this.state === 'start') { this.menu.update(dt, this.t); this.draw(this.menu, dt); return; }
     const P = this.tracker.players.slice(0, this.count);
     if (this.state === 'menu') {
-      this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster:not(.locked), #back:not([hidden])')]);
+      this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster:not(.locked), #back:not([hidden]), .turn:not([hidden])')]);
       const h = this.tracker.keyboard ? 'Mit den Zifferntasten wählen' : this.tracker.stats.light < 0.16 ? 'Es ist zu dunkel. Macht bitte mehr Licht an.' : !P.some((p) => p.present) ? 'Stellt euch vor die Kamera' : P.some((p) => p.present && p.S > 0.42) ? 'Geht einen Schritt zurück' : this.ask || 'Hand heben und auf ein Spiel halten';
       if ($('#hint').textContent !== h) $('#hint').textContent = h;
     } else {

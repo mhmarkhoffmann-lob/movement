@@ -1,5 +1,5 @@
 // Pinguin-Bowling: Arm hochschwingen wirft, danach lenkt der Arm die rollende Kugel über die lange Bahn. Beide spielen gleichzeitig.
-import { W, LEN, R, STARS, BLOCKS, HOLES, ROUNDS, STAGES, EDGE, G as GRAVITY, JUMP, steering, drift, layout, kick } from './bowling-rules.js';
+import { W, LEN, R, STARS, BLOCKS, HOLES, ROUNDS, STAGES, EDGE, G as GRAVITY, JUMP, LOOP, steering, drift, layout, kick } from './bowling-rules.js';
 import { LANDS, tree } from './bowling-lands.js';
 import RAPIER from '../../vendor/rapier.mjs';
 import { THREE, G, part, fuse, mesh, clay, shiny, ice, glow, bend, sun, Confetti, backdrop, clamp, damp, mix, dispose, rng } from '../kit.js';
@@ -30,8 +30,11 @@ const FORMS = {
   wedge: { at: rows(4, 3, 2, 1), slide: 0, pace: 0 },
   gap: { at: [-1, 1].flatMap((s) => [[0.8, 0], [0.39, 0.42], [0.82, 0.84], [0.41, 1.26], [0.8, 1.6]].map(([x, z]) => [s * x, z])), slide: 0, pace: 0 },
   train: { at: rows(2, 2, 2, 2, 2), slide: 0.8, pace: 0.9 },
-  snake: { at: Array.from({ length: 10 }, (_, k) => [Math.sin(k * 0.75) * 0.42, k * 0.3]), slide: 0.6, pace: 1.2 },
+  snake: { at: Array.from({ length: 10 }, (_, k) => [Math.sin(k * 0.75) * 0.42, k * 0.3]), slide: 0.6, pace: 1.2, mines: [[1.05, 0.4], [-1.05, 1.5], [0.9, 2.2]] },
+  wheel: { at: Array.from({ length: 10 }, (_, k) => [Math.cos(k * 0.628) * 1.02, 0.95 + Math.sin(k * 0.628) * 0.88]), spin: 0.55, mines: [[0, 0.95], [1.2, 0], [-1.2, 1.9]] }, // Karussell
 };
+const MINES = [[1.15, 0.1], [-1.15, 0.9], [1.15, 1.7]]; // Plätze für TNT, wo die Aufstellung nichts anderes sagt
+FORMS.gap.mines = [[0, 0.8], [0, 1.7], [0, 0]];
 
 const crownGeo = () => fuse([part(G.cyl, '#ffd21f', [0, 0.4, 0], [0, 0, 0], [0.11, 0.07, 0.11]), ...[0, 1, 2, 3, 4].map((k) => part(G.cone, '#ffd21f', [Math.sin(k * 1.257) * 0.09, 0.48, Math.cos(k * 1.257) * 0.09], [0, 0, 0], [0.04, 0.13, 0.04])), part(G.lowBall, '#ff3d6e', [0, 0.41, 0.11], [0, 0, 0], 0.028)]);
 // Felder auf der Bahn. Alle liegen flach auf dem Eis, nur die Schanze steigt an.
@@ -40,10 +43,28 @@ const PADS = {
   boost: { r: 0.62, c: '#46e6ff', geo: () => [part(G.box, '#15306a', [0, 0.012, 0], [0, 0, 0], [1.1, 0.02, 1.7]), ...[0, 1, 2].flatMap((k) => [-1, 1].map((q) => part(G.box, k % 2 ? '#ffffff' : '#46e6ff', [q * 0.2, 0.035, 0.5 - k * 0.5], [0, q * 0.8, 0], [0.55, 0.02, 0.14])))] },
   big: { r: 0.6, c: '#b26bff', geo: () => [part(G.cyl, '#5a2ab0', [0, 0.012, 0], [0, 0, 0], [0.62, 0.02, 0.62]), part(new THREE.TorusGeometry(0.56, 0.05, 8, 30), '#e0b0ff', [0, 0.04, 0], [Math.PI / 2, 0, 0]), part(G.ball, '#ffffff', [0, 0.95, 0], [0, 0, 0], 0.26), part(G.box, '#7dff9a', [0, 0.95, 0.24], [0, 0, 0], [0.26, 0.08, 0.08]), part(G.box, '#7dff9a', [0, 0.95, 0.24], [0, 0, 0], [0.08, 0.26, 0.08])] },
   tramp: { r: 0.72, c: '#7dff9a', geo: () => [part(G.cyl, '#1c2a6a', [0, 0.1, 0], [0, 0, 0], [0.62, 0.05, 0.62]), part(new THREE.TorusGeometry(0.64, 0.09, 8, 30), '#7dff9a', [0, 0.12, 0], [Math.PI / 2, 0, 0]), part(new THREE.TorusGeometry(0.34, 0.035, 6, 24), '#ffffff', [0, 0.16, 0], [Math.PI / 2, 0, 0]), ...[0, 1, 2, 3].map((k) => part(G.cyl, '#ff5d8f', [Math.cos(k * 1.571 + 0.785) * 0.62, 0.06, Math.sin(k * 1.571 + 0.785) * 0.62], [0, 0, 0], [0.06, 0.14, 0.06]))] },
+  loop: { r: 0.8, c: '#ff5d8f', geo: () => loopGeo(['#ff5d8f', '#ffd21f']) },
+  twist: { r: 0.8, c: '#46e6ff', geo: () => loopGeo(['#46e6ff', '#b26bff']) },
+  tnt: { r: 0.66, c: '#ff7a1f', geo: () => tntGeo(1.35) },
+  triple: { r: 0.66, c: '#7dff9a', geo: () => [part(G.cyl, '#1f7a4a', [0, 0.012, 0], [0, 0, 0], [0.64, 0.02, 0.64]), part(new THREE.TorusGeometry(0.58, 0.05, 8, 30), '#b8ffcc', [0, 0.04, 0], [Math.PI / 2, 0, 0]), ...[[-0.3, 0.75, '#ff8a1f'], [0.3, 0.75, '#46e6ff'], [0, 1.2, '#ffffff']].map(([x, y, c]) => part(G.ball, c, [x, y, 0], [0, 0, 0], 0.22))] },
+  magnet: { r: 0.66, c: '#ff3d5a', geo: () => [part(G.cyl, '#7a1f3a', [0, 0.012, 0], [0, 0, 0], [0.64, 0.02, 0.64]), part(new THREE.TorusGeometry(0.58, 0.05, 8, 30), '#ffb0c0', [0, 0.04, 0], [Math.PI / 2, 0, 0]), part(new THREE.TorusGeometry(0.27, 0.1, 8, 20, Math.PI), '#ff3d5a', [0, 0.85, 0], [0, 0, Math.PI]), ...[-1, 1].flatMap((k) => [part(G.box, '#ff3d5a', [k * 0.27, 0.95, 0], [0, 0, 0], [0.19, 0.22, 0.19]), part(G.box, '#ffffff', [k * 0.27, 1.12, 0], [0, 0, 0], [0.2, 0.16, 0.2])])] },
+  warp: { r: 0.8, c: '#b26bff', geo: () => portalGeo('#9a4af0', '#46c8ff') },
 };
+// Looping: zwei Schienen im Kreis, dazwischen Sprossen, unten ein Teppich, der die Einfahrt zeigt
+function loopGeo([a, b]) {
+  const n = 30, R0 = LOOP + 0.06;
+  return [part(G.box, '#2a1f5a', [0, 0.012, 0.3], [0, 0, 0], [1.3, 0.02, 2.6]), ...[0, 1, 2].map((k) => part(G.cone, b, [0, 0.03, 1.2 - k * 0.5], [-Math.PI / 2, 0, 0], [0.34, 0.4, 0.02])), ...[-1, 1].map((k) => part(new THREE.TorusGeometry(R0, 0.065, 8, 48), a, [k * 0.56, R0 - 0.02, 0], [0, Math.PI / 2, 0])),
+    ...Array.from({ length: n }, (_, i) => (i / n) * 6.283).map((w, i) => part(G.box, i % 2 ? '#ffffff' : b, [0, R0 - 0.02 - Math.cos(w) * R0, Math.sin(w) * R0], [-w, 0, 0], [1.1, 0.035, 0.1])), ...[-1, 1].map((k) => part(G.cyl, '#ffffff', [k * 0.78, R0 * 0.5, 0], [0, 0, k * 0.13], [0.05, R0, 0.05]))];
+}
+const tntGeo = (k = 1) => [part(G.box, '#e0302a', [0, 0.27 * k, 0], [0, 0, 0], [0.52 * k, 0.52 * k, 0.52 * k]), part(G.box, '#fff4dc', [0, 0.27 * k, 0], [0, 0, 0], [0.55 * k, 0.2 * k, 0.55 * k]), ...[[-0.15, 1], [0, 0], [0.15, 1]].flatMap(([x, t]) => (t ? [part(G.box, '#2a1530', [x * k, 0.32 * k, 0.28 * k], [0, 0, 0], [0.11 * k, 0.03 * k, 0.02]), part(G.box, '#2a1530', [x * k, 0.265 * k, 0.28 * k], [0, 0, 0], [0.032 * k, 0.12 * k, 0.02])] : [part(G.box, '#2a1530', [-0.04 * k, 0.27 * k, 0.28 * k], [0, 0, 0], [0.028 * k, 0.13 * k, 0.02]), part(G.box, '#2a1530', [0.04 * k, 0.27 * k, 0.28 * k], [0, 0, 0], [0.028 * k, 0.13 * k, 0.02]), part(G.box, '#2a1530', [0, 0.27 * k, 0.28 * k], [0, 0, 0.55], [0.028 * k, 0.13 * k, 0.02])])), part(G.cyl, '#fff0c0', [0.05 * k, 0.6 * k, 0], [0, 0, -0.4], [0.018 * k, 0.18 * k, 0.018 * k]), part(G.lowBall, '#ffb02e', [0.09 * k, 0.7 * k, 0], [0, 0, 0], 0.05 * k)];
+const portalGeo = (a, b) => [part(new THREE.TorusGeometry(0.85, 0.1, 10, 36), a, [0, 0.82, 0]), part(new THREE.TorusGeometry(0.66, 0.05, 8, 30), b, [0, 0.82, 0]), part(new THREE.TorusGeometry(0.44, 0.035, 8, 26, 5), '#ffffff', [0, 0.82, 0]), part(new THREE.TorusGeometry(0.24, 0.03, 8, 20, 4.4), b, [0, 0.82, 0], [0, 0, 2])];
+const targetGeo = () => [...[[0.42, '#ff3d4a'], [0.31, '#ffffff'], [0.2, '#ff3d4a'], [0.09, '#ffd21f']].map(([r, c], k) => part(G.cyl, c, [0, 0.62, k * 0.022], [Math.PI / 2, 0, 0], [r, 0.07, r])), part(G.box, '#8a5a3a', [0, 0.14, 0], [0, 0, 0], [0.5, 0.1, 0.24]), ...[-1, 1].map((k) => part(G.cyl, '#2a1f3c', [k * 0.17, 0.08, 0.06], [Math.PI / 2, 0, 0], [0.09, 0.3, 0.09]))];
+const HANG = 3.3; // Höhe, in der das Pendel aufgehängt ist
 const barrelGeo = () => [part(G.cyl, '#ff3d3d', [0, 0.27, 0], [0, 0, 0], [0.2, 0.54, 0.2]), ...[0.08, 0.27, 0.46].map((y) => part(new THREE.TorusGeometry(0.2, 0.025, 6, 20), '#ffd21f', [0, y, 0], [Math.PI / 2, 0, 0])), part(G.star, '#ffffff', [0, 0.27, 0.2], [0, 0, 0], 0.12), part(G.cyl, '#fff0c0', [0.04, 0.6, 0], [0, 0, -0.4], [0.015, 0.16, 0.015]), part(G.lowBall, '#ffb02e', [0.08, 0.69, 0], [0, 0, 0], 0.045)];
 const STAND = 0x00010007, FLY = 0x00040005; // Wer schon fliegt, wird von der Kugel nicht noch einmal geschoben
 const BIG = 1.6; // Größe der Riesenkugel
+const HEAVY = 1.3; // Ab dieser Größe rollt die Kugel Schneemänner platt
+const SNOW = 0.115; // So viel wächst der Schneeball je Stern
 const GOLD = 5, KING = 1.4; // Zusatzpunkte für den Gekrönten, Größe des Königs
 
 class Lane {
@@ -66,7 +87,16 @@ class Lane {
     this.holes = Array.from({ length: HOLES }, () => { const m = mesh([part(G.cyl, '#0c0720', [0, 0.012, 0], [0, 0, 0], [0.42, 0.012, 0.42]), ...[[0.5, '#c98aff'], [0.36, '#7df0ff'], [0.2, '#ff9ae0']].map(([r, c], k) => part(new THREE.TorusGeometry(r, 0.035, 6, 26, 4.6), c, [0, 0.03 + k * 0.006, 0], [Math.PI / 2, 0, k * 2]))], glow, false); game.scene.add(m); return { m }; });
     this.flame = mesh([part(new THREE.TorusGeometry(0.42, 0.07, 10, 28), '#ff7a1f', [0, 0, 0]), part(G.cone, '#ffd21f', [0, -0.03, 0], [0, 0, 0], [0.17, 0.44, 0.17]), part(G.ball, '#ff5a1f', [0, -0.2, 0], [0, 0, 0], [0.2, 0.17, 0.2])], glow, false); this.flame.visible = false; game.scene.add(this.flame);
     this.pads = (this.set.pads || []).map((kind) => { const m = mesh(PADS[kind].geo(), clay); game.scene.add(m); return { kind, m }; });
-    if (this.set.barrel) { this.barrel = { m: mesh(barrelGeo(), clay) }; game.scene.add(this.barrel.m); }
+    // Was explodiert: Knallfass und TNT zwischen den Pinguinen
+    this.bombs = [...(this.set.barrel ? ['barrel'] : []), ...Array.from({ length: this.set.mines || 0 }, () => 'tnt')].map((kind) => { const m = mesh(kind === 'tnt' ? tntGeo(0.9) : barrelGeo(), clay); game.scene.add(m); return { kind, m }; }); this.fuses = [];
+    this.barrel = this.bombs.find((o) => o.kind === 'barrel');
+    this.targets = Array.from({ length: this.set.targets || 0 }, () => { const m = mesh(targetGeo(), clay); game.scene.add(m); return { m }; });
+    this.hammers = Array.from({ length: this.set.hammers || 0 }, () => {
+      const m = mesh([part(G.cyl, '#ffd21f', [0, -1.25, 0], [0, 0, 0], [0.05, 2.5, 0.05]), part(G.ball, '#ff4a5a', [0, -2.72, 0], [0, 0, 0], 0.44), part(G.torus, '#ffffff', [0, -2.72, 0], [Math.PI / 2, 0, 0], [0.44, 0.44, 0.5])], clay), frame = mesh([...[-1, 1].map((k) => part(G.cyl, '#6a4ab0', [k * (W / 2 + 0.5), HANG / 2, 0], [0, 0, 0], [0.1, HANG, 0.1])), part(G.box, '#6a4ab0', [0, HANG, 0], [0, 0, 0], [W + 1.3, 0.2, 0.24]), part(G.star, '#ffd21f', [0, HANG + 0.05, 0.16], [0, 0, 0], 0.24)], clay);
+      game.scene.add(m, frame); return { m, frame }; });
+    if (this.set.pads?.includes('warp')) { this.exit = mesh(portalGeo('#2ab8e8', '#b26bff'), clay); game.scene.add(this.exit); }
+    if (this.set.pads?.includes('triple')) this.twinMeshes = ['#ff8a1f', '#46e6ff'].map((k) => { const m = mesh([part(new THREE.IcosahedronGeometry(1, 3), k, [0, 0, 0], [0, 0, 0], R), ...[0, 1, 2, 3].map((q) => part(G.lowBall, '#ffffff', [Math.cos(q * 1.571) * R * 0.9, 0, Math.sin(q * 1.571) * R * 0.9], [0, 0, 0], R * 0.3))], clay); m.visible = false; game.scene.add(m); return m; });
+    this.twins = [];
     if (this.set.flip) this.flips = [-1, 1].map((k) => { const m = mesh([part(G.box, '#ff3d9a', [0, 0.4, 0], [0, 0, 0], [0.12, 0.5, 3]), ...[-1, 0, 1].map((q) => part(G.star, '#ffd21f', [-k * 0.09, 0.42, q * 0.9], [0, Math.PI / 2, 0], 0.16))], glow, false); m.position.set(x + k * (W / 2 + 0.05), 0, -LEN + 1.9); game.scene.add(m); return m; });
     this.fat = 1; this.air = ''; this.power = 1; this.steer = 0; this.throws = 0; this.got = 0; this.place();
     this.pins = [];
@@ -92,22 +122,28 @@ class Lane {
       p.b.setEnabled(true); p.m.visible = true;
       p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, true); p.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); p.b.setLinvel({ x: 0, y: 0, z: 0 }, true); p.b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.b.sleep();
     }
-    if (this.barrel && all) Object.assign(this.barrel, { on: true, x: this.x + (Math.random() - 0.5) * 1.2, z: -LEN + 3.15 }), this.barrel.m.position.set(this.barrel.x, 0, this.barrel.z);
+    if (all) this.bombs.forEach((o, k) => { const at = (this.form.mines || MINES)[k - (this.barrel ? 1 : 0)]; Object.assign(o, o === this.barrel ? { on: true, x: this.x + (Math.random() - 0.5) * 1.2, z: -LEN + 3.15 } : { on: true, x: this.x + at[0], z: -LEN + 2.4 - at[1] }); o.home = o.x; o.m.position.set(o.x, 0, o.z); });
+    this.fuses = [];
     if (all) {
       this.downBefore = 0; const king = this.round >= ROUNDS - 1; // letzte Runde: Der König steht in der Mitte der hinteren Reihe
-      this.pins.forEach((p) => { this.size(p, 1); p.gold = false; });
+      this.pins.forEach((p) => { this.size(p, 1); p.gold = p.still = false; });
       const w = (q) => Math.abs(q.home - this.x) + (q.z + LEN) * 0.3, golds = king ? [...this.pins].sort((a, b) => w(a) - w(b)).slice(0, this.set.kings || 1) : [this.pins[Math.floor(Math.random() * 10)]];
-      golds.forEach((g) => { g.gold = true; g.king = king; if (king) this.size(g, KING); }); if (king) { if (this.app.state === 'play') { this.app.ui.pop(this.i, golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!', '#ffd21f'); this.app.sound.say(golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!'); this.app.sound.play('level'); } }
+      golds.forEach((g) => { g.gold = true; g.king = king; if (king) { this.size(g, this.set.giant || KING); if (this.set.giant) this.stand(g, golds.indexOf(g), golds.length); } }); if (king) { if (this.app.state === 'play') { this.app.ui.pop(this.i, this.set.giant ? (golds.length > 1 ? 'Riesenpinguine!' : 'Der Riesenpinguin!') : golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!', '#ffd21f'); if (golds.length !== 2) this.app.sound.say(golds.length > 1 ? 'Drei Könige kommen!' : 'Der König kommt!'); this.app.sound.play('level'); } }
     }
   }
+  // Riesen brauchen Platz: Sie stehen hinter den anderen
+  stand(p, k, n) { p.home = p.x = this.x + (k - (n - 1) / 2) * 1.02; p.z = -LEN + (this.form.spin ? 1.45 : 0.62); p.still = true; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, true); p.b.sleep(); }
   size(p, k) {
     if (p.k === k) return; p.k = k; p.m.scale.setScalar(k); const t = p.b.translation();
     this.g.world.removeCollider(p.shape, false); p.shape = this.g.world.createCollider(RAPIER.ColliderDesc.convexHull(this.points.map((v) => v * k)).setMass(1.3 * k).setFriction(0.7).setRestitution(0.25), p.b); p.b.setTranslation({ x: t.x, y: (PH * k) / 2, z: t.z }, true); p.b.sleep();
   }
   place() {
-    const { stars, blocks, holes, pads } = layout(this.g.n); this.got = 0;
+    const { stars, blocks, holes, pads, hammers = [], targets = [] } = layout(this.g.n); this.got = this.hits = 0;
     this.stars.forEach((o, i) => { const q = stars[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.y = 0.42 + (q[2] || 0); o.m.position.set(o.x, o.y, o.z); } });
-    this.pads.forEach((o, i) => { o.on = true; o.home = o.x = this.x + pads[i][1]; o.sway = pads[i][3] || 0; o.z = -pads[i][2]; o.m.position.set(o.x, 0, o.z); });
+    this.pads.forEach((o, i) => { o.on = !!pads[i]; o.used = !o.on; o.m.visible = o.on; o.rise = 0; if (!o.on) return; o.exit = pads[i][5] ? { x: this.x + pads[i][4], z: -pads[i][5] } : null; o.home = o.x = this.x + pads[i][1]; o.sway = pads[i][3] || 0; o.z = -pads[i][2]; o.m.position.set(o.x, 0, o.z); });
+    if (this.exit) { const o = this.pads.find((q) => q.kind === 'warp'); this.exit.visible = o.on; if (o.on) this.exit.position.set(o.exit.x, 0, o.exit.z); }
+    this.targets.forEach((o, i) => { const q = targets[i]; o.on = !!q; o.m.visible = o.on; o.m.rotation.set(0, 0, 0); if (q) { o.home = o.x = this.x + q[0]; o.z = -q[1]; o.move = q[2]; o.p = q[3]; } });
+    this.hammers.forEach((o, i) => { const q = hammers[i]; o.on = !!q; o.m.visible = o.frame.visible = o.on; o.done = false; if (q) { o.z = -q[0]; o.p = q[1]; o.m.position.set(this.x, HANG, o.z); o.frame.position.set(this.x, 0, o.z); } });
     this.fire = 0; this.ring = this.set.ring && this.throws % 3 === 1 ? { x: this.x + (stars[0][0] + stars[1][0]) / 2, z: -(stars[0][1] + stars[1][1]) / 2 } : null; this.flame.visible = !!this.ring; if (this.ring) this.flame.position.set(this.ring.x, 0.55, this.ring.z);
     this.blocks.forEach((o, i) => { const q = blocks[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.home = o.x = this.x + q[0]; o.z = -q[1]; o.move = q[2]; o.p = i * 1.7; o.m.position.set(o.x, 0, o.z); } });
     this.holes.forEach((o, i) => { const q = holes[i]; o.on = !!q; o.m.visible = o.on; if (q) { o.x = this.x + q[0]; o.z = -q[1]; o.m.position.set(o.x, 0, o.z); } });
@@ -116,6 +152,7 @@ class Lane {
   guide(dt) {
     const b = this.body.translation(), S = this.app.sound, m = this.motion;
     this.steer = damp(this.steer, this.rollT > 0.45 && m.present ? steering(m) : this.steer, 14, dt); this.slow = Math.max(0, (this.slow || 0) - dt);
+    if (this.loop) return this.ride(dt);
     if (b.z < -LEN + 3.6) return;
     const edge = W / 2 - R * this.fat - 0.05, up = this.air ? 1 : 0, pace = (this.air === 'tramp' ? 8 : this.pace) * (this.slow > 0 ? 0.55 : 1), v = this.body.linvel();
     let goal = this.steer * EDGE;
@@ -123,16 +160,39 @@ class Lane {
     if (this.set.flow && b.z > -LEN + 15) goal = clamp(goal + this.flowAt() * this.set.flow, -EDGE, EDGE);
     if (!up) for (const o of this.holes) if (o.on) { const near = 1 - Math.hypot((o.z - b.z) / 3.2, (o.x - b.x) / 1.9); if (near > 0) goal = mix(goal, o.x - this.x, Math.min(0.75, near * 1.1)); } // Der Strudel zieht, wer weit genug weg lenkt, kommt vorbei
     goal = clamp(goal, -edge, edge); const vx = damp(v.x, drift(b.x - this.x, goal), 12, dt); let vy = up ? v.y : Math.min(0, v.y), vz = damp(v.z, -pace, this.air === 'tramp' ? 30 : 3, dt);
-    if (!up) for (const o of this.pads) if (o.on && Math.abs(o.z + 0.1 - b.z) < 0.4 && Math.abs(o.x - b.x) < PADS[o.kind].r) { o.on = false; vy = this.pad(o, b) || vy; }
+    if (!up) for (const o of this.pads) if (o.on && Math.abs(o.z + 0.1 - b.z) < 0.4 && Math.abs(o.x - b.x) < PADS[o.kind].r) { o.on = false; vy = this.pad(o, b) || vy; if (this.loop || o.kind === 'warp') return; }
     this.body.setLinvel({ x: vx, y: vy, z: vz }, true); this.body.setAngvel({ x: vz / R / this.fat, y: 0, z: -vx / R / this.fat }, true);
-    for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48) + (this.fat - 1) * R && Math.abs(o.y - b.y) < 0.75) { o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, o.y, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); this.g.fx.ring(o.x, o.y, o.z, '#ffd21f', 0.8, false, 0.35); this.app.ui.combo(this.i, this.got, 'Sterne'); if (this.got === STARS) { this.total += 5; S.play('sparkle'); this.app.ui.pop(this.i, 'Alle Sterne! +5', '#ffd21f'); } }
+    if (this.magnet) for (const o of this.stars) if (o.on && o.z < b.z + 0.5 && o.z > b.z - 7) { o.x = damp(o.x, b.x, 9, dt); o.y = damp(o.y, b.y, 9, dt); o.m.position.x = o.x; }
+    for (const o of this.stars) if (o.on && Math.abs(o.z - b.z) < 0.55 && Math.abs(o.x - b.x) < (this.app.easy ? 0.58 : 0.48) + (this.fat - 1) * R + (this.twins.length ? 0.45 : 0) && Math.abs(o.y - b.y) < 0.75) this.star(o);
+    this.twins.forEach((q) => { q.x = damp(q.x, clamp(b.x + q.s * (0.3 + R * this.fat), this.x - W / 2 + R, this.x + W / 2 - R), 8, dt); q.y = b.y - R * this.fat + R; q.z = b.z + 0.12; });
     if (up) return; // in der Luft geht es über alles hinweg
     if (this.ring && Math.abs(this.ring.z - b.z) < 0.6 && Math.abs(this.ring.x - b.x) < 0.75) { // Feuerkugel: schneller, schwerer und durch Schneemänner hindurch
       this.fx('#ff7a1f', b); this.ring = null; this.flame.visible = false; this.fire = 1; this.pace *= 1.18; S.play('fire'); S.play('sparkle'); this.app.ui.pop(this.i, 'Feuerkugel!', '#ffb02e'); this.app.ui.edge(this.i, '#ff7a1f'); S.say('Feuerkugel!');
     }
     for (const o of this.holes) if (o.on && Math.hypot(o.z - b.z, o.x - b.x) < 0.42) { o.on = false; this.slow = 1.3; S.play('slide'); S.play('squeak', 0); this.app.ui.pop(this.i, 'Strudel!', '#c98aff'); this.g.fx.ring(o.x, 0.1, o.z, '#c98aff', 2, true, 0.6); this.g.fx.burst(o.x, 0.3, o.z, 24, ['#c98aff', '#7df0ff', '#ffffff'], 5, 0.9); this.body.setLinvel({ x: 0, y: 0, z: vz * 0.35 }, true); }
-    for (const o of this.blocks) if ((this.fire || this.fat > 1) && o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.35 + R * this.fat) { o.on = o.m.visible = false; this.total += 2; S.play('punch', 0.9); this.app.ui.pop(this.i, this.fire ? 'Geschmolzen! +2' : 'Plattgerollt! +2', '#ffb02e'); this.g.fx.burst(o.x, 0.5, o.z, 30, ['#ffffff', '#ffb02e', '#bfe6ff'], 6, 1); this.fx('#ffb02e', b); }
+    for (const o of this.blocks) if ((this.fire || this.fat >= HEAVY) && o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.35 + R * this.fat) { o.on = o.m.visible = false; this.total += 2; S.play('punch', 0.9); this.app.ui.pop(this.i, this.fire ? 'Geschmolzen! +2' : 'Plattgerollt! +2', '#ffb02e'); this.g.fx.burst(o.x, 0.5, o.z, 30, ['#ffffff', '#ffb02e', '#bfe6ff'], 6, 1); this.fx('#ffb02e', b); }
+    for (const o of this.targets) if (o.on && [b, ...this.twins].some((q) => Math.abs(o.z - q.z) < 0.5 && Math.abs(o.x - q.x) < 0.4 + R * this.fat)) {
+      o.on = false; o.fall = 0.6; this.total += 3; this.hits++; S.play('punch', 0.8); S.play('coin', 5); this.g.fx.burst(o.x, 0.6, o.z, 22, ['#ff3d4a', '#ffffff', '#ffd21f'], 6, 0.9); this.g.fx.ring(o.x, 0.6, o.z, '#ffd21f', 1.5); const every = this.hits > 1 && this.hits === this.targets.length; if (every) { this.total += 5; S.play('sparkle'); }
+      this.app.ui.pop(this.i, every ? 'Alle Zielscheiben! +8' : 'Zielscheibe! +3', '#ffd21f');
+    }
+    for (const o of this.hammers) if (o.on && !o.done && Math.abs(o.z - b.z) < 0.4) { const x = this.x + this.swing(o); if (Math.abs(x - b.x) < 0.38 + R * this.fat) { o.done = true; this.slow = 0.8; S.play('hit'); S.play('boing'); this.app.jolt(0.35); this.app.ui.pop(this.i, 'Gong!', '#ff4a5a'); this.g.fx.ring(b.x, 0.5, b.z, '#ff4a5a', 1.8); this.g.fx.burst(b.x, 0.5, b.z, 18, ['#ff4a5a', '#ffffff'], 5, 0.8); this.body.setLinvel({ x: Math.sign(b.x - x || 1) * 3.5, y: 0, z: vz * 0.55 }, true); return; } }
     for (const o of this.blocks) if (o.on && Math.abs(o.z - b.z) < 0.5 && Math.abs(o.x - b.x) < 0.5) { o.on = o.m.visible = false; this.slow = 0.9; S.play('hit'); this.g.fx.burst(o.x, 0.5, o.z, 26, ['#ffffff', '#bfe6ff', '#ff8a1f'], 5, 1); this.app.ui.pop(this.i, 'Rums!', '#ffffff'); this.body.setLinvel({ x: vx + Math.sign(b.x - o.x || 1) * 1.2, y: 0, z: vz * 0.5 }, true); }
+  }
+  star(o) {
+    const S = this.app.sound; o.on = o.m.visible = false; this.total++; this.got++; S.play('coin', Math.min(5, this.got - 1)); this.g.fx.burst(o.x, o.y, o.z, 6, ['#ffd21f', '#fff3a0'], 3, 0.6); this.g.fx.ring(o.x, o.y, o.z, '#ffd21f', 0.8, false, 0.35); this.app.ui.combo(this.i, this.got, 'Sterne');
+    if (this.set.grow) { const was = this.fat; this.grow(Math.min(2.1, Math.max(this.fat, 1) + SNOW)); if (was < HEAVY && this.fat >= HEAVY) { this.app.ui.pop(this.i, 'Riesenschneeball!', '#cfeaff'); S.play('rise'); } }
+    if (this.got === STARS) { this.total += 5; S.play('sparkle'); this.app.ui.pop(this.i, 'Alle Sterne! +5', '#ffd21f'); }
+  }
+  // Im Looping fährt die Kugel die Schiene entlang, danach geht es schneller weiter
+  ride(dt) {
+    const q = this.loop, b = this.body.translation(), r = LOOP - R * this.fat, was = q.a; q.a += ((this.pace * 1.05) / LOOP) * dt * (1 - 0.25 * Math.sin(q.a / 2) ** 2); const end = q.turns * 6.2832, x = damp(b.x, q.o.x, 9, dt);
+    if (Math.floor(was / 3.1416) % 2 === 0 && Math.floor(q.a / 3.1416) % 2 === 1) { this.app.sound.play('gate'); this.g.fx.ring(x, LOOP * 2, q.o.z, PADS[q.o.kind].c, 1.8); }
+    if (q.a >= end) {
+      this.loop = null; this.pace *= 1.1; const n = q.turns > 1 ? 10 : 5; this.total += n; this.body.setGravityScale(1, true); this.body.setTranslation({ x, y: R * this.fat + 0.03, z: q.o.z - 0.3 }, true); this.body.setLinvel({ x: 0, y: 0, z: -this.pace }, true);
+      this.app.sound.play('turbo'); this.app.sound.play('sparkle'); this.app.ui.pop(this.i, `${q.turns > 1 ? 'Doppel-Looping' : 'Looping'}! +${n}`, PADS[q.o.kind].c); this.fx(PADS[q.o.kind].c, { x, z: q.o.z }); return;
+    }
+    const y = LOOP - Math.cos(q.a) * r + 0.03, z = q.o.z - Math.sin(q.a) * r; this.body.setTranslation({ x, y, z }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: -this.pace / R / this.fat, y: 0, z: 0 }, true);
+    this.twins.forEach((w, k) => { const a = Math.max(0, q.a - 0.35 * (k + 1)); w.x = x + w.s * 0.3; w.y = LOOP - Math.cos(a) * (LOOP - R) + 0.03; w.z = q.o.z - Math.sin(a) * (LOOP - R); });
   }
   // Feld überrollt. Liefert bei Schanze und Trampolin das Tempo nach oben.
   pad(o, b) {
@@ -140,16 +200,26 @@ class Lane {
     if (o.kind === 'ramp') { this.air = 'ramp'; this.total += 3; S.play('launch'); pop('Schanze! +3'); return JUMP; }
     if (o.kind === 'tramp') { this.air = 'tramp'; this.total += 3; S.play('boing'); pop('Trampolin! +3'); return (GRAVITY * (LEN + b.z - 2.9)) / 8 / 2; } // landet genau bei den Pinguinen
     if (o.kind === 'boost') { this.pace *= 1.25; this.power = 1.25; S.play('turbo'); pop('Turbo!'); }
-    else { this.grow(BIG); S.play('rise'); pop('Riesenkugel!'); }
+    else if (o.kind === 'big') { this.grow(Math.max(BIG, this.fat)); S.play('rise'); pop('Riesenkugel!'); }
+    else if (o.kind === 'loop' || o.kind === 'twist') { this.loop = { o, a: 0, turns: o.kind === 'twist' ? 2 : 1 }; this.body.setGravityScale(0, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.play('rise'); }
+    else if (o.kind === 'triple') { this.twins = [-1, 1].map((side) => ({ s: side, x: b.x, y: R, z: b.z, roll: 0 })); S.play('sparkle'); S.play('spin'); pop('Dreierkugel!'); }
+    else if (o.kind === 'magnet') { this.magnet = true; S.play('shield'); pop('Sternenmagnet!'); }
+    else if (o.kind === 'tnt') { // sprengt die Mauer, in der die Kiste steht
+      const near = this.blocks.filter((q) => q.on && Math.abs(q.z - o.z) < 4); near.forEach((q) => { q.on = q.m.visible = false; this.g.fx.burst(q.x, 0.5, q.z, 14, ['#ffffff', '#bfe6ff', '#ff8a1f'], 7, 1); }); const n = 3 + near.length; this.total += n; this.pace *= 1.08; this.blast(o.x, o.z, 1.6); S.play('boom'); pop(`TNT! +${n}`); return 2.2;
+    } else if (o.kind === 'warp') {
+      for (const q of this.stars) if (q.on && q.z < b.z && q.z > o.exit.z) this.star(q); this.total += 3; S.play('zap'); S.play('gate'); pop('Portal! +3'); this.body.setTranslation({ x: o.exit.x, y: R * this.fat + 0.03, z: o.exit.z - 0.2 }, true); this.body.setLinvel({ x: 0, y: 0, z: -this.pace }, true);
+      this.g.fx.flash(o.exit.x, 0.8, o.exit.z, '#46e6ff', 1.1, 0.2); this.g.fx.ring(o.exit.x, 0.8, o.exit.z - 0.4, '#46e6ff', 2.4); this.g.fx.burst(o.exit.x, 0.7, o.exit.z, 26, ['#46e6ff', '#b26bff', '#ffffff'], 6, 0.9); this.twins.forEach((w) => { w.x = o.exit.x; w.z = o.exit.z; });
+    }
     return 0;
   }
+  swing(o) { return Math.sin(Math.sin(this.g.t * 1.9 + o.p) * 0.52) * 2.72; } // Auslenkung des Pendels zur Seite
   grow(k) { this.fat = k; this.hull.setRadius(R * k); const b = this.body.translation(); if (k > 1) this.body.setTranslation({ x: b.x, y: R * k + 0.03, z: b.z }, true); }
   // Nach jedem Rechenschritt: Wer berührt wen? Angestoßene Pinguine fliegen los und können die nächsten mitreißen.
   collide() {
     if (this.state !== 'roll') return; const b = this.body.translation(), fat = R * this.fat; if (b.z > -LEN + 6) return;
-    const up = this.pins.filter((p) => !p.out && !p.hit), at = new Map(this.pins.map((p) => [p, p.b.translation()])), B = this.barrel;
+    const up = this.pins.filter((p) => !p.out && !p.hit), at = new Map(this.pins.map((p) => [p, p.b.translation()])), live = this.bombs.filter((o) => o.on);
     const near = (a, q, r) => Math.hypot(a.x - q.x, a.z - q.z) < r;
-    for (const p of up) { const a = at.get(p); if (near(a, b, fat + 0.21 * p.k) && b.y - a.y < fat + 0.3 * p.k) this.launch(p, b, this.power * (this.fire ? 1.2 : 1), up, at); }
+    for (const p of up) { const a = at.get(p); if (near(a, b, fat + 0.21 * p.k) && b.y - a.y < fat + 0.3 * p.k) this.launch(p, b, this.power * (this.fire ? 1.2 : 1), up, at); else for (const q of this.twins) if (!p.hit && near(a, q, R + 0.2 * p.k) && q.y - a.y < R + 0.3 * p.k) this.launch(p, q, this.power, up, at); }
     for (const f of this.pins) {
       if (!f.hit || f.out) continue; const a = at.get(f), v = f.b.linvel(), fast = Math.hypot(v.x, v.z);
       if (fast > 2) for (const p of up) { const q = at.get(p); if (!p.hit && near(a, q, 0.36 * p.k) && Math.abs(a.y - q.y) < 0.6 * p.k) { this.launch(p, a, Math.min(1, 0.45 + fast / 16), up, at); if (Math.abs(q.x - f.from) > 0.85 && !this.combo) { this.combo = true; this.total += 3; this.app.sound.play('sparkle'); this.app.ui.pop(this.i, 'Billard! +3', '#7dff9a'); this.g.fx.ring(q.x, 0.5, q.z, '#7dff9a', 1.6); } } }
@@ -158,9 +228,9 @@ class Lane {
         f.bounce++; f.from = a.x; const to = up.filter((p) => !p.hit).map((p) => at.get(p))[0], l = to ? Math.hypot(to.x - a.x, to.z - a.z) : 1;
         f.b.setLinvel(to && l > 0.3 ? { x: ((to.x - a.x) / l) * 9, y: 1.4, z: ((to.z - a.z) / l) * 9 } : { x: -side * 7, y: 2.5, z: v.z * 0.6 }, true); this.app.sound.play('boing'); this.flips[side < 0 ? 0 : 1].userData.lit = 1; this.g.fx.ring(a.x, a.y, a.z, '#ff3d9a', 1.4); this.g.fx.burst(a.x, a.y, a.z, 10, ['#ff3d9a', '#ffd21f'], 4, 0.6);
       }
-      if (B?.on && fast > 2 && near(a, B, 0.38) && a.y < 0.9) this.bang();
+      for (const o of live) if (o.on && fast > 2 && near(a, o, 0.4) && a.y < 0.9) this.bang(o);
     }
-    if (B?.on && near(b, B, fat + 0.22) && b.y < 0.6 + fat) this.bang();
+    for (const o of live) if (o.on && ((near(b, o, fat + 0.22) && b.y < 0.6 + fat) || this.twins.some((q) => near(q, o, R + 0.22)))) this.bang(o);
   }
   launch(p, from, power, up, at, v = null) {
     const a = at.get(p); p.hit = true; p.shape.setCollisionGroups(FLY); p.from = a.x; v ||= kick(a, from, up.filter((q) => !q.hit).map((q) => at.get(q)), power); const k = 1 / Math.sqrt(p.k), r = () => (Math.random() - 0.5) * 16;
@@ -169,9 +239,13 @@ class Lane {
   // Alles im Umkreis fliegt in die Luft
   blast(x, z, size, power = 1) {
     const at = new Map(this.pins.map((p) => [p, p.b.translation()])); for (const p of this.pins) { const a = at.get(p), dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz) || 0.1; if (p.out || p.hit || d > size) continue; const f = (1.25 - d / size / 2) * power; this.launch(p, null, 1, [], at, { x: (dx / d) * 5 * f, y: 5.5 * f, z: (dz / d) * 5 * f - 1.5 }); }
-    this.app.sound.play('blast'); this.app.jolt(this.g.lanes.length > 1 ? 0.6 : 1); this.g.fx.flash(x, 0.5, z, '#ffb02e', 1.5, 0.18); this.g.fx.ring(x, 0.1, z, '#ffb02e', size * 1.6, true, 0.6); this.g.fx.burst(x, 0.5, z, 26, ['#ffd21f', '#ff7a1f'], 9, 0.9);
+    this.app.sound.play('blast'); this.app.jolt(this.g.lanes.length > 1 ? 0.6 : 1); this.g.fx.flash(x, 0.5, z, '#ffb02e', 1.1, 0.15); this.g.fx.ring(x, 0.1, z, '#ffb02e', size * 1.6, true, 0.6); this.g.fx.burst(x, 0.5, z, 26, ['#ffd21f', '#ff7a1f'], 9, 0.9);
   }
-  bang() { const B = this.barrel; B.on = false; this.total += 3; this.app.ui.pop(this.i, 'Knallfass! +3', '#ffb02e'); this.app.sound.play('boom'); this.blast(B.x, B.z, 1.9); }
+  // Eine Kiste oder ein Fass geht hoch und zündet gleich darauf, was daneben steht
+  bang(o, chain = 0) {
+    if (!o.on) return; o.on = false; const n = chain ? 5 : 3; this.total += n; this.app.ui.pop(this.i, `${chain ? 'Kettenreaktion' : o.kind === 'tnt' ? 'TNT' : 'Knallfass'}! +${n}`, '#ffb02e'); this.app.sound.play('boom'); this.blast(o.x, o.z, o.kind === 'tnt' ? 1.25 : 1.9);
+    for (const q of this.bombs) if (q.on && Math.hypot(q.x - o.x, q.z - o.z) < 2.6 && !this.fuses.some((f) => f.o === q)) this.fuses.push({ o: q, t: 0.22, chain: chain + 1 });
+  }
   land(b) {
     const how = this.air; this.air = ''; this.g.fx.ring(b.x, 0.08, b.z, '#ffffff', 1.8, true, 0.5); this.g.fx.burst(b.x, 0.15, b.z, 16, ['#ffffff', '#bfe6ff'], 4, 0.8);
     if (how === 'tramp') { this.app.ui.pop(this.i, 'Bombe!', '#7dff9a'); this.blast(b.x, b.z - 0.3, 1.05, 0.9); } else { this.app.sound.play('wumms'); this.app.jolt(0.35); }
@@ -180,7 +254,7 @@ class Lane {
   // Die Strömung wechselt alle paar Sekunden die Seite
   flowAt() { return Math.sin(this.g.t * 0.9 + this.i); }
   throwBall(e) {
-    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + (this.g.n - 1) / 3), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = this.aim / EDGE; this.slow = 0; this.air = ''; this.power = 1; this.combo = false; this.grow(1); const left = this.pins.filter((p) => !p.out).map((p) => p.x); this.wide = this.shot === 1 && left.length > 1 && Math.max(...left) - Math.min(...left) > 1;
+    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + (this.g.n > 10 ? 3 + (this.g.n - 10) * 0.06 : (this.g.n - 1) / 3)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.steer = this.aim / EDGE; this.slow = 0; this.air = ''; this.power = 1; this.combo = this.magnet = false; this.loop = null; this.twins = []; this.body.setGravityScale(1, true); this.grow(1); const left = this.pins.filter((p) => !p.out).map((p) => p.x); this.wide = this.shot === 1 && left.length > 1 && Math.max(...left) - Math.min(...left) > 1;
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
@@ -189,9 +263,12 @@ class Lane {
   }
   // Die Pinguine rutschen gemeinsam hin und her, bis die Kugel kurz vor ihnen ist
   slide(dt) {
-    const f = this.form; if (!f.slide || (this.state === 'roll' && this.body.translation().z < -LEN + 4.6) || this.state === 'show' || this.state === 'done') return;
-    this.slideT += dt; const dx = Math.sin(this.slideT * f.pace * this.set.pace) * f.slide;
-    for (const p of this.pins) if (!p.down && !p.out) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, false); }
+    const f = this.form; if (!(f.slide || f.spin) || (this.state === 'roll' && this.body.translation().z < -LEN + 4.6) || this.state === 'show' || this.state === 'done') return;
+    this.slideT += dt;
+    if (f.spin) { const w = this.slideT * f.spin * this.set.pace; this.pins.forEach((p, k) => { if (p.down || p.out || p.still) return; const a = k * 0.628 + w; p.x = this.x + Math.cos(a) * 1.02; p.z = -LEN + 1.45 - Math.sin(a) * 0.88; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, false); }); return; }
+    const dx = Math.sin(this.slideT * f.pace * this.set.pace) * f.slide;
+    for (const o of this.bombs) if (o !== this.barrel) { o.x = clamp(o.home + dx, this.x - 1.4, this.x + 1.4); o.m.position.x = o.x; }
+    for (const p of this.pins) if (!p.down && !p.out && !p.still) { p.x = p.home + dx; p.b.setTranslation({ x: p.x, y: (PH * p.k) / 2, z: p.z }, false); }
   }
   fallen(p) { if (p.hit) return true; const q = p.b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z), t = p.b.translation(); return up < 0.8 || t.y < (PH * p.k) / 2 - 0.12 || Math.hypot(t.x - p.x, t.z - p.z) > 0.6; }
 
@@ -206,13 +283,15 @@ class Lane {
       const th = events.find((e) => e.type === 'throw');
       if (playing && this.wait <= 0) { cue = m.present ? 'throw' : 'lost'; if (th) { this.throwBall(th); cue = ''; } }
     } else if (this.state === 'roll') {
-      this.rollT += dt; this.guide(dt); if (playing && this.throws < 4 && this.rollT < 3) cue = m.present ? 'steer' : 'lost';
+      this.rollT += dt; this.guide(dt); if (playing && this.throws < (this.g.n > 10 ? 2 : 4) && this.rollT < 3) cue = m.present ? 'steer' : 'lost';
       const b = this.body.translation(), v = this.body.linvel(), sp = Math.hypot(v.x, v.z); if (this.air && v.y <= 0 && b.y < R * this.fat + 0.1) this.land(b);
       for (const p of this.pins) if (!p.down && !p.out && this.fallen(p)) { p.down = true; S.play('pin', Math.random()); if (Math.random() < 0.5) S.play('squeak', Math.random()); const q = p.b.translation(); this.g.fx.burst(q.x, 0.5, q.z, 5, ['#ffffff', '#bfe6ff'], 3.5, 0.7); this.hitT ||= this.rollT;
         if (p.gold) { const n = GOLD * (p.king ? 2 : 1); this.total += n; S.play('sparkle'); ui.pop(this.i, `${p.king ? 'König umgeworfen!' : 'Goldkrone!'} +${n}`, '#ffd21f'); this.g.fx.burst(q.x, 0.9, q.z, 14, ['#ffd21f', '#fff6c0'], 6, 0.8); }
         if (!this.struck) { this.struck = true; S.play('punch', 0.7); this.g.fx.flash(q.x, 0.5, q.z + 0.3, '#6fc4ff', 0.8, 0.15); this.g.fx.ring(q.x, 0.08, q.z, '#4fa8ff', 2.6, true, 0.7); this.app.jolt(this.g.lanes.length > 1 ? 0.35 : 0.7); if (this.g.lanes.length === 1) this.app.slowmo(0.35, 1.1); } }
       const inPit = b.z < -LEN - 0.4 || b.y < -0.5;
-      if (sp < 0.5 && !inPit && b.z < -LEN + 3.6) this.body.applyImpulse({ x: 0, y: 0, z: -3 }, true);
+      if (this.fuses.length) this.fuses = this.fuses.filter((f) => (f.t -= dt) > 0 || this.bang(f.o, f.chain));
+      if (b.z < -LEN + 3.6) this.twins.forEach((q) => { q.z -= this.pace * dt; if (q.z < -LEN - 0.3) q.y -= dt * 5; });
+      if (sp < 0.5 && !this.loop && !inPit && b.z < -LEN + 3.6) this.body.applyImpulse({ x: 0, y: 0, z: -3 }, true);
       if ((inPit && this.rollT > 1.2 && (this.pitT = (this.pitT || 0) + dt) > (this.hitT ? (this.pins.some((p) => p.hit && !p.out && p.b.translation().y > -0.4 && Math.hypot(p.b.linvel().x, p.b.linvel().z) > 2) ? 2.8 : 1.4) : 0.6)) || this.rollT > 18) { this.pitT = 0; this.count(); }
     } else if (this.state === 'show') {
       this.wait -= dt;
@@ -234,8 +313,13 @@ class Lane {
       this.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); this.body.setNextKinematicTranslation(this.ball.position);
     } else if (this.state === 'roll') { const p = this.body.translation(), q = this.body.rotation(); this.ball.position.set(p.x, p.y, p.z); this.ball.quaternion.set(q.x, q.y, q.z, q.w); }
     this.ball.scale.setScalar(damp(this.ball.scale.x, this.fat, 9, dt));
-    for (const o of this.pads) { const hop = (o.pop = damp(o.pop || 0, o.on ? 0 : 1, 7, dt)); o.m.visible = o.on || o.kind !== 'big'; if (o.kind === 'big') o.m.rotation.y = t * 1.5; else if (o.kind === 'tramp') { if (o.on && o.sway) o.m.position.x = o.x = o.home + Math.sin(t * 1.4) * o.sway; o.m.scale.set(1, o.on ? 1 + Math.sin(t * 5) * 0.12 : 1 + Math.sin(hop * 9) * 0.6 * (1 - hop), 1); } }
-    if (this.barrel) { this.barrel.m.visible = this.barrel.on; if (this.barrel.on) { this.barrel.m.rotation.z = Math.sin(t * 9) * 0.03; if (Math.random() < dt * 14) this.g.fx.sparks.one(this.barrel.x + 0.08, 0.72, this.barrel.z, (Math.random() - 0.5), 1.2, 0, '#ffd21f', 0.16, 0.4, 0); } }
+    for (const o of this.pads) { const hop = (o.pop = damp(o.pop || 0, o.on ? 0 : 1, 7, dt)); if (o.used) continue; o.m.visible = o.on || !['big', 'triple', 'magnet', 'tnt'].includes(o.kind); if (['big', 'triple', 'magnet'].includes(o.kind)) o.m.rotation.y = o.kind === 'magnet' ? Math.sin(t * 2) * 0.6 : t * 1.5;
+      else if (o.kind === 'tnt') { o.m.scale.setScalar(1 + Math.max(0, Math.sin(t * 7)) * 0.06); if (o.on && Math.random() < dt * 16) this.g.fx.sparks.one(o.x + 0.12, 0.98, o.z, Math.random() - 0.5, 1.3, 0, '#ffd21f', 0.2, 0.4, 0); }
+      else if (o.kind === 'warp') { if (Math.random() < dt * 20) { const w = Math.random() * 6.28, q = Math.random() < 0.5 ? o : o.exit; this.g.fx.sparks.one(q.x + Math.cos(w) * 0.8, 0.82 + Math.sin(w) * 0.8, q.z, -Math.cos(w), -Math.sin(w), 0, '#d8b0ff', 0.2, 0.7, 0); } } else if (o.kind === 'tramp') { if (o.on && o.sway) o.m.position.x = o.x = o.home + Math.sin(t * 1.4) * o.sway; o.m.scale.set(1, o.on ? 1 + Math.sin(t * 5) * 0.12 : 1 + Math.sin(hop * 9) * 0.6 * (1 - hop), 1); } }
+    for (const o of this.bombs) { o.m.visible = !!o.on; if (o.on) { o.m.rotation.z = Math.sin(t * 9 + o.z) * 0.03; if (Math.random() < dt * 14) this.g.fx.sparks.one(o.x + 0.08, 0.72, o.z, (Math.random() - 0.5), 1.2, 0, '#ffd21f', 0.16, 0.4, 0); } }
+    for (const o of this.targets) if (o.on) { o.x = clamp(o.home + Math.sin(t * 1.25 + o.p) * o.move, this.x - 1.2, this.x + 1.2); o.m.position.set(o.x, 0, o.z); o.m.rotation.z = Math.cos(t * 1.25 + o.p) * 0.12; } else if (o.fall > 0) { o.fall -= dt; o.m.rotation.x = Math.max(-1.5, o.m.rotation.x - dt * 9); o.m.visible = o.fall > 0; }
+    for (const o of this.hammers) if (o.on) o.m.rotation.z = Math.sin(this.g.t * 1.9 + o.p) * 0.52;
+    this.twinMeshes?.forEach((m, k) => { const q = this.twins[k]; m.visible = !!q && this.state === 'roll' && q.y > -1; if (q) { m.position.set(q.x, q.y, q.z); m.rotation.x -= (this.pace / R) * dt; } });
     this.flips?.forEach((m) => { m.userData.lit = damp(m.userData.lit || 0, 0, 6, dt); m.scale.set(1 + m.userData.lit * 1.6, 1 + m.userData.lit * 0.3, 1); });
     // Der Pfeil zeigt vor dem Wurf die Richtung, danach sofort, wohin die Kugel gelenkt wird
     const led = this.state === 'roll' && this.ball.position.z > -LEN + 6; this.arrow.visible = led || (this.state === 'aim' && this.wait <= 0 && playing);
@@ -247,7 +331,7 @@ class Lane {
       p.m.position.set(a.x, a.y + p.drop * p.drop * 9, a.z); p.m.quaternion.set(q.x, q.y, q.z, q.w);
       if (!p.down && this.state === 'aim') { p.m.rotation.set(0, Math.sin(t * 1.3 + p.x * 9) * 0.25, Math.sin(t * 5 + p.x * 7 + p.z * 5) * 0.05); }
     }
-    for (const o of this.stars) if (o.on) { o.m.rotation.y = t * 3 + o.z; o.m.position.y = o.y + Math.sin(t * 3 + o.z) * 0.05; }
+    for (const o of this.stars) if (o.on) { if (this.magnet) o.m.position.x = o.x; o.m.rotation.y = t * 3 + o.z; o.m.position.y = o.y + Math.sin(t * 3 + o.z) * 0.05; }
     if (this.ring) { this.flame.rotation.y = Math.sin(t * 2) * 0.5; if (Math.random() < dt * 18) this.g.fx.sparks.one(this.ring.x + (Math.random() - 0.5) * 0.5, 0.5, this.ring.z, 0, 1.4, 0, '#ff7a1f', 0.22, 0.6, 0); }
     for (const o of this.blocks) if (o.on && o.move) { o.x = clamp(o.home + Math.sin(t * 1.5 + o.p) * o.move, this.x - 1.3, this.x + 1.3); o.m.position.set(o.x, Math.abs(Math.sin(t * 6 + o.p)) * 0.07, o.z); o.m.rotation.z = Math.cos(t * 6 + o.p) * 0.1; }
     for (const o of this.holes) { o.m.visible = o.on; if (o.on) o.m.rotation.y = -t * 3; }
@@ -257,10 +341,11 @@ class Lane {
     if (this.state === 'roll' && this.ball.position.y > 0) { const b = this.ball.position; for (let k = 0; k < (this.fire ? 3 : 1); k++) if (Math.random() < dt * 45) this.g.fx.sparks.one(b.x + (Math.random() - 0.5) * 0.3, b.y + (Math.random() - 0.5) * 0.3, b.z + 0.2, (Math.random() - 0.5) * 0.8, this.fire ? 1.4 : 0.6, 0.5, this.fire ? ['#ff5a1f', '#ffb02e', '#ffd21f'][k] : k % 2 ? HEROES[this.i].color : '#cfeaff', this.fire ? 0.42 : 0.2, 0.55, 0); }
     if (this.party > 0 && (this.boom = (this.boom || 0) - dt) < 0) { this.boom = 0.3; this.party--; const c = ['#ff3d6e', '#ffd21f', '#46e6ff', '#7dff9a'][Math.floor(Math.random() * 4)], x = this.x + (Math.random() - 0.5) * 7, y = 4 + Math.random() * 2; S.play('boom'); this.g.fx.sparks.burst(x, y, -LEN - 3, 44, [c, '#ffffff'], 6, 2.2); this.g.fx.flash(x, y, -LEN - 3, c, 2, 0.3); }
     // Kamera folgt der Kugel
-    const bz = this.ball.position.z, roll = this.state === 'roll' || this.state === 'show', split = this.g.lanes.length > 1;
+    const bz = this.loop ? this.loop.o.z + 1.9 : this.ball.position.z, roll = this.state === 'roll' || this.state === 'show', split = this.g.lanes.length > 1;
     const high = roll && this.struck ? 1 : 0; // Beim Aufprall etwas höher und weiter weg, damit man alle fliegen sieht
     const target = roll ? new THREE.Vector3(this.x + (this.ball.position.x - this.x) * 0.45, 2.3 + Math.max(0, this.ball.position.y - 0.5) * 0.45 + high * 0.7, Math.max(bz + 3.2, -LEN + 6.2 + high)) : new THREE.Vector3(this.x, split ? 2.9 : 2.6, split ? 5.6 : 4.8);
     const look = roll ? new THREE.Vector3(this.x + (this.ball.position.x - this.x) * 0.3, 0.35 + high * 0.5, Math.max(bz - 7, -LEN - 1)) : new THREE.Vector3(this.x, 0.75, -6);
+    if (this.loop) { const q = this.loop.o; target.set(this.x + (split ? 2.6 : 4.2), split ? 2.6 : 2.3, q.z + (split ? 5.4 : 4.6)); look.set(this.x + (split ? 0.2 : 0.4), LOOP * 0.95, q.z - 0.6); } // im Looping von der Seite, damit man die Kugel oben sieht
     this.camP.lerp(target, 1 - Math.exp(-(roll ? 6 : 2.6) * dt)); this.camL.lerp(look, 1 - Math.exp(-(roll ? 6 : 4) * dt));
     this.cam.position.copy(this.camP); this.cam.lookAt(this.camL); this.cam.fov = split ? 58 : 46; this.cam.updateProjectionMatrix();
   }
@@ -292,12 +377,13 @@ export default class BowlingGame {
   static how = [['throw', 'Arm hochschwingen wirft'], ['steer', 'Arm zeigen oder zur Seite lehnen lenkt die Kugel'], ['ball2', 'Sterne sammeln, Schneemännern ausweichen']];
   static load = loadPhysics;
   constructor(app, id) {
-    this.n = stageOf(id); this.song = `bowling${this.n}`; const L = (this.land = LANDS[this.n - 1]); app.sound.heat = (this.n - 1) / 12;
+    this.n = stageOf(id); this.song = `bowling${this.n}`; const L = (this.land = LANDS[this.n - 1]); app.sound.heat = Math.min(0.9, (this.n - 1) / 12);
     this.app = app; this.t = 0; this.over = false; this.acc = 0;
     const s = (this.scene = new THREE.Scene());
     s.background = new THREE.Color(L.back); s.fog = new THREE.Fog(L.fog, 30, 125);
     this.light = sun(s, { sky: L.light[0], ground: L.light[1], color: L.light[2], power: L.light[3], ambient: L.light[4], size: 13 }); this.light.follow(0, -6);
     this.sky = backdrop(s, `assets/sky-${L.sky}.jpg`, { radius: 120, height: 103, y: (L.horizon - 0.5) * 103 + 4, arc: Math.PI * 1.15 });
+    if (L.tint) this.sky.material.color.set(L.tint); if (L.flip) this.sky.scale.x = -1;
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 }); this.world.timestep = STEP;
     this.pinGeo = penguinGeo(); this.pinGeo.userData.keep = true;
     const n = app.count, xs = n === 2 ? [-7, 7] : [0];

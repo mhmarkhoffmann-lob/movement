@@ -24,7 +24,9 @@ const SONGS = {
 // Ebenso die zehn Level der übrigen Spiele, das Schlagzeug kommt aus der Vorlage
 const pieces = (id, list) => list.forEach(([from, up, bpm], k) => { const s = SONGS[from], move = (l) => l.map((n) => n && n + up); SONGS[`${id}${k + 1}`] = { ...s, bpm, bass: move(s.bass), lead: move(s.lead) }; });
 pieces('run', [['run', 0, 148], ['ice', 0, 148], ['jungle', 0, 148], ['lab', 0, 148], ['gulls', -3, 150], ['volcano', 0, 156], ['space', 0, 148], ['jungle', -3, 158], ['space', 3, 162], ['run', 3, 170]]);
-pieces('bowling', [['bowling', 0, 112], ['bowling', 3, 116], ['gulls', 5, 118], ['space', -2, 122], ['jungle', 0, 124], ['gulls', 0, 126], ['space', 0, 130], ['lab', 0, 134], ['volcano', 0, 138], ['run', 0, 146]]);
+pieces('bowling', [['bowling', 0, 112], ['bowling', 3, 116], ['gulls', 5, 118], ['space', -2, 122], ['jungle', 0, 124], ['gulls', 0, 126], ['space', 0, 130], ['lab', 0, 134], ['volcano', 0, 138], ['run', 0, 146],
+  ['gulls', 3, 122], ['bowling', 5, 124], ['run', -3, 126], ['ice', 0, 128], ['lab', -3, 130], ['space', 3, 130], ['gulls', -2, 132], ['space', -4, 134], ['volcano', 3, 136], ['ice', -4, 138],
+  ['jungle', 3, 138], ['ice', 3, 140], ['space', 1, 140], ['gulls', 7, 142], ['lab', 2, 144], ['jungle', -2, 144], ['space', 5, 146], ['volcano', -3, 148], ['run', 5, 150], ['boxing', 0, 154]]);
 pieces('boxing', [['boxing', 0, 132], ['boxing', 3, 134], ['space', -5, 136], ['jungle', 0, 140], ['lab', 0, 142], ['ice', 0, 146], ['space', 0, 148], ['boxing', 5, 150], ['volcano', 0, 154], ['boxing', 0, 160]]);
 pieces('gulls', [['gulls', 0, 120], ['gulls', -2, 122], ['gulls', 3, 126], ['ice', 0, 128], ['jungle', 0, 130], ['volcano', 0, 134], ['space', -3, 134], ['lab', 2, 138], ['ice', -4, 144], ['gulls', 5, 150]]);
 

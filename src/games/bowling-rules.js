@@ -1,7 +1,7 @@
 // Bahn, Lenkung und Verteilung der Sterne, ohne three.js und damit prüfbar
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const W = 3.2, LEN = 66, R = 0.25;
-export const STARS = 8, BLOCKS = 12, HOLES = 3, ROUNDS = 5, EDGE = W / 2 - R - 0.05;
+export const STARS = 8, BLOCKS = 18, HOLES = 3, ROUNDS = 5, EDGE = W / 2 - R - 0.05;
 // Lenken: Liefert die Stelle auf der Bahn, zu der die Kugel soll, von -1 (linker Rand) bis 1 (rechter Rand).
 // Es zählt alles, was ein Kind dafür macht: Arm zur Seite zeigen, beide Arme schwenken, sich lehnen oder einen Schritt gehen.
 export function steering(m) {
@@ -32,6 +32,8 @@ export const arc = (d, pace = 12) => Math.max(0, (JUMP * d) / pace - (G / 2) * (
 // wide, wave: wie weit und wie eng die Sternenlinie schwingt. blocks: Schneemänner, move: so weit wandern sie, walls: Mauern mit Lücke.
 // holes: Strudel, die die Kugel anziehen. flow: so stark schiebt die Strömung. ring: Feuerring. kings: so viele Könige in der letzten Runde.
 // pads: Felder zum Drüberrollen (ramp Schanze, boost Turbo, big Riesenkugel, tramp Trampolin vor den Pinguinen), sway: so weit wandert das Trampolin. flip: Flipper-Banden, barrel: Knallfass.
+// Ab Level 11 außerdem: pads loop Looping, twist Doppel-Looping, tnt Kiste in einer Mauer, triple Dreierkugel, magnet, warp Portal. targets: fahrende Zielscheiben, hammers: Pendel,
+// grow: Kugel wächst mit jedem Stern, mines: TNT zwischen den Pinguinen, giant: Größe des Königs in der letzten Runde.
 export const STAGES = [
   { name: 'Polarlicht', goal: 60, forms: ['classic'], pace: 0, wide: 0.55, wave: 0.09, blocks: 1 },
   { name: 'Winterwald', goal: 70, new: ['ball2', 'Neu: Roll durch den Feuerring, dann schmelzen Schneemänner'], forms: ['classic', 'wedge'], pace: 0, wide: 0.65, wave: 0.1, blocks: 3, ring: true },
@@ -42,11 +44,33 @@ export const STAGES = [
   { name: 'Weltraumbahn', goal: 104, new: ['steer', 'Neu: Riesenkugel! Aber Vorsicht, Strudel'], forms: ['train', 'gap', 'wedge'], pace: 1.15, wide: 0.9, wave: 0.125, blocks: 4, holes: 2, ring: true, pads: ['big', 'tramp'] },
   { name: 'Neonstadt', goal: 108, new: ['steer', 'Neu: Flipper-Banden! Und Mauern mit Lücke'], forms: ['gap', 'train', 'wedge'], pace: 1.25, wide: 0.94, wave: 0.13, blocks: 3, walls: 2, ring: true, pads: ['boost', 'tramp'], sway: 0.6, flip: true },
   { name: 'Lavaschmiede', goal: 114, new: ['ball2', 'Neu: Knallfass! Triff es, dann fliegen alle'], forms: ['snake', 'train', 'snake'], pace: 1.35, wide: 0.98, wave: 0.135, blocks: 5, move: 0.5, walls: 1, holes: 1, ring: true, pads: ['ramp', 'big'], barrel: true },
-  { name: 'Sonnenpalast', goal: 120, new: ['throw', 'Finale: Alles auf einmal und drei Könige!'], forms: ['snake', 'gap', 'train'], pace: 1.5, wide: 1.05, wave: 0.14, blocks: 4, move: 0.6, walls: 1, holes: 2, flow: 0.35, ring: true, kings: 3, pads: ['ramp', 'big', 'tramp'], sway: 0.8, flip: true, barrel: true },
+  { name: 'Sonnenpalast', goal: 120, new: ['throw', 'Königsprüfung: Alles auf einmal und drei Könige!'], forms: ['snake', 'gap', 'train'], pace: 1.5, wide: 1.05, wave: 0.14, blocks: 4, move: 0.6, walls: 1, holes: 2, flow: 0.35, ring: true, kings: 3, pads: ['ramp', 'big', 'tramp'], sway: 0.8, flip: true, barrel: true },
+  // Ab hier wird jeder Wurf neu gemischt: Das erste Feld ist immer dabei, vom Rest so viel, wie auf die Bahn passt.
+  { name: 'Wolkenschloss', goal: 126, new: ['steer', 'Neu: Looping! Roll genau in die Mitte'], forms: ['classic', 'gap', 'train'], pace: 1.1, wide: 0.7, wave: 0.1, blocks: 3, ring: true, pads: ['loop', 'boost', 'tramp'] },
+  { name: 'Blumenwiese', goal: 128, new: ['ball2', 'Neu: Zielscheiben fahren über die Bahn. Roll sie um!'], forms: ['wedge', 'train', 'gap'], pace: 1.1, wide: 0.75, wave: 0.105, blocks: 3, ring: true, targets: 3, pads: ['ramp', 'loop'] },
+  { name: 'Zirkusarena', goal: 130, new: ['steer', 'Neu: TNT sprengt die Mauer. Ziel auf die rote Kiste!'], forms: ['classic', 'train', 'wedge'], pace: 1.15, wide: 0.78, wave: 0.11, blocks: 2, ring: true, targets: 1, pads: ['tnt', 'boost', 'tnt'], mines: 1 },
+  { name: 'Sturmgipfel', goal: 132, new: ['ball2', 'Neu: Schneeball! Er wächst mit jedem Stern'], forms: ['gap', 'classic', 'train'], pace: 1.15, wide: 0.82, wave: 0.115, blocks: 6, move: 0.4, ring: true, grow: true, pads: ['ramp', 'boost'] },
+  { name: 'Zauberlabor', goal: 134, new: ['throw', 'Neu: Pinguin-Karussell mit TNT in der Mitte'], forms: ['wheel', 'classic', 'wheel'], pace: 1, wide: 0.82, wave: 0.115, blocks: 3, ring: true, mines: 1, pads: ['loop', 'tnt', 'big'] },
+  { name: 'Mondschlucht', goal: 136, new: ['ball2', 'Neu: Dreierkugel! Aus einer werden drei'], forms: ['gap', 'train', 'wheel'], pace: 1.2, wide: 0.85, wave: 0.12, blocks: 4, move: 0.4, holes: 1, ring: true, pads: ['triple', 'loop', 'boost'] },
+  { name: 'Ballonfest', goal: 138, new: ['steer', 'Neu: Magnet! Er holt alle Sterne zu dir'], forms: ['classic', 'wheel', 'gap'], pace: 1.2, wide: 1.05, wave: 0.15, blocks: 3, ring: true, targets: 3, pads: ['magnet', 'ramp', 'tramp', 'triple'], sway: 0.5 },
+  { name: 'Asteroidenfeld', goal: 140, new: ['steer', 'Neu: Portal! Rein und weiter vorne wieder raus'], forms: ['train', 'wheel', 'snake'], pace: 1.25, wide: 0.9, wave: 0.125, blocks: 4, holes: 1, ring: true, pads: ['warp', 'loop', 'triple'], barrel: true },
+  { name: 'Vulkanland', goal: 142, new: ['steer', 'Neu: Pendel! Schlüpf vorbei, wenn es zur Seite schwingt'], forms: ['snake', 'gap', 'wheel'], pace: 1.3, wide: 0.9, wave: 0.125, blocks: 3, ring: true, hammers: 2, mines: 1, pads: ['tnt', 'big', 'boost'] },
+  { name: 'Riesennacht', goal: 144, new: ['throw', 'Neu: In der letzten Runde kommt der Riesenpinguin!'], forms: ['wheel', 'train', 'gap'], pace: 1.3, wide: 0.92, wave: 0.13, blocks: 4, ring: true, grow: true, giant: 2.1, targets: 2, hammers: 1, pads: ['loop', 'tnt', 'ramp', 'tramp'], sway: 0.6 },
+  { name: 'Honigwald', goal: 146, new: ['steer', 'Neu: Doppel-Looping! Zweimal rundherum'], forms: ['train', 'gap', 'wheel'], pace: 1.35, wide: 0.92, wave: 0.13, blocks: 4, move: 0.5, ring: true, targets: 2, pads: ['twist', 'magnet', 'boost', 'tnt'] },
+  { name: 'Kristallpalast', goal: 148, new: ['throw', 'Neu: Kettenreaktion! Eine Kiste zündet die nächste'], forms: ['gap', 'wheel', 'classic'], pace: 1.35, wide: 0.94, wave: 0.13, blocks: 4, ring: true, mines: 3, pads: ['tnt', 'loop', 'triple', 'tnt'] },
+  { name: 'Tiefsee', goal: 150, new: ['ball2', 'Kombi: Schneeball und Dreierkugel in der Strömung'], forms: ['snake', 'wheel', 'train'], pace: 1.4, wide: 0.95, wave: 0.13, blocks: 5, move: 0.5, flow: 0.45, ring: true, grow: true, pads: ['triple', 'warp', 'tramp', 'loop'], sway: 0.6 },
+  { name: 'Regenbogenbahn', goal: 152, new: ['steer', 'Kombi: Magnet, Looping und Schneeball'], forms: ['wheel', 'gap', 'snake'], pace: 1.4, wide: 1.1, wave: 0.155, blocks: 4, ring: true, grow: true, targets: 2, pads: ['magnet', 'loop', 'twist', 'ramp'], flip: true },
+  { name: 'Geisterstadt', goal: 154, new: ['steer', 'Kombi: Portale, Pendel und Mauern'], forms: ['wheel', 'snake', 'gap'], pace: 1.45, wide: 0.98, wave: 0.135, blocks: 3, walls: 1, hammers: 2, ring: true, mines: 1, pads: ['warp', 'tnt', 'triple', 'tramp'], sway: 0.7 },
+  { name: 'Wüstensturm', goal: 156, new: ['ball2', 'Kombi: Zielscheiben überall und zwei Riesen'], forms: ['train', 'wheel', 'gap'], pace: 1.5, wide: 1, wave: 0.135, blocks: 2, ring: true, targets: 4, giant: 1.8, kings: 2, pads: ['triple', 'ramp', 'magnet', 'boost'], barrel: true },
+  { name: 'Sternenhafen', goal: 158, new: ['steer', 'Kombi: Portal, Doppel-Looping, Strudel'], forms: ['snake', 'gap', 'wheel'], pace: 1.55, wide: 1, wave: 0.14, blocks: 4, move: 0.6, holes: 2, ring: true, grow: true, pads: ['warp', 'twist', 'magnet', 'tramp'], sway: 0.8, flip: true },
+  { name: 'Drachenschmiede', goal: 160, new: ['throw', 'Kombi: TNT auf der Bahn und bei den Pinguinen'], forms: ['wheel', 'gap', 'snake'], pace: 1.6, wide: 1, wave: 0.14, blocks: 3, hammers: 2, ring: true, mines: 3, targets: 2, pads: ['tnt', 'tnt', 'big', 'loop'], flip: true },
+  { name: 'Himmelstor', goal: 162, new: ['steer', 'Kombi: Drei Kugeln, Looping, Pendel, Strömung'], forms: ['train', 'wheel', 'snake'], pace: 1.65, wide: 1.05, wave: 0.145, blocks: 4, move: 0.6, flow: 0.4, hammers: 1, holes: 1, ring: true, grow: true, mines: 1, targets: 2, pads: ['triple', 'loop', 'warp', 'tramp'], sway: 0.8, flip: true },
+  { name: 'Galaxie-Finale', goal: 165, new: ['throw', 'Großes Finale: Alles, was es gibt, und drei Riesen!'], forms: ['wheel', 'snake', 'gap'], pace: 1.7, wide: 1.05, wave: 0.145, blocks: 4, move: 0.7, walls: 1, hammers: 1, holes: 1, flow: 0.25, ring: true, grow: true, mines: 3, targets: 3, giant: 1.7, kings: 3, pads: ['twist', 'triple', 'tnt', 'magnet', 'warp', 'ramp', 'tramp'], sway: 0.8, flip: true, barrel: true },
 ];
 
 // Verteilt alles auf der Bahn: Sterne auf einer geschwungenen Linie, der Rest daneben. Mauern haben ihre Lücke genau auf der Linie.
 export function layout(level, random = Math.random) {
+  if (level > 10) return mixed(STAGES[level - 1], random);
   const { wide, wave, blocks: n, move = 0, walls = 0, holes: deep = 0, pads: fields = [], sway = 0 } = STAGES[level - 1], start = random() * 6.28, path = (d) => Math.sin(d * wave + start) * wide;
   const from = 13, to = LEN - 13, step = (to - from) / (STARS - 1), stars = [], blocks = [], holes = [], beside = (d) => { const x = path(d); return clamp(x + (x > 0 ? -1 : 1) * (1.0 + random() * 0.5), -1.25, 1.25); };
   for (let i = 0; i < STARS; i++) { const d = from + step * i; stars.push([path(d), d]); }
@@ -59,4 +83,35 @@ export function layout(level, random = Math.random) {
   const ramp = pads.find((q) => q[0] === 'ramp'); if (ramp) { const d = ramp[2] + 3.6; taken.push(d); for (const x of [-0.6, 0, 0.6]) blocks.push([clamp(path(d) + x, -1.3, 1.3), d, 0]); for (const q of stars) if (q[1] > ramp[2] + 0.5) q.push(arc(q[1] - ramp[2])); }
   for (let i = 0; i < n && blocks.length < BLOCKS; i++) { const d = from + 5 + ((to - from - 5) * (i + random() * 0.5)) / n; if (!taken.some((q) => Math.abs(q - d) < 2)) blocks.push([beside(d), d, move]); }
   return { stars, blocks, holes, pads };
+}
+
+// Die Bahn hat sechs Abschnitte zwischen den Sternen, der erste gehört dem Feuerring. Nach Schanze und Portal bleibt einer frei, denn dort fliegt die Kugel.
+const LONG = { ramp: 2, warp: 2 }, SLOTS = 6;
+export const LOOP = 1.6; // Halbmesser des Loopings
+function mixed(S, random) {
+  const { wide, wave, blocks: n = 0, move = 0, walls = 0, holes: deep = 0, hammers: swing = 0, targets: aims = 0, pads: fields = [], sway = 0 } = S, start = random() * 6.28, path = (d) => Math.sin(d * wave + start) * wide;
+  const from = 13, to = LEN - 13, step = (to - from) / (STARS - 1), stars = Array.from({ length: STARS }, (_, i) => [path(from + step * i), from + step * i]), blocks = [], holes = [], hammers = [], targets = [], taken = [];
+  const pads = fields.map((kind) => (kind === 'tramp' ? [kind, (random() - 0.5) * (sway ? 0.4 : 1.3), LEN - 11.5, sway] : null)), shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+  const all = [...fields.map((kind, at) => ({ kind, at })).filter((q) => q.kind !== 'tramp'), ...Array.from({ length: walls }, () => ({ kind: 'wall' })), ...Array.from({ length: deep }, () => ({ kind: 'hole' })), ...Array.from({ length: swing }, () => ({ kind: 'hammer' }))];
+  const [first, ...rest] = all, size = (q) => LONG[q.kind] || 1, list = [first]; let left = SLOTS - size(first);
+  for (const q of shuffle(rest)) if (size(q) <= left) { list.push(q); left -= size(q); }
+  while (left-- > 0) list.push(null);
+  const row = (d, gap) => { for (const x of [-1.3, -0.65, 0, 0.65, 1.3]) if (Math.abs(x - path(d)) > gap) blocks.push([x, d, 0]); };
+  let slot = 1;
+  for (const q of shuffle(list)) {
+    const d = from + step * (slot + 0.5), x = path(d); slot += q ? size(q) : 1; if (!q) continue; taken.push(d);
+    if (q.kind === 'wall') row(d, 0.72);
+    else if (q.kind === 'hole') holes.push([clamp(x + (x > 0 ? -1 : 1) * (1 + random() * 0.4), -1.25, 1.25), d]);
+    else if (q.kind === 'hammer') hammers.push([d, random() * 6.28]);
+    else {
+      const p = (pads[q.at] = [q.kind, x, d, 0]);
+      if (q.kind === 'tnt') row(d, 0.6);
+      if (q.kind === 'warp') { p.push(path(d + step), d + step); taken.push(d + step); }
+      if (q.kind === 'ramp') { taken.push(d + 3.6); for (const k of [-0.6, 0, 0.6]) blocks.push([clamp(path(d + 3.6) + k, -1.3, 1.3), d + 3.6, 0]); for (const o of stars) if (o[1] > d + 0.5) o.push(arc(o[1] - d)); }
+    }
+  }
+  const free = (d, gap) => taken.every((q) => Math.abs(q - d) >= gap), spots = shuffle(Array.from({ length: 33 }, (_, k) => from + 2 + k * 1.2).filter((d) => d < to + 1));
+  for (const d of spots) { if (targets.length >= aims) break; if (free(d, 1.8)) { targets.push([(random() - 0.5) * 0.6, d, 0.9 + random() * 0.3, random() * 6.28]); taken.push(d); } }
+  for (const d of spots) { if (n <= 0 || blocks.length >= BLOCKS || blocks.filter((b) => b[3]).length >= n) break; if (free(d, 1.7)) { const x = path(d); blocks.push([clamp(x + (x > 0 ? -1 : 1) * (1 + random() * 0.5), -1.25, 1.25), d, move, 1]); taken.push(d); } }
+  return { stars, blocks, holes, pads, hammers, targets };
 }
