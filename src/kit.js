@@ -132,8 +132,8 @@ class Waves {
 
 // Bunte Schnipsel für Treffer, Münzen und Siege, dazu Funken und Lichtringe
 export class Confetti {
-  constructor(scene, n = 260) {
-    this.n = n; this.i = 0; this.sparks = new Sparks(scene); this.waves = new Waves(scene);
+  constructor(scene, n = 260, waves = 10) {
+    this.n = n; this.i = 0; this.sparks = new Sparks(scene); this.waves = new Waves(scene, waves);
     const g = part(G.box, '#ffffff', [0, 0, 0], [0, 0, 0], [0.16, 0.16, 0.05]);
     this.m = new THREE.InstancedMesh(g, paper, n);
     this.m.frustumCulled = false;

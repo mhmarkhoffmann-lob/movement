@@ -27,7 +27,7 @@ export const DOWN = [[0.7, 0.87], [0.8, 0.94]]; // Anteil abgeschossener Gegner 
 // Ab dem vierten Level kommen mehr Gegner durch, dafür genügt für die Sterne etwas weniger
 export const goals = (n, two) => DOWN[+two].map((d) => d * (1 - clamp(n - 3, 0, 7) * 0.022));
 // Kraft der Gegner je Level. Bis Level 10 einzeln abgestimmt, danach wächst sie mit der Ausrüstung aus der Werkstatt.
-const TOUGH = [1, 1.2, 1.4, 1.8, 2.4, 3.2, 3, 4.6, 5.2, 5.6], GAP = [3.5, 3.2, 3, 2.8, 2.6, 2.55, 2.5, 2.45, 2.35, 2.2];
+const TOUGH = [1, 1.2, 1.4, 1.8, 2.4, 3.2, 3, 4.1, 5.3, 5.7], GAP = [3.5, 3.2, 3, 2.8, 2.6, 2.55, 2.5, 2.45, 2.35, 2.2];
 export const tough = (n) => (n <= 10 ? TOUGH[n - 1] : 6 * Math.exp((n - 10) * (0.1 - (n - 10) * 0.001)));
 export const gap = (n) => (n <= 10 ? GAP[n - 1] : 2.2 - (n - 10) * 0.014);
 export const speed = (n) => 1 + Math.min(9, n - 1) * 0.05 + Math.max(0, n - 10) * 0.005;
@@ -210,7 +210,7 @@ export class Sky {
 
   // Endgegner. Dauert es lange, wirken Treffer immer stärker, damit niemand verzweifelt.
   meet(k = 0) {
-    this.state = 'boss'; if (!k) this.bossT = 0; this.stage = k; this.fightT = 0; const c = this.line[k], hp = armada(this.n) * (this.two ? 1.9 : 1) * (this.line.length > 1 ? 0.72 : 1) * (this.easy ? 1 : 1.2);
+    this.state = 'boss'; if (!k) this.bossT = 0; this.stage = k; this.fightT = 0; const c = this.line[k], hp = armada(this.n) * (this.two ? 2.2 : 1) * (this.line.length > 1 ? 0.62 : 1) * (this.easy ? 1 : 1.2);
     this.boss = { x: 0, y: H + 8, r: 3.5, hp, max: hp, t: 0, hurt: 0, chief: c, kind: '', left: 0, wait: 1.5, turn: 0, shots: 0, laser: null, rage: false }; this.say(k ? 'next' : 'boss', { name: c.name, rank: c.rankName, x: 0, y: H });
   }
   rule(b, dt, e) {
@@ -264,8 +264,8 @@ export class Sky {
     if (this.max && lv('repair') && p.hearts < this.max) { p.fix = (p.fix || 0) + dt; if (p.fix > [22, 17, 13][lv('repair') - 1]) { p.fix = 0; p.hearts++; this.say('fixed', { i: p.i, x: p.x, y: p.y }); } } else p.fix = 0;
     // Strahlen: Dauerlaser, Zwillingslaser und Regenbogen. Schaden zehnmal in der Sekunde.
     p.beams = []; const on = (id, every, long) => { p.cd[id] = ((p.cd[id] ?? every * 0.5) + dt) % every; const k = p.cd[id]; if (k < dt * 1.5 && !p[`${id}On`]) this.say('beam', { i: p.i }); p[`${id}On`] = k < long; return k < long; };
-    if ((n = lv('ray')) && on('ray', 5, 1 + n * 0.15)) p.beams.push({ kind: 'ray', x: 0, r: 0.55 + n * 0.12, dps: 16 + n * 11 });
-    if ((n = lv('twin')) && on('twin', 6, 1.2 + n * 0.15)) for (const q of [-1.7, 1.7]) p.beams.push({ kind: 'twin', x: q, r: 0.45 + n * 0.1, dps: 14 + n * 10 });
+    if ((n = lv('ray')) && on('ray', 5, 1 + n * 0.15)) p.beams.push({ kind: 'ray', x: 0, r: 0.8 + n * 0.15, dps: 24 + n * 16 });
+    if ((n = lv('twin')) && on('twin', 6, 1.2 + n * 0.15)) for (const q of [-1.7, 1.7]) p.beams.push({ kind: 'twin', x: q, r: 0.5 + n * 0.1, dps: 18 + n * 12 });
     if (p.rainbow > 0) p.beams.push({ kind: 'rainbow', x: 0, r: 1.3, dps: 30 * this.lift });
     if ((p.tick -= dt) <= 0) { p.tick = 0.1; for (const b of p.beams) for (const f of this.targets()) if (Math.abs(f.x - p.x - b.x) < f.r + b.r && f.y > p.y) this.damage(f, b.dps * 0.1, p.i, clamp(p.x + b.x, f.x - f.r, f.x + f.r), f.y - f.r * 0.5); for (const s of this.saws(p)) { for (const f of this.targets()) if (reach(f, s[0], s[1]) < f.r + 0.8) this.damage(f, 1.4 + lv('saw') * 0.6, p.i, s[0], s[1]); for (const b of this.bullets) if (reach(b, s[0], s[1]) < b.r + 0.95 && b.kind !== 'rock') { b.dead = true; this.say('chop', { x: b.x, y: b.y }); } } }
   }

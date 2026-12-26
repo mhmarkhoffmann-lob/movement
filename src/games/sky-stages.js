@@ -27,7 +27,7 @@ export const STAGES = [
   T('Kaiserreich', 'sterne.traum', 'mondauge+komet:gold', 'eye swarm puff hunter wall block', ['jump', 'Zwei Endgegner hintereinander'], 'mini'),
 
   T('Polarlicht', 'eis.nacht', 'yeti:gold', 'block ghost swarm eye turtle', ['side', 'Neue Waffen warten in der Werkstatt']),
-  T('Oasenweg', 'wueste.abend', 'skorpion:gold', 'carrier snake tank tower wasp', ['side', 'Neu: Mutterschiffe schicken immer neue Gegner']),
+  T('Oasenweg', 'wueste.nacht', 'skorpion:gold', 'carrier snake tank tower wasp', ['side', 'Neu: Mutterschiffe schicken immer neue Gegner']),
   T('Neonnacht', 'stadt.gift', 'blinker:gold', 'wall disc eye hunter wall keg', ['side', 'Viele Lichtschranken'], 'walls'),
   T('Spukwald', 'pilz.nacht', 'flatterzahn:gold', 'ghost turtle bat ghost swarm puff', ['side', 'Überall Gespenster'], 'mini'),
   T('Münzgewölbe', 'festung.abend', 'zuckerguss:gold', 'thief keg bomber thief disc', ['side', 'Schatzflug: Sammle so viele Münzen, wie du kannst'], 'coins'),
@@ -51,7 +51,7 @@ export const STAGES = [
   T('Perlenmeer', 'koralle.traum', 'kraken:eis', 'swarm eye carrier thief snake', ['side', 'Schatzflug im Riff'], 'coins storm'),
   T('Eiscremeberg', 'zucker.eis', 'zuckerguss:eis', 'block keg hunter turtle swarm', ['side', 'Süß und gefährlich'], 'mini meteor'),
   T('Zauberwald', 'pilz.traum', 'pilzkopf:schatten', 'ghost carrier puff eye turtle', ['side', 'Schranken im Wald'], 'walls'),
-  T('Eisenwüste', 'wueste.nacht', 'schraubenrex:eis', 'tank tower hunter bomber snake', ['side', 'Der Boden bebt'], 'mini storm'),
+  T('Eisenwüste', 'wueste.abend', 'schraubenrex:eis', 'tank tower hunter bomber snake', ['side', 'Der Boden bebt'], 'mini storm'),
   T('Dunkler Mond', 'mond.nacht', 'mondauge:schatten', 'eye carrier swarm ghost hunter', ['side', 'Augen überall'], 'meteor'),
   T('Sternensturm', 'sterne.abend', 'komet:eis', 'swarm hunter puff carrier block', ['side', 'Der Himmel ist voll'], 'storm meteor'),
   T('Drachenvulkan', 'lava.gift', 'magmaul:schatten', 'bomber eye tank keg carrier', ['side', 'Riesen und Laser'], 'mini'),

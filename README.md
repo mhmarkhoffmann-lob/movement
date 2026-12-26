@@ -146,22 +146,93 @@ Schwierigkeit und Aufgaben stehen in `STAGES` (`src/games/beat-rules.js`), Tempo
   | 10 | Sonnenpalast | alles auf einmal | 2400 |
 
   Geschaffte Tore füllen den Balken. Ist er voll, kommen Leuchtkugeln zum Draufhauen, erst der Turbo allein, dann immer zwei zur Wahl. **Turbo** kracht durch die Tore. **Blitz** schleudert den anderen herum, bremst ihn und klaut 30 Punkte. **Klecks** spritzt ihm Farbe aufs Bild (nur zu zweit). **Schild** hält 15 Sekunden und fängt einen Zusammenstoß oder Angriff ab. **Doppelt** verdoppelt 8 Sekunden lang alle Punkte. Ein Angriff bringt 50 Punkte und kostet den anderen nie ein Herz. Allein ist ein Rivale das Ziel. Das Spiel misst nebenbei die Verzögerung von Kamera und Fernseher und zieht sie von der Reaktionszeit ab, der Wert steht in den Einstellungen.
-- **Wolkenjäger:** Zehn Level zum Freispielen, jedes schwerer als das davor, 50 Sekunden Gegner von oben, danach höchstens 45 Sekunden Endgegner. Zu zweit fliegen beide im selben Bild und spielen als Team. Ein Stern für den besiegten Endgegner, zwei und drei Sterne für die Zahl der abgeschossenen Gegner. Sind alle Herzen weg, kostet das 100 Punkte, nach kurzer Reparatur geht es weiter.
+- **Wolkenjäger:** Fünfzig Level zum Freispielen, jedes schwerer als das davor: 50 Sekunden Gegner von oben, danach höchstens 45 Sekunden Endgegner. Alle zehn Level warten mehrere Endgegner nacheinander, für jeden weiteren gibt es 22 Sekunden dazu. Zu zweit fliegen beide im selben Bild und kämpfen als Team. Ein Stern für den besiegten Endgegner, zwei und drei Sterne nach dem Anteil abgeschossener Gegner. Sind alle Herzen weg, kostet das 100 Punkte und das Flugzeug ist nach kurzer Reparatur wieder da.
+
+  Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen**, **Schild**, **Begleiter**, **Superbombe** und **Herz**, in höheren Leveln dazu **Eiszeit** (alles steht still), **Doppelte Münzen**, **Regenbogen** (breiter Strahl), **Riese** (unverwundbar, rammt alles weg) und **Gewitter**.
+
+  **Werkstatt:** Münzen von abgeschossenen Gegnern und aus Münzbögen bleiben erhalten, auch wenn der Endgegner entkommt. Reichen sie für etwas, öffnet sich vor dem Start die Werkstatt. Gekauftes bleibt für immer, gehört allen Kindern gemeinsam und wirkt von selbst, jedes Teil lässt sich zweimal ausbauen. Wer schon Level geschafft hat, startet mit Münzen dafür.
+
+  | Ausrüstung | Wirkung | ab Level | Münzen je Stufe |
+  |---|---|---|---|
+  | Bordkanone | Du startest mit mehr Feuerkraft | 1 | 50, 120, 260 |
+  | Mini-Raketen | Kleine Raketen fliegen geradeaus | 1 | 70, 170, 360 |
+  | Münzmagnet | Zieht Münzen und Extras an | 2 | 60, 140, 310 |
+  | Energieschild | Fängt in jedem Level Treffer ab | 3 | 90, 220, 470 |
+  | Faustraketen | Boxen startet mehr Raketen | 4 | 90, 220, 470 |
+  | Zielraketen | Suchen sich ihr Ziel selbst | 5 | 120, 290, 620 |
+  | Bombenkammer | Mehr und stärkere Superbomben | 6 | 110, 260, 570 |
+  | Plasmakanone | Große Kugel, trifft alle in der Nähe | 7 | 150, 360, 780 |
+  | Begleiter | Kleine Flieger schießen mit | 9 | 150, 360, 780 |
+  | Panzerung | Ein Herz mehr | 10 | 160, 380, 830 |
+  | Bodenbomben | Treffen Türme und Panzer am Boden | 11 | 150, 360, 780 |
+  | Streuraketen | Fliegen wie ein Fächer | 13 | 190, 460, 990 |
+  | Laserturm | Zielt von selbst mit Laser | 15 | 210, 500, 1090 |
+  | Störsender | Löscht Geschosse, Gegner machen Pause | 17 | 210, 500, 1090 |
+  | Dreh-Kanone | Schießt sehr schnell und zielt selbst | 19 | 240, 580, 1250 |
+  | Blitzwerfer | Der Blitz springt von Gegner zu Gegner | 21 | 260, 620, 1350 |
+  | Reparatur-Roboter | Flickt dir im Flug ein Herz | 23 | 250, 600, 1300 |
+  | Pulswelle | Breite Welle, fliegt durch alles durch | 26 | 300, 720, 1560 |
+  | Dauerlaser | Dicker Strahl nach vorn | 29 | 340, 820, 1770 |
+  | Eiswerfer | Macht alle Gegner langsam | 32 | 330, 790, 1720 |
+  | Schwachstellen-Radar | Endgegner verlieren viel mehr Kraft | 35 | 360, 860, 1870 |
+  | Zwillingslaser | Zwei dicke Strahlen auf einmal | 38 | 420, 1010, 2180 |
+  | Sternensäge | Kreist um dich und zersägt Geschosse | 41 | 440, 1060, 2290 |
+  | Sonnenring | Explosion, die alles um dich wegfegt | 44 | 480, 1150, 2500 |
 
   | Level | Welt | Endgegner | Neu |
   |---|---|---|---|
-  | 1 | Inselmeer | Baron Brumm | Schwärme und Untertassen |
+  | 1 | Inselmeer | Baron Brumm | Geh nach links und rechts, du schießt von selbst |
   | 2 | Dschungelfluss | Käpt’n Käfer | Geschütztürme am Boden |
-  | 3 | Gewitterfront | Donnerqualle | Stachelkugeln platzen |
-  | 4 | Lavafelder | Magmaul | schwere Brocken halten viel aus |
-  | 5 | Sternenmeer | Kaiser Komet | alles schneller, Strahlen und Ringe |
+  | 3 | Gewitterfront | Donnerqualle | Stachelkugeln platzen, halte Abstand |
+  | 4 | Lavafelder | Magmaul | Schwere Brocken halten viel aus |
+  | 5 | Sternenmeer | Kaiser Komet | Heb dir Superbomben für den Kaiser auf |
   | 6 | Eisgipfel | Yeti Zapfen | Eisblöcke zerspringen in zwei Splitter |
-  | 7 | Wüstensand | Sultan Skorpion | lange Sandschlangen |
-  | 8 | Lichterstadt | Direktor Blinker | Lichtschranken mit Lücke, durchfliegen bringt 20 Punkte |
-  | 9 | Geisterschloss | Graf Flatterzahn | Gespenster sind nur zu treffen, wenn sie sichtbar sind |
-  | 10 | Himmelsfestung | Admiral Donnerbart | von allem etwas, der Admiral kommt zweimal |
+  | 7 | Wüstensand | Sultan Skorpion | Sandschlangen, lang und wendig |
+  | 8 | Lichterstadt | Direktor Blinker | Lichtschranken, flieg durch die Lücke |
+  | 9 | Geisterschloss | Graf Flatterzahn | Gespenster, triff sie, wenn sie sichtbar sind |
+  | 10 | Himmelsfestung | Admiral Donnerbart, dann Admiral Donnerbart im Schatten | Der Admiral kommt zweimal |
+  | 11 | Korallenriff | Käpt’n Kraken | Schwärme aus vielen kleinen Fischen |
+  | 12 | Zuckerland | Madame Zuckerguss | Pulverfässer reißen die Nachbarn mit |
+  | 13 | Pilzwald | General Pilzkopf | Panzer-Schildkröten, triff sie, wenn sie offen sind |
+  | 14 | Schrottplanet | Schrauben-Rex | Panzer fahren am Boden |
+  | 15 | Mondbasis | Mondauge | Diebische Elstern klauen Münzen |
+  | 16 | Nachtinseln | Baron Brumm in Gold | Der Baron ist zurück, stärker als vorher |
+  | 17 | Abendwald | Käpt’n Käfer in Gold | Jäger schießen Raketen, die dir folgen. Schieß sie ab |
+  | 18 | Blitzgebirge | Donnerqualle in Gold | Pass auf: Hier fallen Felsen |
+  | 19 | Glutnacht | Magmaul in Gold | Laseraugen zielen auf dich, geh weg vom roten Strich |
+  | 20 | Kaiserreich | Mondauge, dann Kaiser Komet in Gold | Zwei Endgegner hintereinander |
+  | 21 | Polarlicht | Yeti Zapfen in Gold | Neue Waffen warten in der Werkstatt |
+  | 22 | Oasenweg | Sultan Skorpion in Gold | Mutterschiffe schicken immer neue Gegner |
+  | 23 | Neonnacht | Direktor Blinker in Gold | Viele Lichtschranken |
+  | 24 | Spukwald | Graf Flatterzahn in Gold | Überall Gespenster |
+  | 25 | Münzgewölbe | Madame Zuckerguss in Gold | Schatzflug: Sammle so viele Münzen, wie du kannst |
+  | 26 | Tiefsee | Käpt’n Kraken in Gold | Es wird voll hier unten |
+  | 27 | Lakritzberge | Madame Zuckerguss im Schatten | Spreng die Fässer |
+  | 28 | Roboterwerk | Schrauben-Rex in Gold | Panzer und Laser |
+  | 29 | Kraterfeld | Mondauge in Gold | Felsen und Mutterschiffe |
+  | 30 | Admiralsflotte | Schrauben-Rex im Schatten, dann Admiral Donnerbart in Gold | Die ganze Flotte des Admirals |
+  | 31 | Eisinseln | Baron Brumm aus Eis | Der Baron friert |
+  | 32 | Feuerdschungel | Käpt’n Käfer im Schatten | Alles brennt |
+  | 33 | Traumwolken | Donnerqualle im Schatten | Große Schwärme |
+  | 34 | Kristallvulkan | Magmaul aus Eis | Heißes Eis |
+  | 35 | Milchstraße | Kaiser Komet im Schatten | Schatzflug durch die Sterne |
+  | 36 | Schneewüste | Sultan Skorpion aus Eis | Schlangen im Schnee |
+  | 37 | Goldstadt | Direktor Blinker im Schatten | Schranken und Laser |
+  | 38 | Vampirnacht | Graf Flatterzahn im Schatten | Der Graf hat Hunger |
+  | 39 | Giftsumpf | General Pilzkopf in Gold | Zäh und stachelig |
+  | 40 | Das große Duell | Käpt’n Kraken im Schatten, dann Yeti Zapfen im Schatten | Zwei starke Endgegner |
+  | 41 | Perlenmeer | Käpt’n Kraken aus Eis | Schatzflug im Riff |
+  | 42 | Eiscremeberg | Madame Zuckerguss aus Eis | Süß und gefährlich |
+  | 43 | Zauberwald | General Pilzkopf im Schatten | Schranken im Wald |
+  | 44 | Eisenwüste | Schrauben-Rex aus Eis | Der Boden bebt |
+  | 45 | Dunkler Mond | Mondauge im Schatten | Augen überall |
+  | 46 | Sternensturm | Kaiser Komet aus Eis | Der Himmel ist voll |
+  | 47 | Drachenvulkan | Magmaul im Schatten | Riesen und Laser |
+  | 48 | Ewiges Eis | Yeti Zapfen aus Eis | Nichts bleibt ganz |
+  | 49 | Letzte Nacht | Graf Flatterzahn aus Eis, dann Direktor Blinker aus Eis | Fast geschafft |
+  | 50 | Wolkenkrone | Kaiser Komet in Gold, dann Käpt’n Kraken in Gold, dann Admiral Donnerbart im Schatten | Das große Finale: drei Endgegner |
 
-  Fliegende Geschenke abschießen, die Blase dahinter einsammeln: **Feuerkraft** (fünf Stufen), **Raketen** (suchen ihr Ziel selbst), **Schild**, **Begleiter** (schießt mit), **Superbombe** und **Herz**. Regeln in `src/games/sky-rules.js`, Welten und Figuren in `src/games/sky-art.js`.
+  Regeln in `src/games/sky-rules.js`, Level in `src/games/sky-stages.js`, Ausrüstung und Preise in `src/games/sky-gear.js`, Welten und Figuren in `src/games/sky-art.js`.
 
 - **Klotz-Wumms:** Zehn Level zum Freispielen, je 120 Sekunden, das Feld ist 7 Felder breit und 16 hoch. Ziel ist eine Zahl voller Reihen, zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Nach je vier Reihen kommt eine Bombe. Der Rahmen unten zeigt, wo der Klotz landet, das runde Fenster zeigt den nächsten. Sind alle Herzen weg, kostet das 100 Punkte und ein neuer Turm beginnt.
 
@@ -194,7 +265,7 @@ Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle si
 
 ## Level
 
-Alle Spiele haben je zehn Level zum Freispielen, Pinguin-Bowling fünfzig, jedes schwerer als das davor, mit eigener Welt, eigenem Musiktempo und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
+Alle Spiele haben je zehn Level zum Freispielen, Pinguin-Bowling und Wolkenjäger fünfzig, jedes schwerer als das davor, mit eigener Welt, eigenem Musiktempo und einer Besonderheit. Wer das Ziel erreicht, bekommt einen Stern und öffnet das nächste Level, zu zweit genügt es, wenn einer es schafft. Zwei Sterne gibt es beim 1,5-Fachen, drei beim Doppelten. Der Fortschritt bleibt im Browser gespeichert. In den Einstellungen lassen sich alle Level öffnen.
 
 #### Abenteuerlauf
 

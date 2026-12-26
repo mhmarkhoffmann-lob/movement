@@ -241,7 +241,7 @@ class App {
     }
     // Vor dem Start kann ein Spiel noch einen Zwischenstopp anbieten, bei Wolkenjäger die Werkstatt
     const stop = this.passed !== variant && K.lobby?.(this, variant, { go: () => { this.passed = variant; this.choose(K, variant, n, by, start); }, again: () => this.choose(K, variant, n, by, start) });
-    if (stop) { if (this.busy) return; this.end(); if (this.state !== 'menu') { this.go('menu'); this.sound.song('menu'); } this.kind = K; $('#back').hidden = false; this.parent = () => { this.shop = null; this.choose(K); }; this.posters(stop); return; }
+    if (stop) { if (this.busy) return; this.end(); if (this.state !== 'menu') { this.go('menu'); this.sound.song('menu'); } this.kind = K; $('#back').hidden = false; this.parent = () => { this.shop = null; this.choose(K); }; this.posters(stop); this.st = -1; return; } // etwas warten, damit die Hand nicht gleich das Nächste kauft
     this.passed = null;
     if (this.busy) return; this.busy = true; this.variant = variant; this.lastLevel = { K, id: variant }; $('#less').hidden = $('#more').hidden = true; this.start = start; $('#back').hidden = true;
     this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
@@ -333,7 +333,7 @@ class App {
     const P = this.tracker.players.slice(0, this.count);
     if (this.state === 'menu') {
       this.menu.update(dt, this.t); this.draw(this.menu, dt); if (!$('#settings').open) this.hands(dt, [...document.querySelectorAll('.poster:not(.locked), #back:not([hidden]), .turn:not([hidden])')]);
-      const h = this.tracker.keyboard ? 'Mit den Zifferntasten wählen' : this.tracker.stats.light < 0.16 ? 'Es ist zu dunkel. Macht bitte mehr Licht an.' : !P.some((p) => p.present) ? 'Stellt euch vor die Kamera' : P.some((p) => p.present && p.S > 0.42) ? 'Geht einen Schritt zurück' : this.ask || 'Hand heben und auf ein Spiel halten';
+      const h = this.tracker.keyboard ? (this.shop && this.ask) || 'Mit den Zifferntasten wählen' : this.tracker.stats.light < 0.16 ? 'Es ist zu dunkel. Macht bitte mehr Licht an.' : !P.some((p) => p.present) ? 'Stellt euch vor die Kamera' : P.some((p) => p.present && p.S > 0.42) ? 'Geht einen Schritt zurück' : this.ask || 'Hand heben und auf ein Spiel halten';
       if ($('#hint').textContent !== h) $('#hint').textContent = h;
     } else {
       if (this.state === 'ready') this.ready(dt);

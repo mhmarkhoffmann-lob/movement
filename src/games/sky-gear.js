@@ -39,8 +39,12 @@ export const buyable = (n, own, coins) => offers(n, own).some((o) => o.cost <= c
 // Kauft eine Stufe. Liefert den neuen Stand oder null, wenn die Münzen nicht reichen.
 export function buy(id, own, coins) { const at = own[id] || 0, cost = GEARS[id]?.price[at]; return cost === undefined || cost > coins ? null : { own: { ...own, [id]: at + 1 }, coins: coins - cost }; }
 
+// Wer schon vor der Werkstatt Level geschafft hat, bekommt dafür einmal Münzen
+export const welcome = (stars) => Object.keys(stars).filter((n) => stars[n] > 0).reduce((s, n) => s + 60 + n * 30, 0);
+
 // Plakate der Werkstatt, sie öffnet sich vor dem Start, wenn die Münzen für etwas reichen. Die Münzen und die Ausrüstung gehören allen Kindern gemeinsam.
 export function workshop(app, n, { go, again }) {
+  if (app.store.get('sky.coins', null) === null) app.store.set('sky.coins', welcome(app.store.get('sky.stars', {})));
   const own = app.store.get('sky.gear', {}), coins = app.store.get('sky.coins', 0), S = app.sound; if (!app.shop && !buyable(n, own, coins)) return null;
   if (!app.shop) { app.shop = true; app.ask = `Werkstatt: Du hast ${coins} Münzen`; S.play('sparkle'); S.say('Willkommen in der Werkstatt!'); }
   const leave = () => { app.shop = null; go(); };
