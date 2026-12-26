@@ -166,7 +166,7 @@ class App {
   go(state) { this.state = state; this.freeze = this.slowT = 0; document.body.dataset.state = state; this.st = 0; this.dwell.clear(); $('#menu').hidden = state !== 'menu'; $('#ready').hidden = state !== 'ready'; $('#result').hidden = state !== 'result'; $('#hud').hidden = !(state === 'play' || state === 'pause'); $('#gear').hidden = state !== 'menu'; $('#quit').hidden = !['ready', 'play', 'pause'].includes(state); this.up = 0; $('#again').querySelectorAll('.on').forEach((e) => e.classList.remove('on')); }
   // Beide Hände über dem Kopf halten beendet das Spiel. Zielen, Boxen und Jubeln lösen das nicht aus.
   raised(dt) {
-    const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75), long = this.kind?.crew ? 1.4 : 0; // in der Gruppe jubelt eher mal jemand
+    const up = !this.tracker.keyboard && this.tracker.players.slice(0, this.count).some((p) => p.present && p.hand.l.rel.y < -0.75 && p.hand.r.rel.y < -0.75), long = this.kind?.crew ? 1.4 : this.kind?.claps ? 1 : 0; // in der Gruppe jubelt eher mal jemand, bei Klotz-Wumms wird oben geklatscht
     this.up = up ? this.up + dt : Math.max(0, this.up - dt * 3); const q = $('#quit'), k = clamp((this.up - 0.6 - long) / 1.6, 0, 1);
     q.classList.toggle('hold', k > 0); q.style.setProperty('--k', k); if (k >= 1) this.quit();
   }

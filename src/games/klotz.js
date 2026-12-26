@@ -1,25 +1,25 @@
-// Klotz-Wumms: Pummelige Klötze schweben herab. Schritte nach links und rechts schieben sie, ein Arm hoch dreht, ein Sprung schießt
+// Klotz-Wumms: Pummelige Klötze schweben herab. Schritte nach links und rechts schieben sie, Klatschen über dem Kopf dreht, ein Sprung schießt
 // sie nach unten. Volle Reihen platzen. Die Regeln stehen in klotz-rules.js, das Aussehen in klotz-art.js.
 import { THREE, bend, clamp, clay, Confetti, damp, dispose, fit, rng, shiny, glow, sun } from '../kit.js';
 import { Hero, HEROES } from '../characters.js';
 import { Goal, outcome, stageOf, unlockable } from '../stages.js';
 import { H, STAGES, Steer, TIME, Tower, W, size } from './klotz-rules.js';
-import { FIRE, GOLD, JELLY, LANDS, Swarm, asleep, awake, badge, bomb, cube, flake, frame, frost, picture, porthole, scared, stand, trough } from './klotz-art.js';
+import { FIRE, GOLD, JELLY, LANDS, Swarm, asleep, awake, badge, bomb, cube, dash, flake, frame, frost, picture, porthole, scared, stand, trough } from './klotz-art.js';
 
 const C = 1.1, FLOOR = -7.9, EYE = 34, FOV = (Math.atan(9 / EYE) * 360) / Math.PI; // Feldgröße, Boden des Trogs, Kamera: das Bild ist 18 hoch
 const WHITE = new THREE.Color('#ffffff'), RED = new THREE.Color('#c01030'), tmp = new THREE.Color();
 const PARTY = ['#ff3f78', '#ffab1f', '#2fcf7c', '#35a8ff', '#9a68ff', '#ffffff'];
 
 export default class KlotzGame {
-  static id = 'klotz'; static title = 'Klotz-Wumms'; static song = 'klotz-1'; static shared = true; static clock = true;
-  static how = [['side', 'Geh nach links und rechts'], ['spin', 'Ein Arm hoch: drehen'], ['drop', 'Hüpf: Wumms, nach unten!']];
+  static id = 'klotz'; static title = 'Klotz-Wumms'; static song = 'klotz-1'; static shared = true; static clock = true; static claps = true;
+  static how = [['side', 'Geh nach links und rechts'], ['spin', 'Klatsch über dem Kopf: drehen'], ['drop', 'Hüpf: Wumms, nach unten!']];
 
   constructor(app, id = 's1') {
     this.app = app; const n = (this.n = stageOf(id)), L = (this.land = LANDS[n - 1]), s = (this.scene = new THREE.Scene()), two = app.count === 2; this.song = `klotz-${n}`; this.S = STAGES[n - 1];
     s.background = new THREE.Color(L.back); this.pic = picture(s, L); this.light = sun(s, { sky: '#ffffff', ground: '#8a7ab0', color: '#fff3dc', power: 2.1, ambient: 1.55 }); this.light.d.castShadow = false; this.light.d.position.set(-8, 14, 18);
     this.stones = L.stone.map((c) => new THREE.Color(c));
-    this.cubes = new Swarm(s, cube(), shiny, 620); const seed = 1 + Math.floor(Math.random() * 1e6); this.links = new Swarm(s, cube(0.12, 2), shiny, 620); this.frames = new Swarm(s, frame(), glow, 24); this.stars = new Swarm(s, badge(), shiny, 80); this.ices = new Swarm(s, cube(0.2), frost(), 20); this.flakes = new Swarm(s, flake(), clay, 20);
-    this.faces = [awake(), asleep(), scared()].map((g) => new Swarm(s, g, clay, 160)); this.swarms = [this.cubes, this.links, this.frames, this.stars, this.ices, this.flakes, ...this.faces];
+    this.cubes = new Swarm(s, cube(), shiny, 620); const seed = 1 + Math.floor(Math.random() * 1e6); this.links = new Swarm(s, cube(0.12, 2), shiny, 620); this.frames = new Swarm(s, frame(), glow, 24); this.dashes = new Swarm(s, dash(), glow, 120); this.stars = new Swarm(s, badge(), shiny, 80); this.ices = new Swarm(s, cube(0.2), frost(), 20); this.flakes = new Swarm(s, flake(), clay, 20);
+    this.faces = [awake(), asleep(), scared()].map((g) => new Swarm(s, g, clay, 160)); this.swarms = [this.cubes, this.links, this.frames, this.dashes, this.stars, this.ices, this.flakes, ...this.faces];
     const beam = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending });
     this.pl = Array.from({ length: app.count }, (_, i) => {
       const cx = two ? (i ? 7.3 : -7.3) : 0, t = trough(L, W, H, C, 7 + i), color = HEROES[i].color, hx = two ? (i ? 1.72 : -1.72) : -8.6, h = new Hero(i), k = two ? 1.55 : 2.3, look = porthole(L, color), nx = two ? (i ? 1.46 : -1.46) : 8.6, ny = two ? 1.2 : 0.4;
@@ -38,7 +38,7 @@ export default class KlotzGame {
     for (const q of this.pl) {
       const { g, m } = q, e = m.take(); let spin = 0, drop = false;
       if (this.app.tracker.keyboard) { spin = e.filter((x) => x.type === 'punch').length; drop = e.some((x) => x.type === 'jump'); this.keys(q, dt); }
-      else if (m.present) { spin = q.steer.read(m, aspect, dt, { learn: !playing, easy: this.app.easy }); g.x = q.steer.x; drop = e.some((x) => x.type === 'jump'); }
+      else if (m.present) { spin = q.steer.read(m, aspect, dt, { learn: !playing, easy: this.app.easy }); if (q.steer.clapping) this.app.up = 0; g.x = q.steer.x; drop = e.some((x) => x.type === 'jump'); }
       if (live) {
         if (spin && g.spin(spin)) { q.spun++; q.ang = spin * Math.PI / 2; this.app.sound.play('spin'); } if (drop && g.drop()) q.dropped++;
         if (m.present) g.step(dt); // Wer aus dem Bild geht, verpasst nichts
@@ -61,7 +61,7 @@ export default class KlotzGame {
     const key = `${g.rows}/${level.stars}/${g.power}`; if (q.key !== key) { q.key = key; const to = [1, 1.5, 2].map((k) => Math.round(this.S.goal * k)).find((k) => k > g.rows); ui.p[i].sub.innerHTML = `<span>${to ? `Reihen ${g.rows} von ${to}` : `${g.rows} Reihen`}</span><span>Bombe${Array.from({ length: 4 }, (_, k) => `<i class="${k < g.power ? 'bomb' : ''}"></i>`).join('')}</span>`; }
     // Kurze Hinweise, bis jede Bewegung einmal geklappt hat
     const p = g.piece, a = p ? p.t : 0, c = !m.present ? 'lost' : !q.moved && this.t > 1 && a > 1.2 ? 'both' : q.moved && !q.dropped && a > 2.2 ? 'drop' : q.dropped && !q.spun && a > 1.6 && p.kind !== 'bomb' ? 'spin' : ''; ui.cue(i, c);
-    if (c && c !== 'lost' && this.told !== c && this.n < 3) { this.told = c; if (c === 'spin') this.app.sound.say('Arm hoch zum Drehen!'); if (c === 'drop') this.app.sound.say('Hüpf, dann saust der Klotz nach unten!'); }
+    if (c && c !== 'lost' && this.told !== c && this.n < 3) { this.told = c; if (c === 'spin') this.app.sound.say('Klatsch über dem Kopf zum Drehen!'); if (c === 'drop') this.app.sound.say('Hüpf, dann saust der Klotz nach unten!'); }
     const high = g.height > 8; if (high && !q.high && this.left > 3) { this.app.sound.say('Vorsicht, der Turm wird zu hoch!'); this.app.sound.play('warn'); } if (high || g.height < 7) q.high = high;
   }
 
@@ -133,7 +133,9 @@ export default class KlotzGame {
         if (p.kind === 'bomb') { q.bomb.position.set(mx, my, 0.1); q.bomb.scale.setScalar(1.12 + Math.sin(t * 12) * 0.05); q.bomb.rotation.z = Math.sin(t * 7) * 0.12; fx.sparks.one(mx + 0.42, my + 0.72, 0.3, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, 0, '#ffd21f', 0.2, 0.3, 4); }
         else { this.body(p.cells, at, col, p.haste ? 1.3 : 1.08, true, p.slam || p.haste ? 2 : 0, K * bob, a); if (p.gold) p.cells.forEach(([x, y]) => { const [u, v] = at(x, y); if (!(y === Math.max(...p.cells.map((c) => c[1])))) this.stars.put(u, v, 0.05, K, K, K, WHITE); }); if (p.haste && Math.random() < dt * 50) fx.sparks.one(mx + (Math.random() - 0.5) * w * C, my + hh * 0.5, 0.2, 0, 4, 0, '#ff7a1f', 0.6, 0.45, 0); if (p.gold && Math.random() < dt * 14) fx.sparks.one(mx + (Math.random() - 0.5) * w * C, my + (Math.random() - 0.5) * hh * C, 0.8, 0, 1, 0, '#ffe14a', 0.24, 0.5, 0); }
         const pulse = 0.85 + Math.sin(t * 6) * 0.25; if (!p.slam) for (const [x, y] of p.cells) this.frames.put(this.X(q, p.x + x), this.Y(pc + y), 0, K, K, K, tmp.copy(col).lerp(WHITE, 0.35), pulse);
-        const top = my, low = this.Y(pc) - C / 2; q.ray.position.set(mx, (top + low) / 2, -0.4); q.ray.scale.set(w * C, Math.max(0.01, top - low), 1); q.ray.material.color.copy(col); q.ray.material.opacity = 0.16;
+        // Gestrichelte Linien links und rechts am Klotz bis zu der Stelle, an der er landet. Sie laufen langsam nach unten.
+        const top = my, low = this.Y(pc) - C / 2, from = my - (hh * C) / 2 - 0.12, line = tmp.copy(col).lerp(WHITE, 0.7); if (!p.slam) for (let y = from + 0.8 - ((t * 0.9) % 0.8); y > low; y -= 0.8) { const a = Math.min(from, y), b = Math.max(low, y - 0.48); if (a - b > 0.04) for (const e of [-1, 1]) this.dashes.put(mx + (e * w * C) / 2, (a + b) / 2, 0.62, 0.15, a - b, 1, line); }
+         q.ray.position.set(mx, (top + low) / 2, -0.4); q.ray.scale.set(w * C, Math.max(0.01, top - low), 1); q.ray.material.color.copy(col); q.ray.material.opacity = 0.16;
       }
       // Fensterchen: der nächste Klotz
       const n = g.next, [nw, nh] = size(n.cells), ns = q.ns * (Math.max(nw, nh) > 3 ? 0.8 : 1), nb = Math.sin(t * 2.2) * 0.08; q.bomb2.visible = n.kind === 'bomb';

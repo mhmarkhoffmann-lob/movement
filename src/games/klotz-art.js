@@ -39,6 +39,8 @@ export const scared = () => fuse([...eye(-1, 1.22), ...eye(1, 1.22), smile(-0.2,
 export const asleep = () => fuse([...[-1, 1].map((s) => part(new THREE.TorusGeometry(0.085, 0.026, 6, 10, PI), '#1c1430', [s * 0.18, 0.12, 0.5], [0, 0, PI])), smile(-0.12, 0.065), ...cheeks]);
 // Rahmen, der zeigt, wo der Klotz landet
 export const frame = () => fuse([[0, 0.43, 0.86, 0.1], [0, -0.43, 0.86, 0.1], [0.43, 0, 0.1, 0.86], [-0.43, 0, 0.1, 0.86]].map(([x, y, w, h]) => part(G.box, '#ffffff', [x, y, 0.1], [0, 0, 0], [w, h, 0.07])));
+// Ein Strich der gestrichelten Landelinie
+export const dash = () => fuse([part(G.box, '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 0.05])]);
 export const badge = () => fuse([part(G.star, '#ffffff', [0, 0, 0.5], [0, 0, 0], 0.24)]);
 export const flake = () => fuse([0, 1, 2].map((k) => part(G.box, '#ffffff', [0, 0, 0.56], [0, 0, k * PI / 3], [0.08, 0.62, 0.05])));
 export const frost = () => new THREE.MeshStandardMaterial({ color: '#6fdcff', transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0, emissive: '#1f9ae0', emissiveIntensity: 0.45 });

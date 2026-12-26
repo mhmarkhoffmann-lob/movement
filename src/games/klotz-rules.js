@@ -145,21 +145,27 @@ export class Tower {
 }
 
 // Übersetzt die Bewegungen des Kindes. Der Klotz schwebt über der Stelle, an der das Kind steht: Wer einen Schritt nach links geht
-// und dort bleibt, dessen Klotz bleibt auch links. Drehen: genau ein Arm über den Kopf, der andere bleibt unten. Beide Arme oben
-// beenden das Spiel, und beim Hüpfen fliegen oft beide Arme hoch, deshalb zählt nur einer allein und nur mit den Füßen am Boden.
+// und dort bleibt, dessen Klotz bleibt auch links. Drehen: über dem Kopf klatschen, jedes Klatschen ist eine Vierteldrehung nach rechts.
 export class Steer {
-  constructor(two = false) { this.x = 0; this.mid = null; this.wide = two ? 1.05 : 1.3; this.up = { l: 0, r: 0 }; this.used = { l: false, r: false }; this.air = 0; }
+  constructor(two = false) { this.x = 0; this.mid = null; this.wide = two ? 1.05 : 1.3; this.air = 0; this.open = 0; this.min = 9; this.shut = false; this.quiet = 9; this.together = false; }
   read(m, aspect, dt, { learn = false, easy = true } = {}) {
     if (this.mid === null || learn) this.mid = m.camX;
     // Beim Absprung bleibt die Spalte stehen, damit der Klotz dort landet, wo das Kind abgesprungen ist
     const fly = m.lift > 0.1; this.air = fly ? this.air + dt : 0; if (learn) this.x = 0; else if (!fly || this.air > 0.6) this.x = clamp(((m.camX - this.mid) * aspect) / (m.S || 0.16) / this.wide, -1, 1);
-    const high = easy ? -0.45 : -0.55, h = m.hand; let spin = 0;
-    for (const [s, o, dir] of [['l', 'r', -1], ['r', 'l', 1]]) {
-      const y = h[s].rel.y; if (y > -0.15) this.used[s] = false;
-      const one = y < high && h[o].rel.y > -0.05 && m.lift < 0.16; this.up[s] = one ? this.up[s] + dt : 0;
-      if (h[s].rel.y < high && h[o].rel.y < high + 0.2) this.used.l = this.used.r = true; // beide oben: kein Drehen, auch nicht beim Herunternehmen
-      if (one && !this.used[s] && this.up[s] > 0.09 && !learn) { this.used[s] = true; spin = dir; }
-    }
-    return spin;
+    const clap = this.clap(m, aspect, dt, easy); return clap && !learn && m.lift < 0.16 ? 1 : 0; // im Sprung wird nicht gedreht
   }
+  // Klatschen heißt: Die Hände waren oben auseinander und treffen sich. Gemessen wird ungeglättet nur der Abstand der Handgelenke,
+  // dann schadet es nicht, wenn die Erkennung die Hände beim Berühren vertauscht. Danach müssen sie erst wieder auseinander.
+  clap(m, aspect, dt, easy) {
+    this.quiet += dt; const a = m.lm?.[15], b = m.lm?.[16], p = m.p; this.together = false; if (!a || !b || !p) return false;
+    const S = m.S || 0.16, top = (p.ls.y + p.rs.y) / 2, low = (Math.max(a.y, b.y) - top) / S, gap = Math.hypot((a.x - b.x) * aspect, a.y - b.y) / S;
+    if (low > 0.3) { this.open = 0; this.min = 9; this.shut = false; return false; } // Hände unten: von vorn
+    this.min = Math.min(this.min, gap); if (this.shut && gap - this.min > 0.28) { this.shut = false; this.open = this.min = gap; } if (!this.shut && gap > this.open) this.open = this.min = gap; // die engste Stelle zählt ab dem weitesten Öffnen
+    const high = low < (easy ? -0.45 : -0.6), touch = gap < 0.45; this.together = high && touch; if (this.shut) return false;
+    // Sehr schnelles Klatschen sieht die Kamera oft nur als kurzes Zusammenzucken
+    const met = (touch && this.open - gap > 0.28) || (this.min < 0.55 && this.open - this.min > 0.5 && gap - this.min > 0.12);
+    if (!met) return false; this.shut = true; if (!high || this.quiet < 0.2) return false; this.quiet = 0; return true;
+  }
+  // Klatschen soll nicht als „beide Arme hoch halten“ zählen, das beendet das Spiel
+  get clapping() { return this.together || this.quiet < 1.5; }
 }
