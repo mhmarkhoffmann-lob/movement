@@ -365,9 +365,9 @@ Unten rechts auf „Zurück“ klicken, `Esc` drücken oder beide Hände gut zwe
 
 ## Musik
 
-Im Hintergrund läuft Klassik in modernen Fassungen, je höher das Level, desto schneller. In den Einstellungen lässt sie sich unter „Musik“ gegen die elektronische Musik mit eigenem Stück je Level tauschen.
+Im Hintergrund läuft Klassik in modernen Fassungen, je höher das Level, desto schneller. Jedes Spiel beginnt mit seinem eigenen Stück, danach laufen alle Stücke gemischt durch, auch über Level und Runden hinweg. Keines kommt wieder, bevor alle dran waren. In den Einstellungen lässt sie sich unter „Musik“ gegen die elektronische Musik mit eigenem Stück je Level tauschen.
 
-| Spiel | Stück |
+| Spiel | Beginnt mit |
 | --- | --- |
 | Menü und Siegerehrung | Vivaldi, Der Frühling |
 | Abenteuerlauf | Rossini, Wilhelm Tell |

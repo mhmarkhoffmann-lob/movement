@@ -1,5 +1,5 @@
 // Musik und Geräusche werden live erzeugt, nur die Ansagen sind Aufnahmen.
-import { RAND, STUECKE, laden, stueck } from './klassik.js';
+import { Beutel, RAND, STUECKE, laden, spiel, stueck } from './klassik.js';
 import { LINES, clips } from './voice.js';
 const N = (n) => 440 * 2 ** ((n - 69) / 12);
 const SONGS = {
@@ -45,7 +45,7 @@ SONGS.klein4 = { bpm: 112, bass: [48, 0, 0, 55, 0, 0, 52, 0, 53, 0, 0, 60, 0, 0,
 
 SONGS.klein6 = SONGS.klein4; SONGS.staffel = SONGS.run; SONGS.farbalarm = SONGS.gulls;
 export class Sound {
-  constructor() { this.music = this.klassik = true; this.disc = null; this.shelf = new Map(); this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
+  constructor() { this.music = this.klassik = true; this.disc = null; this.shelf = new Map(); this.bag = new Beutel(); this.track = this.queue = null; this.spot = this.skips = 0; this.fx = true; this.voice = true; this.step = 0; this.heat = 0; }
   start() {
     if (this.c) return this.c.resume();
     try { navigator.audioSession.type = 'playback'; } catch { /* nur Safari: Ton auch bei stummgeschaltetem iPad */ }
@@ -81,22 +81,41 @@ export class Sound {
   // Musik kurz leiser, damit ein Treffer sitzt
   pump(k = 0.35, len = 0.35) { if (!this.c) return; const g = this.side.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + len); }
   // heat von 0 bis 1: Mit jedem Level wird die Musik schneller und dichter
-  song(name) { this.heat = 0; if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; } }
-  // Klassik von der Datei: liefert false, wenn es für diese Musik kein Stück gibt oder es sich nicht laden ließ, dann spielt die elektronische
+  song(name) {
+    this.heat = 0; const w = stueck(name), same = this.track && w && spiel(name) === spiel(this.name);
+    if (!same) { this.track = w ? w.id : null; this.spot = 0; if (this.queue) this.bag.rest.unshift(this.queue); this.queue = null; this.skips = 0; if (name !== 'menu') this.bag.weg(this.track); }
+    if (this.name !== name) { this.name = name; this.step = 0; if (this.c) this.next = this.c.currentTime + 0.12; }
+  }
+  // Nach einer Runde läuft die Musik des Spiels weiter, nur ohne eigenes Stück kommt die vom Menü
+  interlude() { if (!this.klassik || !this.track || this.name === 'menu') this.song('menu'); }
+  load(id, keep = []) {
+    // Entpackte Musik braucht viel Speicher, darum bleiben nur wenige Stücke liegen
+    for (const [k, v] of this.shelf) if (v !== 'fehlt' && !keep.includes(k)) this.shelf.delete(k);
+    this.shelf.set(id, 'lädt'); laden(id, this.c).then((b) => { if (this.shelf.has(id)) this.shelf.set(id, b); }, (e) => { console.warn('Musik:', e); this.shelf.set(id, 'fehlt'); });
+  }
+  // Spielt ein Stück ab der Stelle pos, das laufende hört im selben Moment auf
+  put(id, rate, at, pos = 0) {
+    const c = this.c, P = STUECKE[id], src = c.createBufferSource(), gain = c.createGain(); this.lift(at);
+    src.buffer = this.shelf.get(id); src.loop = true; src.playbackRate.value = rate; if (!P.ende) { src.loopStart = RAND; src.loopEnd = RAND + P.sek; }
+    gain.gain.value = 0.55 * (P.laut || 1); src.connect(gain).connect(this.mus); src.start(at, pos + (P.ende ? 0 : RAND)); this.disc = { id, src, gain, pos, rate, at };
+  }
+  lift(at = this.c.currentTime) { const d = this.disc; if (!d) return; d.gain.gain.setTargetAtTime(0, at, 0.08); d.src.stop(at + 0.4); this.disc = null; }
+  // Klassik von der Datei: Jedes Spiel beginnt mit seinem Stück, danach kommen alle anderen gemischt, auch über Level und Runden hinweg.
+  // Liefert false, wenn es für diese Musik kein Stück gibt oder es sich nicht laden ließ, dann spielt die elektronische.
   classic() {
-    const c = this.c, w = this.klassik && stueck(this.name), on = w && this.shelf.get(w.id) !== 'fehlt' ? w : null, d = this.disc;
-    if (d && (d.id !== on?.id || !this.music || document.hidden)) { d.gain.gain.setTargetAtTime(0, c.currentTime, 0.08); d.src.stop(c.currentTime + 0.4); this.disc = null; }
-    if (!on) return false; if (!this.music || document.hidden) return true;
-    const rate = on.tempo + this.heat * 0.06, buf = this.shelf.get(on.id), P = STUECKE[on.id];
-    if (this.disc) { this.disc.src.playbackRate.setTargetAtTime(rate, c.currentTime, 0.4); return true; }
-    if (!buf) {
-      // Entpackte Musik braucht viel Speicher, darum bleibt außer dem neuen Stück nur das aus dem Menü liegen
-      for (const [k, v] of this.shelf) if (v !== 'fehlt' && k !== stueck('menu').id) this.shelf.delete(k);
-      this.shelf.set(on.id, 'lädt'); laden(on.id, c).then((b) => { if (this.shelf.has(on.id)) this.shelf.set(on.id, b); }, (e) => { console.warn('Musik:', e); this.shelf.set(on.id, 'fehlt'); });
-    } else if (buf !== 'lädt') {
-      const src = c.createBufferSource(), gain = c.createGain(); src.buffer = buf; src.loop = true; src.playbackRate.value = rate;
-      if (!P.ende) { src.loopStart = RAND; src.loopEnd = RAND + P.sek; }
-      gain.gain.value = 0.55 * (P.laut || 1); src.connect(gain).connect(this.mus); src.start(c.currentTime + 0.05, P.ende ? 0 : RAND); this.disc = { id: on.id, src, gain };
+    const c = this.c, now = c.currentTime, w = this.klassik && stueck(this.name), id = w && this.shelf.get(this.track) !== 'fehlt' ? this.track : null; let d = this.disc;
+    if (d) { const s = Math.max(0, now - d.at); d.pos += s * d.rate; d.at = Math.max(d.at, now); }
+    if (d && (d.id !== id || !this.music || document.hidden)) { this.spot = d.id === id ? d.pos : 0; this.lift(); d = null; }
+    if (!id) return false; if (!this.music || document.hidden) return true;
+    const rate = w.tempo + this.heat * 0.06, buf = this.shelf.get(id);
+    if (!d) { if (!buf) this.load(id, [stueck('menu').id]); else if (buf !== 'lädt') { this.put(id, rate, now + 0.05, this.spot); this.spot = 0; } return true; }
+    d.rate = rate; d.src.playbackRate.setTargetAtTime(rate, now, 0.4);
+    const left = (STUECKE[id].sek - d.pos) / rate; if (this.name === 'menu') return true;
+    if (left < 20 && (!this.queue || this.shelf.get(this.queue) === 'fehlt') && this.skips < 3) { if (this.queue) this.skips++; this.queue = this.bag.zieh(id); if (!this.shelf.get(this.queue)) this.load(this.queue, [id]); }
+    if (left < 0.15) {
+      if (typeof this.shelf.get(this.queue) === 'object') { this.put(this.queue, rate, now + Math.max(0.01, left)); this.track = this.queue; }
+      else d.pos -= STUECKE[id].sek; // Das nächste Stück ist noch nicht da: dieses noch einmal
+      if (this.track !== id || this.skips >= 3) { this.queue = null; this.skips = 0; }
     }
     return true;
   }

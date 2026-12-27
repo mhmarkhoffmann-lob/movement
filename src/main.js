@@ -181,15 +181,16 @@ class App {
   stepBack() {
     // Esc im Vollbild meldet mancher Browser doppelt, das darf nur ein Schritt sein.
     const now = performance.now(); if (this.busy || now - (this.backAt ?? -1e3) < 300) return; this.backAt = now; this.sound.play('select');
-    if (this.state === 'menu') { const f = this.parent; this.showMenu(); f?.(); return; }
-    const K = this.kind; this.showMenu(); if (K?.variants) this.choose(K); else if (K && this.group(K)) this.choose(this.group(K));
+    if (this.state === 'menu') { const f = this.parent; this.showMenu(!!f); f?.(); return; }
+    const K = this.kind; this.showMenu(!!K?.variants); if (K?.variants) this.choose(K); else if (K && this.group(K)) this.choose(this.group(K));
   }
   group(K) { return K.crew ? PARTY : K.tiny ? TINY : null; }
   end() { this.podium?.dispose(); this.podium = null; if (this.game) { this.game.dispose(); this.game = null; } }
 
-  showMenu() {
+  // stay: Es geht nur zurück zur Levelauswahl, die Musik des Spiels läuft weiter
+  showMenu(stay = false) {
     this.end(); this.round = undefined; if (this.tracker.count !== 2 || this.tracker.crew || this.tracker.crowd) this.tracker.setCount(2);
-    this.go('menu'); this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = this.parent = null;
+    this.go('menu'); stay ? this.sound.interlude() : this.sound.song('menu'); this.ask = ''; $('#back').hidden = true; this.kind = this.parent = null;
     this.posters(GAMES.map((g) => ({ img: g.id, title: g.title, score: g.variants ? null : g.id, note: g.note, pick: () => this.choose(g) })));
   }
   // Plakate im Menü: Spiele, oder die Welten eines Spiels
@@ -241,7 +242,7 @@ class App {
     }
     // Vor dem Start kann ein Spiel noch einen Zwischenstopp anbieten, bei Wolkenjäger die Werkstatt
     const stop = this.passed !== variant && K.lobby?.(this, variant, { go: () => { this.passed = variant; this.choose(K, variant, n, by, start); }, again: () => this.choose(K, variant, n, by, start) });
-    if (stop) { if (this.busy) return; this.end(); if (this.state !== 'menu') { this.go('menu'); this.sound.song('menu'); } this.kind = K; $('#back').hidden = false; this.parent = () => { this.shop = null; this.choose(K); }; this.posters(stop); this.st = -1; return; } // etwas warten, damit die Hand nicht gleich das Nächste kauft
+    if (stop) { if (this.busy) return; this.end(); if (this.state !== 'menu') { this.go('menu'); this.sound.interlude(); } this.kind = K; $('#back').hidden = false; this.parent = () => { this.shop = null; this.choose(K); }; this.posters(stop); this.st = -1; return; } // etwas warten, damit die Hand nicht gleich das Nächste kauft
     this.passed = null;
     if (this.busy) return; this.busy = true; this.variant = variant; this.lastLevel = { K, id: variant }; $('#less').hidden = $('#more').hidden = true; this.start = start; $('#back').hidden = true;
     this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
@@ -275,7 +276,7 @@ class App {
   finish() {
     if (this.kind.tiny && !this.kind.points) { // Keine Punkte, keine Bestenliste: alle haben gewonnen
       document.body.dataset.rows = 0; $('#result h2').textContent = 'Super gemacht!'; $('#rows').textContent = $('#scores').textContent = ''; $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`;
-      this.next = []; this.step = null; this.tally = this.shown = 9; this.podium = new Podium(this, TEAM, -1); this.go('result'); this.sound.play('win'); this.sound.song('menu'); this.sound.say('Super gemacht!'); return;
+      this.next = []; this.step = null; this.tally = this.shown = 9; this.podium = new Podium(this, TEAM, -1); this.go('result'); this.sound.play('win'); this.sound.interlude(); this.sound.say('Super gemacht!'); return;
     }
     const r = this.game.result(), id = this.kind.id + (this.variant ? `.${this.variant}` : r.board ? `.${r.board}` : ''), date = Date.now();
     r.rows.forEach((x) => { x.name ??= this.names[x.i]; });
@@ -295,7 +296,7 @@ class App {
     if (this.kind.stages) { $('#levelB').hidden = !r.next; if (r.next) $('#levelB').textContent = r.next.text; $('#againB').textContent = 'Nochmal'; }
     if (this.kind.tiny) { $('#levelB').hidden = true; $('#againB').innerHTML = `${ICON.again}Nochmal!`; $('#menuB').innerHTML = `${ICON.other}Anderes Spiel`; }
     const cast = this.kind.cast?.(this.variant) || TEAM; this.podium = new Podium(this, cast.slice(0, this.count), r.team ? -1 : r.winner);
-    this.go('result'); this.sound.play('win'); this.sound.song('menu'); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
+    this.go('result'); this.sound.play('win'); this.sound.interlude(); { const say = r.say || r.title; this.sound.say(list[0].date === date ? `${say} Neuer Rekord!` : say); }
   }
 
   // Punkte zählen hoch, die Sterne springen nacheinander heraus
