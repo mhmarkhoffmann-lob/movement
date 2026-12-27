@@ -76,6 +76,13 @@ export class Motion {
   // Zwei Sekunden lang lernt die Kamera, wo und wie das Kind ruhig steht.
   calibrate(seconds = 2) { this.calib = seconds; }
 
+  // Nach kurzem Verdecken an anderer Stelle weitermachen: Der Sprung dorthin ist keine Bewegung
+  resume() {
+    if (!this.f) return; for (const n of NAMES) this.f[n] = [new OneEuro(), new OneEuro()];
+    for (const n of ['l', 'r']) { this.fw[n] = [new OneEuro(2, 1), new OneEuro(2, 1), new OneEuro(2, 1)]; Object.assign(this.hand[n], { raw: null, path: [], v3: null, flung: null, up: 0, side: 0, speed: 0 }); }
+    this.prev = null; this.duck = false; this.upT = this.lowT = 0;
+  }
+
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   take() { const e = this.events; this.events = []; return e; }
 

@@ -349,7 +349,7 @@ class App {
       if (this.state === 'result') this.hands(dt, [...document.querySelectorAll('#again .big:not([hidden])')]);
     }
     if (this.state !== 'menu' && this.state !== 'result') this.ui.cur.forEach((c) => { c.hidden = true; });
-    this.mirror(dt); if (!$('#debug').hidden) this.debug();
+    this.watch(now / 1000); this.mirror(dt); if (!$('#debug').hidden) this.debug();
     // Wird das Bild zäh, sinkt die Auflösung ein Stück.
     if (!document.hidden && raw < 0.3) { this.avg = damp(this.avg ?? raw, raw, 1, dt); this.slow = this.avg > 0.024 ? this.slow + dt : 0; if (this.slow > 3) { this.slow = 0; this.avg = 0.016;
       // Reihenfolge: etwas weniger Auflösung, einfacheres Leuchten, noch weniger Auflösung, dann ohne Leuchten
@@ -358,6 +358,14 @@ class App {
   draw(g) {
     const flat = $('#flat'); flat.hidden = !g.paint; if (g.paint) { g.paint(this.fg ||= flat.getContext('2d')); return; }
     this.stage.draw(g.views || [g], this.w, this.h);
+  }
+
+  // Symbol neben jedem Namen: Sieht die Kamera das Kind, ist es gleich aus dem Bild, oder muss es zurück und wohin?
+  watch(t) {
+    if (this.state !== 'play' && this.state !== 'pause') return; const T = this.tracker, P = T.players.slice(0, this.count), wait = T.crew ? 1 : 0.5; // beim Vorrennen verdecken sich Kinder öfter kurz
+    const look = (p) => { if (T.keyboard) return ['ok']; if (p.present) p.lastX = p.camX; const x = p.lastX ?? 0.5, way = x < 0.3 ? 'right' : x > 0.7 ? 'left' : 'back'; return t - p.lastSeen > wait ? ['lost', way] : x < 0.09 || x > 0.91 ? ['near', way] : ['ok']; };
+    if (T.crowd) { const all = P.map(look); this.ui.seen(-1, ...(all.find((s) => s[0] !== 'lost') || all.sort()[0])); return; } // bei den Kleinen gibt es keine Namen: ein Symbol für alle
+    P.forEach((p, i) => this.ui.seen(i, ...look(p)));
   }
 
   // Kleines Spiegelbild in Menü und Spiel: So seht ihr, ob die Kamera richtig steht

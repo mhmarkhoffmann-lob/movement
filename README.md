@@ -261,6 +261,10 @@ Vor jedem Spiel wählt ihr „Allein“ oder „Zu zweit“. Allein folgt das Sp
 
 **Zuschauer auf der Couch stören nicht.** Vor dem Start sucht sich das Spiel die Spieler aus: Es zählt, wer steht und vorne ist. Im Kamerabild seht ihr den Namen über dem Kopf. Ist die falsche Person markiert, hebt das Kind, das spielen will, kurz eine Hand. Mit dem Herunterzählen rastet die Zuordnung ein, neben dem Namen erscheint ein Schloss. Danach übernimmt niemand sonst die Figur. Wer kurz aus dem Bild war, wird an Platz, Größe und Kleidung wiedererkannt; dafür merkt sich das Spiel nur die Farben von Oberteil und Hose, bis die Seite geschlossen wird, und schickt nichts weg. Kind tauschen: Das alte geht weg oder setzt sich, das neue stellt sich auf den Platz, nach wenigen Sekunden ist es dran. In den Spielen für Kleine spielt weiter jeder mit, der im Bild ist.
 
+**Aneinander vorbeilaufen ist erlaubt.** Verdeckt ein Kind das andere, geht dessen Figur im Spiel dahinter weiter, und jedes behält seine Figur. In dem kurzen Moment zählen Schläge und Sprünge nicht, damit nichts aus Versehen auslöst. Bei „Zu viert“ gehört die Farbe weiter zum Platz.
+
+**Das Kamera-Symbol neben dem Namen** zeigt, ob ihr im Bild seid: Grün mit Figur heißt erkannt. Orange mit Pfeil heißt, gleich seid ihr draußen. Rot und pulsierend heißt, die Kamera sieht euch nicht, geht in Richtung des Pfeils. In den Spielen für Kleine gibt es ein Symbol für alle.
+
 Schnellere Schritte machen die Figur schneller. Die fünf besten Ergebnisse je Spiel bleiben im Browser gespeichert.
 
 Das kleine Kamerabild unten zeigt, was die Kamera sieht. Grüner Rahmen: alle sind ganz im Bild. Gelber Rahmen: Der Hinweis darüber sagt, was zu tun ist.

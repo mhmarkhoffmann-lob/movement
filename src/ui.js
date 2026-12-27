@@ -52,6 +52,13 @@ ICON.drop3 = `<svg viewBox="0 0 24 24"><path d="M12 1.500C15 7 20 11 20 15.500a8
 ICON.again = `<svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M92 38A40 40 0 1 0 100 66M96 14V40H70" stroke="${INK}" stroke-width="15"/></svg>`;
 ICON.other = `<svg viewBox="0 0 120 120">${[[10, 10, '#ff3d6e'], [64, 10, '#2f8dff'], [10, 64, '#22c46a'], [64, 64, '#ffffff']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="46" height="46" rx="12" fill="${c}" stroke="${INK}" stroke-width="7"/>`).join('')}</svg>`;
 const CUE = { shove: 'Arm zur Seite!', spin: 'Klatsch oben: drehen!', drop: 'Hüpf: Wumms!', front: 'Nach vorne!', home: 'Zurück!', still: 'Nicht bewegen!', paddle: 'Paddeln!', lean: 'Lehnt euch!', up: 'Hoch!', down: 'Runter!', smashL: 'Hau links drauf!', smashR: 'Hau rechts drauf!', smash2: 'Hau auf eins!', steer: 'Zeig oder lehn dich!', fling: 'Freie Hand hoch!', run: 'Lauf!', fast: 'Lauf schneller!', jump: 'Hüpf!', duck: 'Ducken!', left: 'Links!', right: 'Rechts!', both: 'Zur Seite!', throw: 'Schwing hoch!', punch: 'Box!', aim2: 'Arm nach vorne!', lost: 'Komm ins Bild!', missile: 'Box: Rakete!', bomb: 'Hüpf: Superbombe!' };
+// Kamera-Symbol neben dem Namen: Figur im Sucher = erkannt, Pfeil = in diese Richtung zurück ins Bild
+const finder = (inner) => `<svg viewBox="0 0 48 48" fill="none" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14V5h9M34 5h9v9M43 34v9h-9M14 43H5v-9"/>${inner}</svg>`;
+const SEEN = {
+  ok: finder('<circle cx="24" cy="14.500" r="4.500" fill="#fff" stroke="none"/><path d="M24 22v8M24 30l-5 9M24 30l5 9M15 25l9-2 9 2"/>'),
+  right: finder('<path d="M12 24h23M26 14l10 10-10 10" stroke-width="6"/>'), left: finder('<path d="M36 24H13M22 14L12 24l10 10" stroke-width="6"/>'),
+  back: finder('<path d="M24 12v15" stroke-width="6.500"/><circle cx="24" cy="36.500" r="3.700" fill="#fff" stroke="none"/>'),
+};
 const HAND = '<svg viewBox="0 0 24 24"><path d="M8 11V4.500a1.500 1.500 0 013 0V10h.5V3a1.500 1.500 0 013 0v7h.5V4.500a1.500 1.500 0 013 0V14c0 5-2.500 8-6.500 8-3 0-4.500-1.300-6-4l-2.700-5a1.500 1.500 0 012.600-1.500L8 14z"/></svg>';
 
 export class UI {
@@ -60,8 +67,8 @@ export class UI {
     this.halves = [...document.querySelectorAll('.half')];
     this.p = this.halves.map((h, i) => {
       h.style.setProperty('--c', HEROES[i].color);
-      h.innerHTML = '<div class="edge"></div><div class="tag"><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="hearts"></div><div class="badge" hidden><i></i><span></span></div><div class="combo" hidden><b></b><span></span></div><div class="cue"></div>';
-      return { h, name: $('.tag span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
+      h.innerHTML = '<div class="edge"></div><div class="tag"><i class="seen"></i><span></span><b class="score">0</b><em class="level"><i></i><u>Level 1</u></em></div><div class="sub"></div><div class="hearts"></div><div class="badge" hidden><i></i><span></span></div><div class="combo" hidden><b></b><span></span></div><div class="cue"></div>';
+      return { h, seen: $('.seen', h), name: $('.tag > span', h), score: $('.score', h), sub: $('.sub', h), cue: $('.cue', h), last: null, cueNow: '' };
     });
     this.dots = [0, 1].map((i) => { const d = document.createElement('i'); d.className = 'dot'; d.style.setProperty('--c', HEROES[i].color); $('#progress').append(d); return d; });
     this.cur = HEROES.map((_, i) => i).flatMap((i) => [0, 1].map(() => { const c = document.createElement('div'); c.className = 'cur'; c.hidden = true; c.style.setProperty('--c', HEROES[i].color); c.innerHTML = HAND; $('#cursors').append(c); return c; }));
@@ -103,6 +110,11 @@ export class UI {
   }
   clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { this.app.sound.play('tick'); if (s <= 3) this.app.sound.say(['', 'Eins', 'Zwei', 'Drei'][s]); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); } }
   frames(i, n, of, more = '') { this.p[i].sub.textContent = `Runde ${n} von ${of}${more && ` · ${more}`}`; }
+  // state: ok (erkannt), near (gleich aus dem Bild), lost (nicht zu sehen). way: wohin das Kind gehen soll
+  seen(i, state, way) {
+    const e = i < 0 ? $('#seen') : this.p[i].seen, key = `${state} ${way}`; if (e.key === key) return; e.key = key;
+    e.className = `seen ${state}`; e.innerHTML = SEEN[state === 'ok' ? 'ok' : way] || SEEN.back; e.setAttribute('aria-label', state === 'ok' ? 'Kamera sieht dich' : 'Zurück ins Kamerabild');
+  }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
   // Punkte weg: Die Anzeige oben blinkt rot, der Abzug fällt heraus

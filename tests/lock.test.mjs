@@ -86,3 +86,16 @@ test('Abgedeckt werden nur Zuschauer, nie ein Spieler', () => {
   const s = film(1, 3, (t) => [person({ id: 'couch', x: 0.62, S: 0.12, y: 0.42, sit: true }), person({ id: 'kind', x: 0.5, c: RED })]); assert.equal(s.L.covers(13, ASPECT, false, false).length, 0);
 });
 test('Kleidung: ohne Farbbild bleibt sie unbekannt', () => { const q = person({ c: RED }); assert.ok(clothes(q.lm, paint([q])).top[1] > 0.5); });
+// Vorbeilaufen: a vorne (Füße tiefer), b hinten. Solange sie sich überdecken, sieht die Kamera nur a. turn: Beide drehen in der Mitte um.
+const cross = ({ same = false, turn = false, T = 1.8, stay = false }) => film(2, T + 4, (t) => {
+  const u = Math.max(0, Math.min(1, (t - 1.5) / T)), k = turn ? (u < 0.5 ? u : 1 - u) * 0.96 : u, a = 0.3 + 0.4 * k, b = stay ? 0.52 : 0.7 - 0.4 * k, l = [person({ id: 'a', x: a, S: 0.17, y: 0.37, c: RED })];
+  if (Math.abs(a - b) > 0.1) l.push(person({ id: 'b', x: b, S: 0.155, y: 0.36, c: same ? RED : BLUE })); return l;
+});
+for (const same of [false, true]) for (const [name, o] of [['schnell', { T: 0.9 }], ['normal', {}], ['langsam', { T: 3.5 }], ['umgekehrt', { turn: true, T: 2.6 }], ['einer steht', { stay: true }]]) test(`Aneinander vorbei, ${name}, ${same ? 'gleich' : 'verschieden'} angezogen: jeder behält seine Figur`, () => {
+  const r = cross({ same, ...o }); assert.deepEqual(r.late.at(-1).who, ['a', 'b']); assert.ok(r.late.filter((l) => l.who[0] === 'b' || l.who[1] === 'a').length <= 6, 'höchstens ein Augenblick vertauscht');
+});
+test('Der Verdeckte bleibt im Spiel und geht hinter dem Vorderen weiter', () => {
+  const L = new Lock(), P = [new Motion(0), new Motion(1)]; L.open(true); let hid = 0;
+  for (let t = 0; t < 6; t += 1 / 24) { const k = Math.max(0, Math.min(1, (t - 3) / 1.8)), a = 0.3 + 0.4 * k, b = 0.7 - 0.4 * k, l = [person({ x: a, S: 0.17, y: 0.37, c: RED })]; if (Math.abs(a - b) > 0.1) l.push(person({ x: b, S: 0.155, c: BLUE })); if (t > 2 && !L.closed) L.close(P); L.observe(l.map((q) => q.lm), ASPECT, t, paint(l)); const m = L.assign(P); if (m[1] < 0) { hid++; assert.ok(Math.abs(P[1].lock.hide - b) < 0.1, `${P[1].lock.hide} statt ${b}`); } }
+  assert.ok(hid > 5);
+});

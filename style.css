@@ -98,6 +98,12 @@ body[data-state=result] #quit { right: auto; bottom: auto; left: calc(var(--u) *
 .pop.rays { isolation: isolate; } .pop.rays::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: calc(var(--u) * 46); height: calc(var(--u) * 46); margin: calc(var(--u) * -23); background: repeating-conic-gradient(#ffd21f99 0 12deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent); mask: radial-gradient(closest-side, #000 10%, transparent); animation: spin 9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 .tag { position: absolute; top: calc(var(--u) * 1.6); left: calc(var(--u) * 1.8); display: flex; align-items: center; gap: .5em; background: var(--c); padding: .35em .8em .4em; border-radius: .7em; }
 .half[data-i='1'] .tag { left: auto; right: calc(var(--u) * 1.8); }
+.seen { position: relative; z-index: 2; display: grid; place-items: center; flex: none; width: 2.1em; height: 2.1em; margin: -.45em 0 -.45em -.35em; border-radius: .45em; background: #17a34a; border: .12em solid #fff; }
+.seen svg { stroke: #fff; width: 84%; height: 84%; display: block; } .seen.near { background: #f59a00; } .seen.lost { background: #ff1f4e; animation: seen .5s infinite alternate ease-in-out; }
+.seen.near, .seen.lost { box-shadow: 0 0 0 .14em var(--ink); } @keyframes seen { from { transform: scale(1.15); } to { transform: scale(1.6); } }
+.tag:has(.seen.lost) { background: #ff1f4e; } .tag:has(.seen.lost) .seen { background: #fff; } .tag:has(.seen.lost) .seen svg { stroke: #ff1f4e; } .tag:has(.seen.lost) .seen circle { fill: #ff1f4e; }
+#seen { display: none; } .tiny #seen { display: grid; position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 2); margin: 0; font-size: calc(var(--u) * 2.6); } .half[data-i='1'] .seen { transform-origin: 60% 60%; }
+.tiny[data-game=pfuetzen] #seen { top: calc(var(--u) * 10); }
 .score { font-size: calc(var(--u) * 3.6); }
 .level { position: relative; overflow: hidden; font-style: normal; font-size: calc(var(--u) * 1.8); padding: .3em .7em .38em; border-radius: .6em; background: var(--ink); white-space: nowrap; }
 .level i { position: absolute; inset: 0; background: #7b4dff; transform: scaleX(var(--k, 0)); transform-origin: left; transition: transform .3s; }
@@ -180,7 +186,7 @@ body.guests[data-state=ready]:not(.crew) #who { max-width: 46vw; margin-inline: 
 #stats { position: fixed; z-index: 6; right: 1em; top: 1em; background: var(--ink); padding: .8em 1em; font: 700 16px/1.5 ui-monospace, monospace; border-radius: .5em; }
 @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 18% { transform: scale(1.12); opacity: 1; } 30%, 72% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-14%); opacity: 0; } }
 @keyframes beat { to { transform: scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .cue { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cue, .seen.lost { animation: none; } .seen.lost { transform: scale(1.4); } }
 
 /* Zwei Knöpfe rechts: gleiches Level oder von vorn */
 #again .side { display: grid; gap: calc(var(--u) * 1.4); }
@@ -239,7 +245,7 @@ body[data-game=klotz] .pop { top: 26%; font-size: calc(var(--u) * 3.6); } body[d
 body[data-game=klotz] .combo { top: 40%; font-size: calc(var(--u) * 1.3); } body[data-game=klotz] .combo b { font-size: calc(var(--u) * 3.4); }
 body[data-game=klotz] #check.play { width: calc(var(--u) * 11); left: .6em; bottom: .5em; border-width: calc(var(--u) * .3); } body[data-game=klotz] #check.play p { font-size: calc(var(--u) * 1.1); }
 /* Zu zweit reichen die Felder bis fast unter den oberen Rand, die Anzeigen stehen schmal daneben */
-body[data-game=klotz].two .tag { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: .25em .4em; top: calc(var(--u) * .9); left: calc(var(--u) * .8); width: calc(var(--u) * 13.6); padding: .35em .6em .45em; } body[data-game=klotz].two .tag .score { font-size: calc(var(--u) * 3); } body[data-game=klotz].two .tag .level { grid-column: 1 / 3; }
+body[data-game=klotz].two .tag { display: grid; grid-template-columns: auto 1fr auto; gap: .25em .4em; top: calc(var(--u) * .9); left: calc(var(--u) * .8); width: calc(var(--u) * 13.6); padding: .35em .6em .45em; } body[data-game=klotz].two .tag .score { font-size: calc(var(--u) * 3); } body[data-game=klotz].two .tag .level { grid-column: 1 / 4; }
 body[data-game=klotz].two .hearts { top: calc(var(--u) * 10); left: calc(var(--u) * 1); } body[data-game=klotz].two .sub { top: calc(var(--u) * 14.4); left: calc(var(--u) * .8); }
 body[data-game=klotz].two .half[data-i='1'] :is(.tag, .hearts, .sub) { left: auto; right: calc(var(--u) * .8); }
 

@@ -60,7 +60,7 @@ export class Tracker {
   }
 
   // Für mehrere: schnelles Modell und zwei Bildausschnitte. Gesucht wird ein Körper mehr als zu zweit nötig, damit ein Zuschauer keinen Platz belegt.
-  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: this.crowd ? 4 : 3, halves: many }; }
+  opts() { const many = !!this.crew; return { model: many ? 'lite' : this.model, numPoses: this.crowd ? 4 : 3, halves: many, helper: !many && !this.crowd }; }
   get want() { return this.crew ? 'crew' : this.crowd ? 'crowd' : 'pair'; }
   // Stellt die Erkennung auf ein oder zwei, drei oder vier Kinder um. Bis die neue bereit ist, läuft die alte weiter.
   async tune() {
@@ -135,12 +135,12 @@ export class Tracker {
       try {
         const h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
         this.look(v, now); const bitmap = await this.shrink(v, w, h, this.covers(t));
-        this.worker.postMessage({ type: 'frame', bitmap, ts: now, easier: this.easier }, [bitmap]);
+        this.worker.postMessage({ type: 'frame', bitmap, ts: now, easier: this.easier, ...this.seek(t) }, [bitmap]);
       } catch (e) { this.busy = false; }
     } else {
       const t0 = performance.now();
       this.look(v, now); const hide = this.covers(t), h = 360, w = Math.round((h * v.videoWidth) / v.videoHeight);
-      const r = this.local.detect(hide.length ? this.paint(v, w, h, hide) : v, now, this.easier);
+      const k = this.seek(t), r = this.local.detect(hide.length ? this.paint(v, w, h, hide) : v, now, this.easier, k.seek, k.skip);
       this.result({ ...r, ts: now, ms: performance.now() - t0 });
     }
   }
@@ -158,6 +158,12 @@ export class Tracker {
     for (const b of hide) g.fillRect(b.x0 * w, b.y0 * h, (b.x1 - b.x0) * w, (b.y1 - b.y0) * h);
     return c;
   }
+  // Zu zweit fehlt einer: Der Gefundene wird in einem zweiten Suchbild übermalt. Fehlt der andere länger, wird seltener gesucht.
+  seek(t) {
+    const l = this.alone >= 0 && this.raw[this.alone]; if (!l) return {};
+    const away = this.players.slice(0, 2).some((p) => t - p.lastSeen > 4); this.beat = (this.beat || 0) + 1;
+    if (away && this.beat % 4) return {}; return { seek: [l.map(({ x, y }) => ({ x, y }))], skip: this.stats.ms > 40 && this.beat % 2 === 1 };
+  }
   covers(t) {
     if (this.crowd) return [];
     const L = this.lock, missing = this.players.slice(0, this.count).some((p) => !(p.present && t - p.lastSeen < 0.4));
@@ -170,7 +176,7 @@ export class Tracker {
     const g = (this.sg ||= c.getContext('2d', { willReadFrequently: true })); g.drawImage(v, 0, 0, w, h); this.px = { data: g.getImageData(0, 0, w, h).data, w, h };
   }
 
-  result({ poses, world, ts, ms }) {
+  result({ poses, world, ts, ms, found = poses.length }) {
     const t = ts / 1000, aspect = this.video.videoWidth / this.video.videoHeight;
     this.raw = poses;
     const L = this.lock; let map;
@@ -178,15 +184,25 @@ export class Tracker {
     else {
       L.observe(poses, aspect, t, this.px);
       if (this.crew) { map = this.crew.assign(poses, aspect, t, L); const own = map.map((j) => (j < 0 ? null : L.people.find((k) => k.j === j))); L.mark(own.filter(Boolean), own.every(Boolean)); }
-      else map = L.assign(this.players.slice(0, this.count));
+      else { map = L.assign(this.players.slice(0, this.count), aspect); this.passing(map, t); }
     }
     if (this.crew?.swapped) { this.crew.swapped = false; this.players.forEach((p) => p.reset()); }
-    map.forEach((j, i) => { if (j >= 0) this.players[i].update(poses[j], world[j], aspect, t); });
-    this.owner = map;
+    map.forEach((j, i) => { const p = this.players[i]; if (j < 0) return; const n = p.events.length; p.update(poses[j], world[j], aspect, t); if (p.lock?.mute > t) p.events.length = n; }); // solange zwei sich kreuzen, gehören Arme und Beine nicht sicher zu einem
+    this.owner = map; this.alone = this.count === 2 && !this.crew && !this.crowd && map.filter((j) => j >= 0 && j < found).length === 1 ? map.find((j) => j >= 0 && j < found) : -1;
     this.frames.push(ts); while (this.frames.length && ts - this.frames[0] > 1000) this.frames.shift();
     this.stats.fps = this.frames.length; this.stats.ms += (ms - this.stats.ms) * 0.1; this.stats.poses = poses.length;
     if (this.many) { this.slow = Math.max(0, (this.slow || 0) + (ms > 48 ? Math.min(ms, 400) : -2 * ms)); if (this.slow > 3000) this.easier = true; return; }
-    if (this.model === 'full') { this.slow = Math.max(0, (this.slow || 0) + (ms > 30 ? Math.min(ms, 400) : -3 * ms)); if (this.slow > 3000) this.lighter(); }
+    if (this.model === 'full' && this.alone < 0) { this.slow = Math.max(0, (this.slow || 0) + (ms > 30 ? Math.min(ms, 400) : -3 * ms)); if (this.slow > 3000) this.lighter(); }
+  }
+
+  // Laufen zwei aneinander vorbei, geht der Verdeckte im Spiel hinter dem anderen weiter, statt stehen zu bleiben oder zu verschwinden
+  passing(map, t) {
+    this.players.slice(0, this.count).forEach((p, i) => {
+      const L = p.lock; if (!L) return;
+      if (map[i] < 0 && L.hide !== undefined && p.present) { p.camX += (L.hide - p.camX) * 0.35; p.lastSeen = t; p.tilt = 0; p.duck = false; L.gap = true; }
+      else if (map[i] >= 0 && (L.gap || L.body !== L.id) && p.present) { p.resume(); L.gap = false; }
+      if (map[i] >= 0) L.body = L.id;
+    });
   }
 
   // Dauert die Erkennung zu lange, lieber schneller als genauer

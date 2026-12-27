@@ -7,7 +7,7 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'ready', delegate: pose.delegate });
     } else if (data.type === 'frame') {
       const t0 = performance.now();
-      const r = pose.detect(data.bitmap, data.ts, data.easier);
+      const r = pose.detect(data.bitmap, data.ts, data.easier, data.seek, data.skip);
       data.bitmap.close();
       self.postMessage({ type: 'result', ...r, ts: data.ts, ms: performance.now() - t0 });
     }
