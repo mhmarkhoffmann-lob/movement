@@ -246,7 +246,7 @@ class App {
     if (this.busy) return; this.busy = true; this.variant = variant; this.lastLevel = { K, id: variant }; $('#less').hidden = $('#more').hidden = true; this.start = start; $('#back').hidden = true;
     this.round = n; if (K.crew) this.tracker.setCrew(n); else if (K.tiny) { if (!this.tracker.crowd) this.tracker.setCrowd(n); } else if (n === 1 && this.tracker.count !== 1) this.tracker.solo(by);
     this.sound.play('select'); this.kind = K; await K.load?.(); this.end();
-    this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => this.ui.frames(l.i, 1, 5));
+    this.game = new K(this, variant); this.ui.begin(K.id); if (K.id === 'boxing') this.ui.boss(this.game.b.name, 1); if (K.id === 'bowling') this.game.lanes.forEach((l) => l.tell());
     this.sound.song(this.game.song || K.song); this.sound.play('rise'); this.go('ready'); this.cd = 0; this.ok = 0; this.alone = 0;
     $('#ready h2').textContent = K.variants?.find((v) => v.id === variant).title || K.title; $('#how').innerHTML = (K.hints?.(variant) || K.how).map(([i, t]) => `<li>${ICON[i]}${t}</li>`).join(''); $('#how').hidden = false; $('#count').textContent = '';
     this.busy = false;

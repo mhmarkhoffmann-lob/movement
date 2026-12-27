@@ -102,7 +102,7 @@ export class UI {
     const s = `${Math.round(v * 2)} km/h${gear > 1 ? ` ×${gear}` : ''}`; if (p.spd !== s) { p.spd = s; p.sub.lastChild.textContent = s; p.sub.dataset.gear = gear; } p.sub.style.setProperty('--k', k.toFixed(2));
   }
   clock(s) { if (this.sec === s) return; this.sec = s; const c = $('#clock'); c.textContent = s; c.classList.toggle('hurry', s <= 10); if (s <= 10 && s > 0) { this.app.sound.play('tick'); if (s <= 3) this.app.sound.say(['', 'Eins', 'Zwei', 'Drei'][s]); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); } }
-  frames(i, n, of) { this.p[i].sub.textContent = `Runde ${n} von ${of}`; }
+  frames(i, n, of, more = '') { this.p[i].sub.textContent = `Runde ${n} von ${of}${more && ` · ${more}`}`; }
   cue(i, c) { const p = this.p[i]; if (!p || p.cueNow === c) return; p.cueNow = c; p.cue.innerHTML = c ? (ICON[c] || '') + `<span>${CUE[c]}</span>` : ''; }
   pop(i, text, color) { const h = this.p[i].h; h.querySelectorAll('.pop:not(.up)').forEach((x) => x.remove()); const e = document.createElement('div'); e.className = 'pop'; e.textContent = text; e.style.color = color; e.onanimationend = () => e.remove(); h.append(e); }
   // Punkte weg: Die Anzeige oben blinkt rot, der Abzug fällt heraus

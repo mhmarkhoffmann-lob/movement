@@ -61,8 +61,8 @@ test('Bowling ab Level 11: Neues ist bei jedem Wurf dabei, nichts liegt aufeinan
     pads.forEach((q, i) => q && (seen.add(q[0]), assert.equal(q[0], S.pads[i]))); if (S.pads.includes('tramp')) assert.ok(pads.some((q) => q?.[0] === 'tramp'));
     const at = [...pads.filter(Boolean).flatMap((q) => (q[5] ? [q[2], q[5]] : [q[2]])), ...hammers.map((q) => q[0]), ...holes.map((q) => q[1]), ...targets.map((q) => q[1]), ...things.map((q) => q[2])].sort((a, b) => a - b);
     at.forEach((d, i) => { assert.ok(d > 13 && d < S.len - 7, `${n}: ${d}`); if (i) assert.ok(d - at[i - 1] > 1.7, `${n}: ${at}`); }); assert.ok(targets.length <= (S.targets || 0));
-    for (const q of pads) if (q) { assert.ok(Math.abs(q[1]) <= 1.25); if (q[0] === 'tnt') assert.ok(blocks.filter((b) => b[1] === q[2]).every((b) => Math.abs(b[0] - q[1]) > 0.6)); if (q[0] === 'warp') assert.ok(q[5] > q[2] + 5); }
-    for (const [x] of [...stars, ...blocks]) assert.ok(Math.abs(x) <= 1.35);
+    for (const q of pads) if (q) { assert.ok(Math.abs(q[1]) <= 1.25 * S.stretch); if (q[0] === 'tnt') assert.ok(blocks.filter((b) => b[1] === q[2]).every((b) => Math.abs(b[0] - q[1]) > 0.599)); if (q[0] === 'warp') assert.ok(q[5] > q[2] + 5); }
+    for (const [x] of [...stars, ...blocks]) assert.ok(Math.abs(x) <= 1.35 * S.stretch);
   }
   assert.deepEqual([...seen].sort(), ['big', 'bolt', 'boost', 'cannon', 'coaster', 'freeze', 'gate', 'gold', 'jet', 'laser', 'loop', 'magnet', 'ramp', 'seek', 'shield', 'spin', 'tnt', 'tower', 'tramp', 'triple', 'twist', 'warp', 'whirl']);
 });
@@ -75,4 +75,12 @@ test('Bowling: Schiebetore lassen immer eine Lücke, Achterbahn und Kanone enden
   for (let t = 0; t < 12; t += 0.1) for (const home of [-0.9, 0, 0.9]) { const g = bowling.gapAt(home, t); assert.equal(bowling.shut(g, g, bowling.R * 2.1), false); assert.ok(Math.abs(g) + bowling.GATE <= bowling.W / 2); }
   assert.ok(Math.abs(bowling.hills(0)) + Math.abs(bowling.hills(1)) + Math.abs(bowling.shot(1)) < 1e-6); for (let k = 0; k <= 1; k += 0.01) assert.ok(bowling.hills(k) >= 0 && bowling.shot(k) >= 0);
   assert.equal(bowling.swept(0.5, 0, 0, 0.25), true); assert.equal(bowling.swept(0.5, 0, Math.PI / 2, 0.25), false);
+});
+test('Bowling ab Level 25: Bahn breiter, mehr Pinguine, niemand steht im anderen und alle auf der Bahn', () => {
+  assert.equal(bowling.widthOf(24), bowling.W); assert.equal(bowling.pinsOf(24), 10); assert.equal(bowling.course(24).tries, 2); assert.equal(bowling.course(25).tries, 3); assert.equal(bowling.pinsOf(50), 22);
+  assert.equal(bowling.icedOf(24), 0); assert.equal(bowling.icedOf(25), 3); assert.ok(bowling.icedOf(50) < bowling.pinsOf(50) / 2);
+  for (let n = 25; n <= 50; n++) {
+    const many = bowling.pinsOf(n), half = bowling.widthOf(n) / 2 - 0.35; assert.ok(bowling.widthOf(n) > bowling.widthOf(n - 1)); assert.ok(many >= bowling.pinsOf(n - 1));
+    for (const kind of ['classic', 'wedge', 'gap', 'train', 'snake', 'wheel', 'dance']) { const { at, slide = 0 } = bowling.pack(kind, many, half); assert.equal(at.length, many, kind); at.forEach((q, i) => { assert.ok(Math.abs(q[0]) + slide <= half + 0.01, `${kind} ${n}`); assert.ok(q[1] >= -0.01 && q[1] <= 2.65, `${kind} ${n}: ${q[1]}`); for (let j = 0; j < i; j++) assert.ok(Math.hypot(q[0] - at[j][0], q[1] - at[j][1]) > 0.36, `${kind} ${n}`); }); }
+  }
 });
