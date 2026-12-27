@@ -209,7 +209,7 @@ class Lane {
     if (this.jet && b.z < this.jet) { this.jet = 0; this.air = 'ramp'; this.body.setGravityScale(1, true); S.play('swing'); }
     const edge = this.W / 2 - R * this.fat - 0.05, up = this.air ? 1 : 0, pace = (this.air === 'tramp' ? 8 : this.jet ? 24 : this.pace) * (this.slow > 0 ? 0.55 : 1), v = this.body.linvel();
     let goal = this.steer * this.E;
-    if (b.z < -this.len + 15) { const left = this.pins.filter((p) => !p.down && !p.out), mid = left.reduce((a, p) => a + p.x, 0) / (left.length || 1); goal = mix(goal, clamp(mid - this.x, -this.E, this.E), up ? 0.6 : left.length < 4 ? 0 : this.app.easy ? 0.4 : 0.15); } // kleine Hilfe zum Schluss
+    if (b.z < -this.len + 15) { const left = this.pins.filter((p) => !p.down && !p.out), mid = left.reduce((a, p) => a + p.x, 0) / (left.length || 1); goal = mix(goal, clamp(mid - this.x, -this.E, this.E), up ? 0.6 : left.length < 4 ? 0 : this.app.easy ? (this.deck ? 0.5 : 0.4) : 0.15); } // kleine Hilfe zum Schluss
     if (this.set.flow && b.z > -this.len + 15) goal = clamp(goal + this.flowAt() * this.set.flow, -this.E, this.E);
     if (!up) for (const o of this.holes) if (o.on) { const near = 1 - Math.hypot((o.z - b.z) / 3.2, (o.x - b.x) / 1.9); if (near > 0) goal = mix(goal, o.x - this.x, Math.min(0.75, near * 1.1)); } // Der Strudel zieht, wer weit genug weg lenkt, kommt vorbei
     goal = clamp(goal, -edge, edge); const vx = damp(v.x, drift(b.x - this.x, goal, 4.5 * this.s), 12, dt); let vy = up ? v.y : Math.min(0, v.y), vz = damp(v.z, -pace, this.air === 'tramp' ? 30 : this.jet ? 8 : 3, dt); if (this.jet) vy = (1.15 + Math.sin(this.g.t * 7) * 0.12 - b.y) * 8;
@@ -379,7 +379,7 @@ class Lane {
   // Die Strömung wechselt alle paar Sekunden die Seite
   flowAt() { return Math.sin(this.g.t * 0.9 + this.i); }
   throwBall(e) {
-    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + (this.g.n > 10 ? 3 + (this.g.n - 10) * 0.1 : (this.g.n - 1) / 3)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.cracked = false; this.relay = Math.round(this.many * 0.2); this.steer = this.aim / this.E; this.slow = 0; this.air = ''; this.power = 1; this.combo = this.magnet = this.rich = this.cold = this.volt = false; this.guard = this.jet = 0; this.loop = this.fly = null; this.missiles?.forEach((q) => { q.on = q.m.visible = false; }); this.twins = []; this.body.setGravityScale(1, true); this.grow(1); const left = this.pins.filter((p) => !p.out).map((p) => p.x); this.wide = this.shot > 0 && left.length > 1 && Math.max(...left) - Math.min(...left) > 1;
+    const sp = (this.pace = (this.app.easy ? 9 : 10.5) + e.power * 2.5 + (this.g.n > 10 ? 3 + (this.g.n - 10) * 0.1 : (this.g.n - 1) / 3)), vx = clamp(e.side, -1, 1) * 0.5; this.throws++; this.cracked = false; this.relay = Math.round(this.many * 0.32); this.steer = this.aim / this.E; this.slow = 0; this.air = ''; this.power = 1; this.combo = this.magnet = this.rich = this.cold = this.volt = false; this.guard = this.jet = 0; this.loop = this.fly = null; this.missiles?.forEach((q) => { q.on = q.m.visible = false; }); this.twins = []; this.body.setGravityScale(1, true); this.grow(1); const left = this.pins.filter((p) => !p.out).map((p) => p.x); this.wide = this.shot > 0 && left.length > 1 && Math.max(...left) - Math.min(...left) > 1;
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.body.setTranslation({ x: this.x + this.aim, y: R + 0.04, z: -0.5 }, true);
     this.body.setLinvel({ x: vx, y: 0, z: -sp }, true); this.body.setAngvel({ x: -sp / R, y: 0, z: 0 }, true);
