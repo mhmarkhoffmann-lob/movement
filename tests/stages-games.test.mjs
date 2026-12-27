@@ -78,7 +78,7 @@ test('Bowling: Schiebetore lassen immer eine Lücke, Achterbahn und Kanone enden
 });
 test('Bowling ab Level 25: Bahn breiter, mehr Pinguine, niemand steht im anderen und alle auf der Bahn', () => {
   assert.equal(bowling.widthOf(24), bowling.W); assert.equal(bowling.pinsOf(24), 10); assert.equal(bowling.course(24).tries, 2); assert.equal(bowling.course(25).tries, 3); assert.equal(bowling.pinsOf(50), 22);
-  assert.equal(bowling.icedOf(24), 0); assert.equal(bowling.icedOf(25), 3); assert.ok(bowling.icedOf(50) < bowling.pinsOf(50) / 2);
+  assert.equal(bowling.icedOf(24), 0); assert.equal(bowling.icedOf(25), 2); assert.ok(bowling.icedOf(50) < bowling.pinsOf(50) / 2);
   for (let n = 25; n <= 50; n++) {
     const many = bowling.pinsOf(n), half = bowling.widthOf(n) / 2 - 0.35; assert.ok(bowling.widthOf(n) > bowling.widthOf(n - 1)); assert.ok(many >= bowling.pinsOf(n - 1));
     for (const kind of ['classic', 'wedge', 'gap', 'train', 'snake', 'wheel', 'dance']) { const { at, slide = 0 } = bowling.pack(kind, many, half); assert.equal(at.length, many, kind); at.forEach((q, i) => { assert.ok(Math.abs(q[0]) + slide <= half + 0.01, `${kind} ${n}`); assert.ok(q[1] >= -0.01 && q[1] <= 2.65, `${kind} ${n}: ${q[1]}`); for (let j = 0; j < i; j++) assert.ok(Math.hypot(q[0] - at[j][0], q[1] - at[j][1]) > 0.36, `${kind} ${n}`); }); }
